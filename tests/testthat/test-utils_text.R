@@ -1,0 +1,26 @@
+test_that("format_count() and format_examples() make short readable text", {
+  expect_identical(format_count(100e6), "100,000,000")
+  expect_identical(format_count(4000), "4,000")
+  expect_identical(format_examples(c("a", "b", "c", "d")), "a, b, c")
+  expect_identical(format_examples("a"), "a")
+})
+
+test_that("count_text() uses the plural from 2 on", {
+  expect_identical(count_text(1, "detection"), "1 detection")
+  expect_identical(count_text(2, "detection"), "2 detections")
+  expect_identical(count_text(1200, "ROI"), "1,200 ROIs")
+})
+
+test_that("as_text() gives one text value or NA", {
+  expect_identical(as_text("roi_1"), "roi_1")
+  expect_identical(as_text(3L), "3")
+  expect_identical(as_text(NULL), NA_character_)
+  expect_identical(as_text(""), NA_character_)
+  expect_identical(as_text(list("a")), NA_character_)
+  expect_identical(as_text(c("a", "b")), NA_character_)
+})
+
+test_that("%|NA|% and first_present() fill in missing values", {
+  expect_identical(c("a", NA) %|NA|% "b", c("a", "b"))
+  expect_identical(first_present(c("a", NA, NA), c("x", "y", NA), "none"), c("a", "y", "none"))
+})

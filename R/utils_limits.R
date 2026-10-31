@@ -35,20 +35,3 @@ check_file_size <- function(path, limit_mb, what, advice) {
   }
   invisible(size_mb)
 }
-
-#' Format a whole number with thousands separators
-#'
-#' @param x A number.
-#' @noRd
-format_count <- function(x) {
-  format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
-}
-
-#' List a few examples for a message
-#'
-#' @param x Character vector.
-#' @param n How many to show at most.
-#' @noRd
-format_examples <- function(x, n = 3) {
-  paste(x[seq_len(min(n, length(x)))], collapse = ", ")
-}

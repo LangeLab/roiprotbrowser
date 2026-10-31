@@ -25,10 +25,3 @@ test_that("check_file_size() passes small files and stops with advice on large o
     "could not be found"
   )
 })
-
-test_that("format_count() and format_examples() make short readable text", {
-  expect_identical(format_count(100e6), "100,000,000")
-  expect_identical(format_count(4000), "4,000")
-  expect_identical(format_examples(c("a", "b", "c", "d")), "a, b, c")
-  expect_identical(format_examples("a"), "a")
-})
