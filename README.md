@@ -6,6 +6,7 @@ the image, the ROI shapes and a feature table, and color the ROIs by any
 feature. It exports publication-quality figures that match the screen, with
 no coding needed.
 
+**Status: in development.**
 
 ## Install and run
 
@@ -15,7 +16,7 @@ Requires R ≥ 4.6. To clone the repo:
 git clone https://github.com/biancarsbio/roiprotbrowser.git
 ```
 
-In R:
+Start R in the `roiprotbrowser` folder, then:
 
 ```r
 renv::restore()      # once, and again after each git pull
