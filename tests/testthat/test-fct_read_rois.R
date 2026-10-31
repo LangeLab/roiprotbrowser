@@ -37,21 +37,21 @@ test_that("read_rois() turns QuPath measurements into features named '... (QuPat
   res <- read_rois(test_path("fixtures", "rois.geojson"))
   m <- res$measurements
   expect_s3_class(m, "data.frame")
-  expect_identical(names(m), c("Area µm^2 (QuPath)", "Cells inside (QuPath)"))
+  expect_identical(names(m), c("Area \u00b5m^2 (QuPath)", "Cells inside (QuPath)"))
   expect_identical(nrow(m), 6L)
   expect_identical(m[["Cells inside (QuPath)"]], c(112, 48, 203, 77, 340, 15))
-  expect_equal(m[["Area µm^2 (QuPath)"]][1], 600 * 600 * 0.225^2)
+  expect_equal(m[["Area \u00b5m^2 (QuPath)"]][1], 600 * 600 * 0.225^2)
 
   expect_identical(res$messages$level, "note")
   expect_match(res$messages$text, "2 QuPath measurements")
-  expect_match(res$messages$text, "Area µm^2, Cells inside", fixed = TRUE)
+  expect_match(res$messages$text, "Area \u00b5m^2, Cells inside", fixed = TRUE)
 })
 
 test_that("read_rois() fills in missing measurements and keeps annotations without an ID", {
   res <- read_rois(test_path("fixtures", "rois_extra.geojson"))
   expect_identical(res$rois$name, c("roi_8", NA))
   expect_identical(res$rois$class, c("roi_8", NA))
-  expect_identical(res$measurements[["Area µm^2 (QuPath)"]], c(24300, NA))
+  expect_identical(res$measurements[["Area \u00b5m^2 (QuPath)"]], c(24300, NA))
 })
 
 test_that("read_rois() lists lines and points apart, and leaves out detections", {

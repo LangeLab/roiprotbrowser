@@ -41,9 +41,9 @@ read_image <- function(path, limits = upload_limits()) {
   if (pixels > limits$image_pixels) {
     stop_problem(sprintf(
       paste(
-        "This image is %s × %s pixels (%s million); the limit is %s million.",
-        "Please export it again from QuPath with a downscale factor about %s×",
-        "larger than the one you used, so the image is about %s× smaller."
+        "This image is %s \u00d7 %s pixels (%s million); the limit is %s million.",
+        "Please export it again from QuPath with a downscale factor about %s\u00d7",
+        "larger than the one you used, so the image is about %s\u00d7 smaller."
       ),
       format_count(header$width), format_count(header$height),
       format_count(round(pixels / 1e6, 1)), format_count(limits$image_pixels / 1e6),

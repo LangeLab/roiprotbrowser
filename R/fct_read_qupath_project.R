@@ -133,7 +133,7 @@ length_um <- function(x) {
   value <- as_number(x$value)
   unit <- tolower(as_text(x$unit) %|NA|% "")
   factor <- switch(unit,
-    "µm" = , "μm" = , "um" = , "micron" = , "microns" = , "micrometer" = 1,
+    "\u00b5m" = , "\u03bcm" = , "um" = , "micron" = , "microns" = , "micrometer" = 1,
     "nm" = 1e-3,
     "mm" = 1e3,
     NA_real_
