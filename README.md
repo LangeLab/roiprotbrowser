@@ -1,12 +1,14 @@
 # ROI Protein Browser
 
+<!-- badges: start -->
+[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+<!-- badges: end -->
+
 ROI Protein Browser is an R Shiny app that shows per-ROI data on a tissue
 image. You draw ROIs in QuPath, measure them anywhere you like, then upload
 the image, the ROI shapes and a feature table, and color the ROIs by any
 feature. It exports publication-quality figures that match the screen, with
 no coding needed.
-
-**Status: in development.**
 
 ## Install and run
 
