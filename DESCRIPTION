@@ -1,0 +1,18 @@
+Package: roiprotbrowser
+Title: ROI Protein Browser
+Version: 0.0.0.9000
+Authors@R: 
+    person("Bianca", "Ribeiro de Souza", , "bianca.ribeiro@ubc.ca", role = c("aut", "cre"))
+Description: A Shiny app that shows per-ROI data on a tissue image and exports publication-quality figures. ROIs are drawn in QuPath, measured elsewhere, and colored by any feature in the app, without coding.
+License: MIT + file LICENSE
+Imports: 
+    config,
+    golem,
+    shiny
+Encoding: UTF-8
+URL: https://github.com/biancarsbio/roiprotbrowser
+BugReports: https://github.com/biancarsbio/roiprotbrowser/issues
+Suggests: 
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.1

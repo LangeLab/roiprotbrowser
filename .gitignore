@@ -1,0 +1,34 @@
+# --- Real data: NEVER commit -------------------------------------------------
+# Real (unpublished) files live here, on this computer only.
+local-data/
+
+# Large microscopy images, anywhere in the repo ...
+*.czi
+*.CZI
+*.tif
+*.TIF
+*.tiff
+*.TIFF
+# ... except the small made-up test files.
+!tests/testthat/fixtures/**
+
+# --- Passwords and personal settings ------------------------------------------
+.Renviron
+.Rprofile.local
+
+# --- R session files ----------------------------------------------------------
+.Rhistory
+.RData
+.Rapp.history
+.Ruserdata
+.Rproj.user/
+
+# --- Build and check output ---------------------------------------------------
+*.tar.gz
+roiprotbrowser.Rcheck/
+
+# --- System files -------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.directory

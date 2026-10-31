@@ -1,0 +1,6 @@
+# renv records packages from DESCRIPTION and dev/dev_packages.R only.
+# Skip golem's dev scripts (they mention optional tools we do not use) and the
+# reference-only prototype.
+dev/*
+!dev/dev_packages.R
+local-data/

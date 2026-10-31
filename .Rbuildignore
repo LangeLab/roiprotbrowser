@@ -1,0 +1,15 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^data-raw$
+^dev$
+^\.here$
+^LICENSE\.md$
+^local-data$
+^renv$
+^renv\.lock$
+^\.Renviron$
+^\.DS_Store$
+^Thumbs\.db$
+^desktop\.ini$
+^\.Rprofile$
+^\.renvignore$

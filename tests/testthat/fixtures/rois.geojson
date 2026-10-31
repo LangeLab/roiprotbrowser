@@ -1,0 +1,180 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "0f6b1c2e-1111-4a8e-9c01-000000000001",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [400, 400],
+            [400, 1000],
+            [1000, 1000],
+            [1000, 400],
+            [400, 400]
+          ]
+        ]
+      },
+      "properties": {
+        "objectType": "annotation",
+        "name": "roi_1",
+        "classification": {
+          "name": "roi_1",
+          "color": [242, 160, 36]
+        },
+        "measurements": {
+          "Area µm^2": 18225,
+          "Cells inside": 112
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "0f6b1c2e-1111-4a8e-9c01-000000000002",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [1400, 1000],
+            [1700, 400],
+            [2000, 1000],
+            [1400, 1000]
+          ]
+        ]
+      },
+      "properties": {
+        "objectType": "annotation",
+        "name": "roi_2",
+        "classification": {
+          "name": "roi_2",
+          "color": [52, 152, 219]
+        },
+        "measurements": {
+          "Area µm^2": 9112.5,
+          "Cells inside": 48
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "0f6b1c2e-1111-4a8e-9c01-000000000003",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [2400, 400],
+            [2400, 1400],
+            [3400, 1400],
+            [3400, 400],
+            [2400, 400]
+          ],
+          [
+            [2700, 700],
+            [3100, 700],
+            [3100, 1100],
+            [2700, 1100],
+            [2700, 700]
+          ]
+        ]
+      },
+      "properties": {
+        "objectType": "annotation",
+        "name": "roi_3",
+        "classification": {
+          "name": "roi_3",
+          "color": [46, 204, 113]
+        },
+        "measurements": {
+          "Area µm^2": 42525,
+          "Cells inside": 203
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "0f6b1c2e-1111-4a8e-9c01-000000000004",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [612.5, 1800.25],
+            [420.75, 2350.5],
+            [900.5, 2800.75],
+            [1380.25, 2350.5],
+            [1190.5, 1800.25],
+            [612.5, 1800.25]
+          ]
+        ]
+      },
+      "properties": {
+        "objectType": "annotation",
+        "name": "roi_4",
+        "classification": {
+          "name": "roi_4",
+          "color": [155, 89, 182]
+        },
+        "measurements": {
+          "Area µm^2": 32349.99,
+          "Cells inside": 77
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "0f6b1c2e-1111-4a8e-9c01-000000000005",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [1800, 1900],
+            [1800, 2700],
+            [3400, 2700],
+            [3400, 1900],
+            [1800, 1900]
+          ]
+        ]
+      },
+      "properties": {
+        "objectType": "annotation",
+        "name": "roi_5",
+        "classification": {
+          "name": "roi_5",
+          "color": [231, 76, 60]
+        },
+        "measurements": {
+          "Area µm^2": 64800,
+          "Cells inside": 340
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "0f6b1c2e-1111-4a8e-9c01-000000000006",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [800, 3100],
+            [800, 3600],
+            [3200, 3600],
+            [3200, 3100],
+            [800, 3100]
+          ]
+        ]
+      },
+      "properties": {
+        "objectType": "annotation",
+        "name": "roi_6",
+        "classification": {
+          "name": "roi_6",
+          "color": [149, 165, 166]
+        },
+        "measurements": {
+          "Area µm^2": 60750,
+          "Cells inside": 15
+        }
+      }
+    }
+  ]
+}
