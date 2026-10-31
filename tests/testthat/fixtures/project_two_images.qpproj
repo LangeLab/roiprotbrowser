@@ -1,0 +1,167 @@
+{
+  "version": "0.7.0",
+  "createTimestamp": 1767225600000,
+  "modifyTimestamp": 1767225600000,
+  "uri": "file:/made/up/path/project.qpproj",
+  "lastID": 2,
+  "images": [
+    {
+      "serverBuilder": {
+        "builderType": "uri",
+        "providerClassName": "qupath.lib.images.servers.bioformats.BioFormatsServerBuilder",
+        "uri": "file:/made/up/path/made_up_slide.czi",
+        "args": ["--series", "0"],
+        "metadata": {
+          "name": "made_up_slide.czi - TR1",
+          "width": 4000,
+          "height": 4000,
+          "sizeZ": 1,
+          "sizeT": 1,
+          "channelType": "DEFAULT",
+          "isRGB": false,
+          "pixelType": "UINT16",
+          "levels": [
+            {
+              "downsample": 1,
+              "width": 4000,
+              "height": 4000
+            },
+            {
+              "downsample": 2,
+              "width": 2000,
+              "height": 2000
+            },
+            {
+              "downsample": 4,
+              "width": 1000,
+              "height": 1000
+            },
+            {
+              "downsample": 8,
+              "width": 500,
+              "height": 500
+            }
+          ],
+          "channels": [
+            {
+              "name": "DAPI",
+              "color": -16735745
+            },
+            {
+              "name": "Marker A (AF568)",
+              "color": -16711936
+            },
+            {
+              "name": "Marker B (AF647)",
+              "color": -65516
+            }
+          ],
+          "maxValue": 16383,
+          "pixelCalibration": {
+            "pixelWidth": {
+              "value": 0.225,
+              "unit": "µm"
+            },
+            "pixelHeight": {
+              "value": 0.225,
+              "unit": "µm"
+            },
+            "zSpacing": {
+              "value": 1,
+              "unit": "z-slice"
+            },
+            "timeUnit": "SECONDS",
+            "timepoints": []
+          },
+          "magnification": 20,
+          "preferredTileWidth": 1024,
+          "preferredTileHeight": 1024
+        }
+      },
+      "entryID": 1,
+      "randomizedName": "0f6b1c2e-2222-4a8e-9c01-000000000001",
+      "imageName": "made_up_slide.czi - TR1",
+      "metadata": {},
+      "tags": []
+    },
+    {
+      "serverBuilder": {
+        "builderType": "uri",
+        "providerClassName": "qupath.lib.images.servers.bioformats.BioFormatsServerBuilder",
+        "uri": "file:/made/up/path/made_up_slide_2.czi",
+        "args": ["--series", "0"],
+        "metadata": {
+          "name": "made_up_slide_2.czi - TR1",
+          "width": 3000,
+          "height": 2000,
+          "sizeZ": 1,
+          "sizeT": 1,
+          "channelType": "DEFAULT",
+          "isRGB": false,
+          "pixelType": "UINT16",
+          "levels": [
+            {
+              "downsample": 1,
+              "width": 3000,
+              "height": 2000
+            },
+            {
+              "downsample": 2,
+              "width": 1500,
+              "height": 1000
+            },
+            {
+              "downsample": 4,
+              "width": 750,
+              "height": 500
+            },
+            {
+              "downsample": 8,
+              "width": 375,
+              "height": 250
+            }
+          ],
+          "channels": [
+            {
+              "name": "DAPI",
+              "color": -16735745
+            },
+            {
+              "name": "Marker A (AF568)",
+              "color": -16711936
+            },
+            {
+              "name": "Marker B (AF647)",
+              "color": -65516
+            }
+          ],
+          "maxValue": 16383,
+          "pixelCalibration": {
+            "pixelWidth": {
+              "value": 1,
+              "unit": "px"
+            },
+            "pixelHeight": {
+              "value": 1,
+              "unit": "px"
+            },
+            "zSpacing": {
+              "value": 1,
+              "unit": "z-slice"
+            },
+            "timeUnit": "SECONDS",
+            "timepoints": []
+          },
+          "magnification": 20,
+          "preferredTileWidth": 1024,
+          "preferredTileHeight": 1024
+        }
+      },
+      "entryID": 2,
+      "randomizedName": "0f6b1c2e-2222-4a8e-9c01-000000000002",
+      "imageName": "made_up_slide_2.czi - TR1",
+      "metadata": {},
+      "tags": []
+    }
+  ]
+}

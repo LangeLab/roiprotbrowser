@@ -1,0 +1,116 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [200, 200],
+              [200, 600],
+              [600, 600],
+              [600, 200],
+              [200, 200]
+            ]
+          ],
+          [
+            [
+              [1000, 200],
+              [1000, 800],
+              [1600, 800],
+              [1600, 200],
+              [1000, 200]
+            ],
+            [
+              [1200, 400],
+              [1400, 400],
+              [1400, 600],
+              [1200, 600],
+              [1200, 400]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "objectType": "annotation",
+        "name": "roi_8",
+        "classification": {
+          "name": "roi_8",
+          "color": [200, 0, 0]
+        },
+        "measurements": {
+          "Area µm^2": 24300
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [50, 50],
+            [50, 3950],
+            [3950, 3950],
+            [3950, 50],
+            [50, 50]
+          ]
+        ]
+      },
+      "properties": {
+        "objectType": "annotation"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [100, 100],
+          [900, 1500]
+        ]
+      },
+      "properties": {
+        "objectType": "annotation",
+        "name": "line_1"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [2000, 2000]
+      },
+      "properties": {
+        "objectType": "annotation",
+        "classification": {
+          "name": "point_1",
+          "color": [200, 0, 0]
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [300, 300],
+            [300, 320],
+            [320, 320],
+            [300, 300]
+          ]
+        ]
+      },
+      "properties": {
+        "objectType": "detection",
+        "classification": {
+          "name": "cell",
+          "color": [200, 0, 0]
+        }
+      }
+    }
+  ]
+}

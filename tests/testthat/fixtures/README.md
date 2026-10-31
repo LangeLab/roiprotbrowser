@@ -16,7 +16,7 @@ and run `source("dev/make_fixtures.R")` from the package folder.
 | --- | --- |
 | Full-resolution image | 4,000 × 4,000 px |
 | Pixel size | 0.225 µm |
-| `image.png` | 200 × 200 px, a 20× downscale |
+| `image.png`, `image.jpg`, `image.tif` | 200 × 200 px, a 20× downscale |
 
 ## Files
 
@@ -32,3 +32,14 @@ and run `source("dev/make_fixtures.R")` from the package folder.
 | | `roi_7` has no shape in `rois.geojson`. | Reporting table rows with no ROI. |
 | `image.png` | 200 × 200 px picture: dark background with a colored shape where each ROI is (`roi_3` with its hole). | Reading the image; ROIs line up with the image after scaling (a misaligned overlay is easy to see). |
 | `project.qpproj` | QuPath 0.7.0-style project file with one image: 4,000 × 4,000 px, 0.225 µm per pixel, made-up folder paths. | Reading full-resolution size and pixel size; downscale factor = 4000 ÷ 200 = 20; folder paths are ignored. |
+| `image.jpg` | The same picture as JPEG (quality 90). Pixels differ a little, because JPEG is lossy. | Reading JPEG; the JPEG note. |
+| `image.tif` | The same picture as TIFF (LZW, lossless). Pixels are the same as in `image.png`. | Reading TIFF; TIFF and PNG give the same pixels. |
+| `rois_extra.geojson` | QuPath-style GeoJSON with the cases `rois.geojson` does not have. | |
+| | `roi_8` is one ROI in two parts (a MultiPolygon); the second part has a hole. It has only the `Area µm^2` measurement. | ROIs with several parts; a measurement missing for some ROIs. |
+| | A polygon annotation with no name and no class (like a tissue outline). | Annotations without an ID are kept. |
+| | `line_1` (a line) and `point_1` (a point, ID in the class). | Lines and points are not drawn; they are listed separately. |
+| | A detection (class `cell`), not an annotation. | Detections are skipped. |
+| `features_semicolon.csv` | The same table as `features.csv`, with `;` between cells and decimal commas (`12,5`), as Excel saves it in many European languages. | Semicolon tables; decimal commas. |
+| `features.tsv` | The same table as `features.csv`, with tabs between cells. | Tab-separated tables. |
+| `features_same_names.csv` | Two columns named exactly `Gls`, and one column with no name. | Exactly repeated names are told apart; unnamed columns get a name. |
+| `project_two_images.qpproj` | Project file with two images: the first as in `project.qpproj`, the second 3,000 × 2,000 px with no pixel size (QuPath writes `1 px`). | Several images; a missing pixel size. |

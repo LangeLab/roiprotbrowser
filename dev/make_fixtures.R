@@ -3,7 +3,7 @@
 # Nothing here comes from real data; only the file layouts copy QuPath's.
 #
 # Run from the package folder:  source("dev/make_fixtures.R")
-# Packages: jsonlite, png
+# Packages: jsonlite, png, magick
 # =============================================================================
 
 out_dir <- "tests/testthat/fixtures"
@@ -90,18 +90,81 @@ jsonlite::write_json(
   auto_unbox = TRUE, pretty = TRUE, digits = NA
 )
 
+# ---- extra ROI cases (rois_extra.geojson) ------------------------------------
+# Cases the main file does not have: an ROI in two parts (one part with a
+# hole), an annotation with no name and no class (like a tissue outline), a
+# line and a point annotation, and a detection (e.g. a cell), which is not an
+# annotation. roi_8 has only one of the two measurements.
+annotation <- function(geometry, name = NULL, class = NULL, measurements = NULL,
+                       object_type = "annotation") {
+  properties <- list(objectType = object_type)
+  properties$name <- name
+  if (!is.null(class)) properties$classification <- list(name = class, color = c(200, 0, 0))
+  properties$measurements <- measurements
+  list(type = "Feature", geometry = geometry, properties = properties)
+}
+rings_json <- function(rings) lapply(rings, function(m) unname(split(m, row(m))))
+
+extra <- list(
+  annotation(
+    list(type = "MultiPolygon", coordinates = list(
+      rings_json(list(ring(200, 200, 200, 600, 600, 600, 600, 200))),
+      rings_json(list(
+        ring(1000, 200, 1000, 800, 1600, 800, 1600, 200),
+        ring(1200, 400, 1400, 400, 1400, 600, 1200, 600)
+      ))
+    )),
+    name = "roi_8", class = "roi_8", measurements = list("Area µm^2" = 24300)
+  ),
+  annotation(
+    list(type = "Polygon", coordinates = rings_json(list(ring(50, 50, 50, 3950, 3950, 3950, 3950, 50))))
+  ),
+  annotation(
+    list(type = "LineString", coordinates = list(c(100, 100), c(900, 1500))),
+    name = "line_1"
+  ),
+  annotation(list(type = "Point", coordinates = c(2000, 2000)), class = "point_1"),
+  annotation(
+    list(type = "Polygon", coordinates = rings_json(list(ring(300, 300, 300, 320, 320, 320)))),
+    class = "cell", object_type = "detection"
+  )
+)
+
+jsonlite::write_json(
+  list(type = "FeatureCollection", features = extra),
+  file.path(out_dir, "rois_extra.geojson"),
+  auto_unbox = TRUE, pretty = TRUE, digits = NA
+)
+
 # ---- feature table -----------------------------------------------------------
 # ROIs as rows. roi_6 is missing; roi_7 has no shape. Gls and Gls.1 look like
 # a repeated column name. Some values are missing (empty or NA).
+table_rows <- list(
+  c("ROI", "Gls", "Gls.1", "Vim", "Actb", "Grade"),
+  c("roi_1", "12.5", "11.9", "3.2", "101.4", "low"),
+  c("roi_2", "8.1", "", "4.7", "98.2", "high"),
+  c("roi_3", "15.0", "14.2", "NA", "110.9", "high"),
+  c("roi_4", "", "9.8", "2.1", "95.0", ""),
+  c("roi_5", "10.3", "10.1", "5.5", "NA", "low"),
+  c("roi_7", "7.7", "7.5", "1.9", "90.3", "low")
+)
+writeLines(vapply(table_rows, paste, "", collapse = ","), file.path(out_dir, "features.csv"))
+
+# The same table with a semicolon and decimal commas (as Excel saves it in
+# many European languages), and with tabs.
+decimal_comma <- function(r) sub("^([0-9]+)\\.([0-9]+)$", "\\1,\\2", r)
+writeLines(
+  vapply(table_rows, function(r) paste(decimal_comma(r), collapse = ";"), ""),
+  file.path(out_dir, "features_semicolon.csv")
+)
+writeLines(vapply(table_rows, paste, "", collapse = "\t"), file.path(out_dir, "features.tsv"))
+
+# Two columns with exactly the same name, and one column with no name.
 writeLines(c(
-  "ROI,Gls,Gls.1,Vim,Actb,Grade",
-  "roi_1,12.5,11.9,3.2,101.4,low",
-  "roi_2,8.1,,4.7,98.2,high",
-  "roi_3,15.0,14.2,NA,110.9,high",
-  "roi_4,,9.8,2.1,95.0,",
-  "roi_5,10.3,10.1,5.5,NA,low",
-  "roi_7,7.7,7.5,1.9,90.3,low"
-), file.path(out_dir, "features.csv"))
+  "ROI,Gls,Gls,",
+  "roi_1,12.5,11.9,1",
+  "roi_2,8.1,7.7,2"
+), file.path(out_dir, "features_same_names.csv"))
 
 # ---- image (PNG, 200 x 200 = full size / 20) ---------------------------------
 # Dark background with brighter shapes where the ROIs are, so a misaligned
@@ -136,28 +199,33 @@ for (nm in names(rois)) {
 }
 png::writePNG(img, file.path(out_dir, "image.png"))
 
+# The same picture as JPEG (lossy, so pixels differ a little) and as TIFF
+# (lossless, so pixels are the same as in the PNG).
+picture <- magick::image_read(file.path(out_dir, "image.png"))
+magick::image_write(picture, file.path(out_dir, "image.jpg"), format = "jpeg", quality = 90)
+magick::image_write(
+  picture, file.path(out_dir, "image.tif"), format = "tiff", compression = "LZW"
+)
+
 # ---- QuPath project file (same layout as QuPath 0.7.0) -----------------------
-levels <- lapply(c(1, 2, 4, 8), function(d) {
-  list(downsample = d, width = floor(FULL_W / d), height = floor(FULL_H / d))
-})
 empty_object <- structure(list(), names = character(0))
 
-qpproj <- list(
-  version = "0.7.0",
-  createTimestamp = 1767225600000,
-  modifyTimestamp = 1767225600000,
-  uri = "file:/made/up/path/project.qpproj",
-  lastID = 1,
-  images = list(list(
+# One image entry of a project file. Each entry also stores the image's
+# folder path (`uri`); the app must never keep it.
+project_image <- function(name, width, height, pixel_um, pixel_unit, entry_id) {
+  levels <- lapply(c(1, 2, 4, 8), function(d) {
+    list(downsample = d, width = floor(width / d), height = floor(height / d))
+  })
+  list(
     serverBuilder = list(
       builderType = "uri",
       providerClassName = "qupath.lib.images.servers.bioformats.BioFormatsServerBuilder",
-      uri = "file:/made/up/path/made_up_slide.czi",
+      uri = paste0("file:/made/up/path/", sub(" - .*", "", name)),
       args = c("--series", "0"),
       metadata = list(
-        name = "made_up_slide.czi - TR1",
-        width = FULL_W,
-        height = FULL_H,
+        name = name,
+        width = width,
+        height = height,
         sizeZ = 1,
         sizeT = 1,
         channelType = "DEFAULT",
@@ -171,8 +239,8 @@ qpproj <- list(
         ),
         maxValue = 16383,
         pixelCalibration = list(
-          pixelWidth = list(value = PIXEL_UM, unit = "µm"),
-          pixelHeight = list(value = PIXEL_UM, unit = "µm"),
+          pixelWidth = list(value = pixel_um, unit = pixel_unit),
+          pixelHeight = list(value = pixel_um, unit = pixel_unit),
           zSpacing = list(value = 1.0, unit = "z-slice"),
           timeUnit = "SECONDS",
           timepoints = list()
@@ -182,16 +250,40 @@ qpproj <- list(
         preferredTileHeight = 1024
       )
     ),
-    entryID = 1,
-    randomizedName = "0f6b1c2e-2222-4a8e-9c01-000000000001",
-    imageName = "made_up_slide.czi - TR1",
+    entryID = entry_id,
+    randomizedName = sprintf("0f6b1c2e-2222-4a8e-9c01-%012d", entry_id),
+    imageName = name,
     metadata = empty_object,
     tags = list()
-  ))
-)
+  )
+}
+
+project_file <- function(images) {
+  list(
+    version = "0.7.0",
+    createTimestamp = 1767225600000,
+    modifyTimestamp = 1767225600000,
+    uri = "file:/made/up/path/project.qpproj",
+    lastID = length(images),
+    images = images
+  )
+}
 
 jsonlite::write_json(
-  qpproj, file.path(out_dir, "project.qpproj"),
+  project_file(list(
+    project_image("made_up_slide.czi - TR1", FULL_W, FULL_H, PIXEL_UM, "µm", 1)
+  )),
+  file.path(out_dir, "project.qpproj"),
+  auto_unbox = TRUE, pretty = TRUE, digits = NA
+)
+
+# Two images. The second has no pixel size: QuPath then writes 1 "px".
+jsonlite::write_json(
+  project_file(list(
+    project_image("made_up_slide.czi - TR1", FULL_W, FULL_H, PIXEL_UM, "µm", 1),
+    project_image("made_up_slide_2.czi - TR1", 3000, 2000, 1, "px", 2)
+  )),
+  file.path(out_dir, "project_two_images.qpproj"),
   auto_unbox = TRUE, pretty = TRUE, digits = NA
 )
 
