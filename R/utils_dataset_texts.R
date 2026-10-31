@@ -1,0 +1,235 @@
+#' Message texts for building the dataset
+#'
+#' All texts that `build_dataset()` and its helpers show, in one place, so
+#' the wording can be checked and changed together. Each function returns
+#' one text. The tone: calm and plain; say what happened and what (if
+#' anything) to do.
+#'
+#' @name dataset_texts
+#' @noRd
+NULL
+
+#' "annotation name" or "annotation class"
+#' @noRd
+id_source_label <- function(source) {
+  c(name = "annotation name", class = "annotation class")[[source]]
+}
+
+# ---- ROI ID ------------------------------------------------------------------
+
+text_id_chosen <- function(source, column, n_matched, n_rois, by_hand, class_same) {
+  sprintf(
+    "ROI ID %s from %s%s: %s of %s matched the table column \"%s\".",
+    if (by_hand) "set by hand: taken" else "taken",
+    id_source_label(source),
+    if (class_same) " (the class is the same)" else "",
+    format_count(n_matched), count_text(n_rois, "ROI"), column
+  )
+}
+
+text_id_none_matched <- function(column) {
+  sprintf(paste(
+    "None of the ROI IDs match the table column \"%s\". Please check the choice,",
+    "or that the table belongs to this ROI file."
+  ), column)
+}
+
+text_id_no_table <- function(source, by_hand) {
+  sprintf(
+    "ROI ID %s from %s (there is no table to match it with).",
+    if (by_hand) "set by hand: taken" else "taken", id_source_label(source)
+  )
+}
+
+text_id_tie <- function(n_matched, n_rois) {
+  sprintf(paste(
+    "The ROI ID could be the annotation name or the annotation class: both match",
+    "the table equally well (%s of %s). Please choose which one to use."
+  ), format_count(n_matched), count_text(n_rois, "ROI"))
+}
+
+text_id_poor <- function(n_matched, n_rois) {
+  sprintf(paste(
+    "The ROI IDs do not match the table well: at best %s of %s have a row in it.",
+    "Please choose where the ROI ID is, or check that the table belongs to this",
+    "ROI file."
+  ), format_count(n_matched), count_text(n_rois, "ROI"))
+}
+
+text_id_bad_source <- function() {
+  "The ROI ID can only come from the annotation name or the annotation class."
+}
+
+text_id_bad_column <- function(column) {
+  sprintf("The table has no column \"%s\". Please choose another column for the ROI ID.", column)
+}
+
+# ---- matching ROIs and table rows ---------------------------------------------
+
+text_no_id <- function(n, source) {
+  sprintf(
+    "%s no %s, so %s no ROI ID (e.g. a tissue outline). %s drawn without values, and can be hidden.",
+    if (n == 1) "1 annotation has" else paste(format_count(n), "annotations have"),
+    id_source_label(source), if (n == 1) "it has" else "they have",
+    if (n == 1) "It is" else "They are"
+  )
+}
+
+text_rois_without_row <- function(ids) {
+  n <- length(ids)
+  sprintf(
+    "%s no row in the table (%s). %s drawn without values.",
+    if (n == 1) "1 ROI has" else paste(format_count(n), "ROIs have"),
+    format_examples(ids), if (n == 1) "It is" else "They are"
+  )
+}
+
+text_rows_without_roi <- function(ids) {
+  n <- length(ids)
+  sprintf(
+    "%s no ROI (%s). %s left out of the figure.",
+    if (n == 1) "1 table row has" else paste(format_count(n), "table rows have"),
+    format_examples(ids), if (n == 1) "It is" else "They are"
+  )
+}
+
+text_case_ignored <- function(roi_ids, table_ids) {
+  n <- length(roi_ids)
+  sprintf(paste(
+    "%s the table only when upper and lower case are ignored (e.g. %s and %s).",
+    "Please check that they are the same ROIs."
+  ),
+  if (n == 1) "1 ROI ID matches" else paste(format_count(n), "ROI IDs match"),
+  roi_ids[1], table_ids[1]
+  )
+}
+
+text_duplicate_roi_ids <- function(ids) {
+  sprintf(paste(
+    "Some ROIs share the same ID (%s; upper and lower case are ignored).",
+    "Each ROI should have its own ID: please rename them in QuPath."
+  ), format_examples(ids))
+}
+
+text_duplicate_table_ids <- function(ids) {
+  sprintf(paste(
+    "The table has more than one row for some ROI IDs (%s; upper and lower case",
+    "are ignored). The first row is used; please check the table."
+  ), format_examples(ids))
+}
+
+text_measurements_renamed <- function(old, new) {
+  sprintf(paste(
+    "A table column has the same name as a QuPath measurement (%s), so a number",
+    "was added to the measurement's name (e.g. %s)."
+  ), format_examples(old), new[1])
+}
+
+text_no_features <- function() {
+  paste(
+    "There are no features to show yet. Please add a feature table, or export",
+    "the ROIs from QuPath with their measurements."
+  )
+}
+
+# ---- number or category -------------------------------------------------------
+
+text_type_bad <- function() {
+  "A column can only be set to \"number\" or \"category\"."
+}
+
+text_type_unknown_column <- function(columns) {
+  sprintf(
+    "%s not in the data, so %s type was not changed (%s).",
+    if (length(columns) == 1) "1 column is" else paste(length(columns), "columns are"),
+    if (length(columns) == 1) "its" else "their",
+    format_examples(columns)
+  )
+}
+
+text_type_not_number <- function(column, examples) {
+  sprintf(
+    "The column \"%s\" has values that are not numbers (e.g. %s), so it stays a category.",
+    column, format_examples(examples, 2)
+  )
+}
+
+# ---- image scale ---------------------------------------------------------------
+
+text_scale_from_project <- function(factor, pixel_um) {
+  sprintf(
+    "Image scale from the QuPath project file: the image is %s\u00d7 smaller than the full-size image%s.",
+    format_factor(factor),
+    if (is.na(pixel_um)) "" else sprintf(", so one image pixel is %s \u00b5m", format_um(pixel_um))
+  )
+}
+
+text_scale_typed <- function(factor, pixel_um) {
+  sprintf(
+    "Image scale typed by hand: the image is %s\u00d7 smaller than the full-size image%s.",
+    format_factor(factor),
+    if (is.na(pixel_um)) {
+      ". Without the pixel size there is no scale bar"
+    } else {
+      sprintf(", so one image pixel is %s \u00b5m", format_um(pixel_um))
+    }
+  )
+}
+
+text_scale_no_project <- function() {
+  paste(
+    "Without a QuPath project file the image scale is not known. Please type the",
+    "downscale factor you used when you exported the image from QuPath."
+  )
+}
+
+text_scale_image_not_in_project <- function(image_name) {
+  sprintf(
+    "The QuPath project file has no image called \"%s\". Please pick one from the list.",
+    image_name
+  )
+}
+
+text_scale_does_not_fit <- function(factor_x, factor_y) {
+  sprintf(paste(
+    "The image does not have the same shape as the full-size image in the QuPath",
+    "project: it is %s\u00d7 smaller in width but %s\u00d7 in height. The image may be",
+    "cropped (e.g. only a selected region was exported), or it may belong to another",
+    "project image. The ROIs are not drawn, so they are never shown in the wrong place.",
+    "Please export the whole image again, or pick the right project image."
+  ), format_factor(factor_x), format_factor(factor_y))
+}
+
+text_scale_larger <- function() {
+  paste(
+    "The image is larger than the full-size image in the QuPath project, so it",
+    "probably belongs to another project image. Please pick the right one."
+  )
+}
+
+text_scale_bad_number <- function(what) {
+  sprintf("The %s must be a number greater than 0.", what)
+}
+
+text_rois_outside <- function(ids) {
+  n <- length(ids)
+  sprintf(paste(
+    "%s partly outside the image (%s). The image may be cropped, or the",
+    "downscale factor may be wrong."
+  ),
+  if (n == 1) "1 ROI lies" else paste(format_count(n), "ROIs lie"),
+  format_examples(ids)
+  )
+}
+
+#' A downscale factor for messages: "4", "3.5"
+#' @noRd
+format_factor <- function(x) {
+  format(round(x, 2), nsmall = 0, trim = TRUE)
+}
+
+#' A length in micrometres for messages: "0.9", "4.5", "0.225"
+#' @noRd
+format_um <- function(x) {
+  format(signif(x, 3), trim = TRUE, scientific = FALSE)
+}
