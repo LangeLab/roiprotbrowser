@@ -19,10 +19,7 @@
 #' @export
 read_qupath_project <- function(path, limits = upload_limits()) {
   messages <- new_messages()
-  check_file_size(
-    path, limits$qpproj_mb, "This QuPath project file",
-    "Please check that it is project.qpproj from the QuPath project folder."
-  )
+  check_upload_size(path, "project", limits)
 
   json <- tryCatch(
     jsonlite::read_json(path, simplifyVector = FALSE),

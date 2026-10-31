@@ -7,6 +7,22 @@ fixture_dataset <- function() {
   build_dataset(p$image, p$rois, p$project, p$table)
 }
 
+# Settings for one feature; other groups as in figure_settings().
+settings_for <- function(feature = "Vim", view = list(), ...) {
+  figure_settings(view = c(list(feature = feature), view), ...)
+}
+
+# Run the app's startup check again in this test: the cached result is
+# cleared now and put back when the test ends.
+local_screen_cache <- function(env = parent.frame()) {
+  old <- as.list(screen_cache)
+  rm(list = ls(screen_cache), envir = screen_cache)
+  withr::defer({
+    rm(list = ls(screen_cache), envir = screen_cache)
+    list2env(old, screen_cache)
+  }, envir = env)
+}
+
 # One nativeRaster pixel from red, green, blue and alpha (0 to 255).
 # Black with alpha 128 has the same bits as R's NA.
 pixel <- function(red, green, blue, alpha = 255) {
@@ -29,13 +45,6 @@ image_matrix <- function(image) {
 # fixed ID so two drawings can be compared.
 girafe_html <- function(plot, width_mm = 120, height_mm = 100) {
   ggiraph::girafe(ggobj = plot, width_svg = width_mm / 25.4, height_svg = height_mm / 25.4, canvas_id = "figure")$x$html
-}
-
-# The same image part with a 1-pixel stand-in, as the screen will use it.
-stand_in <- function(image) {
-  image$image <- native_image(matrix(pixel(0, 0, 0)))
-  image$interpolate <- TRUE # keeps it 1 pixel in ggiraph's drawing
-  image
 }
 
 # The drawing without the pictures in it (the image and the legend's color

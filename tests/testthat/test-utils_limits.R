@@ -31,3 +31,21 @@ test_that("check_file_size() passes small files and stops with advice on large o
     "This table is empty. Please export it again", class = "roiprot_problem"
   )
 })
+
+test_that("each kind of upload has its limit, name and advice", {
+  kinds <- upload_kinds()
+  expect_named(kinds, c("image", "rois", "project", "table"))
+  for (k in kinds) {
+    expect_true(k$limit %in% names(upload_limits()))
+    expect_match(k$what, "^This ")
+    expect_match(k$advice, "\\.$")
+  }
+  expect_error(
+    check_upload_size(test_path("fixtures", "features.csv"), "table", list(table_mb = 0.0001)),
+    "This table is 1 MB; the limit is 0.0001 MB. Please remove the columns", class = "roiprot_problem"
+  )
+  expect_identical(
+    text_too_large("This image", 400.2, 300, "Do this."),
+    "This image is 401 MB; the limit is 300 MB. Do this."
+  )
+})

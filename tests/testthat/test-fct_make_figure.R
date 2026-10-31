@@ -1,7 +1,3 @@
-settings_for <- function(feature = "Vim", view = list(), ...) {
-  figure_settings(view = c(list(feature = feature), view), ...)
-}
-
 test_that("make_figure() draws a number feature over the image", {
   d <- fixture_dataset()
   p <- make_figure(d, settings_for("Vim"))
@@ -123,7 +119,7 @@ test_that("a 1-pixel stand-in lands exactly where the image would", {
   )) {
     image <- figure_image(d, s)
     real <- girafe_html(make_figure(d, s, image))
-    linked <- girafe_html(make_figure(d, s, stand_in(image)))
+    linked <- girafe_html(make_figure(d, s, stand_in_image(image)))
     expect_false(identical(real, linked))
     expect_identical(html_layout(real), html_layout(linked))
   }

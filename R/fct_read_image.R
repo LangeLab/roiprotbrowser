@@ -21,10 +21,7 @@
 #' @export
 read_image <- function(path, limits = upload_limits()) {
   messages <- new_messages()
-  check_file_size(
-    path, limits$image_mb, "This image",
-    "Please export it from QuPath as PNG, or with a larger downscale factor."
-  )
+  check_upload_size(path, "image", limits)
 
   header <- image_header(path)
   if (is.null(header)) {

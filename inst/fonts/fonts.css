@@ -1,0 +1,26 @@
+/* The shipped fonts, for the figure on screen. The figure asks for them by
+   name, so the browser uses these files, not a font of the computer. */
+@font-face {
+  font-family: "Liberation Sans";
+  src: url("LiberationSans-Regular.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Liberation Sans";
+  src: url("LiberationSans-Bold.ttf") format("truetype");
+  font-weight: bold;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Liberation Serif";
+  src: url("LiberationSerif-Regular.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Liberation Serif";
+  src: url("LiberationSerif-Bold.ttf") format("truetype");
+  font-weight: bold;
+  font-style: normal;
+}

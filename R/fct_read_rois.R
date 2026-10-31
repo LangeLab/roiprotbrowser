@@ -31,10 +31,7 @@
 #' @export
 read_rois <- function(path, limits = upload_limits()) {
   messages <- new_messages()
-  check_file_size(
-    path, limits$geojson_mb, "This ROI file",
-    "In QuPath, please export annotations only (not detections or cells)."
-  )
+  check_upload_size(path, "rois", limits)
 
   json <- tryCatch(
     jsonlite::read_json(path, simplifyVector = FALSE),

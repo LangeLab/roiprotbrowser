@@ -15,6 +15,59 @@ upload_limits <- function() {
   )
 }
 
+#' The four kinds of upload
+#'
+#' For each kind: the name of its size limit in `upload_limits()`, what it
+#' is called in messages, and what to do when it is too large. The readers
+#' and the app's upload check (which stops a file before it is sent) use
+#' the same texts.
+#'
+#' @return A named list: `image`, `rois`, `project`, `table`.
+#' @noRd
+upload_kinds <- function() {
+  list(
+    image = list(
+      limit = "image_mb", what = "This image",
+      advice = "Please export it from QuPath as PNG, or with a larger downscale factor."
+    ),
+    rois = list(
+      limit = "geojson_mb", what = "This ROI file",
+      advice = "In QuPath, please export annotations only (not detections or cells)."
+    ),
+    project = list(
+      limit = "qpproj_mb", what = "This QuPath project file",
+      advice = "Please check that it is project.qpproj from the QuPath project folder."
+    ),
+    table = list(
+      limit = "table_mb", what = "This table",
+      advice = "Please remove the columns you do not need and try again."
+    )
+  )
+}
+
+#' Stop if an upload is over its size limit
+#'
+#' @param path File to check.
+#' @param kind "image", "rois", "project" or "table" (see `upload_kinds()`).
+#' @param limits From `upload_limits()`.
+#' @noRd
+check_upload_size <- function(path, kind, limits) {
+  k <- upload_kinds()[[kind]]
+  check_file_size(path, limits[[k$limit]], k$what, k$advice)
+}
+
+#' The message for a file over its size limit
+#'
+#' @param what,advice As in `check_file_size()`.
+#' @param size_mb,limit_mb The file size and the limit, in MB.
+#' @noRd
+text_too_large <- function(what, size_mb, limit_mb, advice) {
+  sprintf(
+    "%s is %s MB; the limit is %s MB. %s",
+    what, format_count(ceiling(size_mb)), format_count(limit_mb), advice
+  )
+}
+
 #' Stop if a file is over its size limit
 #'
 #' @param path File to check.
@@ -30,11 +83,6 @@ check_file_size <- function(path, limit_mb, what, advice) {
   if (size_mb == 0) {
     stop_problem(paste0(what, " is empty. Please export it again and upload the new file."))
   }
-  if (size_mb > limit_mb) {
-    stop_problem(sprintf(
-      "%s is %s MB; the limit is %s MB. %s",
-      what, format_count(ceiling(size_mb)), format_count(limit_mb), advice
-    ))
-  }
+  if (size_mb > limit_mb) stop_problem(text_too_large(what, size_mb, limit_mb, advice))
   invisible(size_mb)
 }

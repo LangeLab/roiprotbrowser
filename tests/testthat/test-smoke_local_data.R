@@ -194,7 +194,7 @@ test_that("smoke: figures are drawn from the real files, and the stand-in lands 
     s <- figure_settings(view = list(feature = features[1]))
     check_s <- system.time({
       real <- girafe_html(make_figure(d, s, image), 180, 150)
-      linked <- girafe_html(make_figure(d, s, stand_in(image)), 180, 150)
+      linked <- girafe_html(make_figure(d, s, stand_in_image(image)), 180, 150)
       same <- identical(html_layout(real), html_layout(linked))
     })[["elapsed"]]
     expect_true(same)

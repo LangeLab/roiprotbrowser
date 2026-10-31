@@ -24,10 +24,7 @@
 #' @export
 read_feature_table <- function(path, format = "wide", limits = upload_limits()) {
   format <- match.arg(format, names(table_readers))
-  check_file_size(
-    path, limits$table_mb, "This table",
-    "Please remove the columns you do not need and try again."
-  )
+  check_upload_size(path, "table", limits)
   read <- table_readers[[format]](path)
   finish_feature_table(read$table, read$messages)
 }

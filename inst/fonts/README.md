@@ -16,3 +16,5 @@ The fonts may be shipped with software; figures made with them can be used
 freely.
 
 The fonts are registered when the package loads (`R/utils_fonts.R`).
+`fonts.css` lets the browser load the same files for the figure on screen
+(`font_dependency()`).

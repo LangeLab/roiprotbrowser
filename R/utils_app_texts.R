@@ -1,0 +1,66 @@
+#' Message texts for the app screen
+#'
+#' All texts that the app's modules show or write to the log, in one place,
+#' so the wording can be checked and changed together. Each function
+#' returns one text. The tone: calm and plain; say what happened and what
+#' (if anything) to do.
+#'
+#' @name app_texts
+#' @noRd
+NULL
+
+# ---- uploads -------------------------------------------------------------------
+
+text_upload_needed <- function() {
+  "Upload the image and the ROI file (GeoJSON) to see the figure."
+}
+
+text_reading <- function(kind) {
+  c(
+    image = "Reading the image", rois = "Reading the ROI file",
+    project = "Reading the QuPath project file", table = "Reading the table"
+  )[[kind]]
+}
+
+text_choice_not_used <- function(problem) {
+  paste(problem, "The figure is shown without this choice for now.")
+}
+
+# ---- the figure -------------------------------------------------------------------
+
+text_no_figure_yet <- function() {
+  "The figure appears here once the image and the ROI file are uploaded."
+}
+
+text_zoom_note <- function() {
+  paste(
+    "Hover over an ROI to see its ID and value. Scroll to zoom and drag to move.",
+    "Zooming here is for looking only: the exported figure shows the whole image",
+    "(or the crop), not this zoom."
+  )
+}
+
+text_screen_size_help <- function() {
+  "Bigger is sharper when you zoom in, but slower. This changes only the screen, not the export."
+}
+
+# ---- the log (for the person running the app) ------------------------------------
+
+text_link_check_passed <- function(version) {
+  sprintf(
+    "roiprotbrowser: startup check passed (ggiraph %s): the image is sent to the browser once, by link.",
+    version
+  )
+}
+
+text_link_check_failed <- function(version) {
+  sprintf(paste(
+    "roiprotbrowser: startup check failed (ggiraph %s): the drawing with the image by link",
+    "differs from the drawing with the image inside. The image is put inside the figure instead,",
+    "which is slower. Please report this; it may come from a ggiraph update."
+  ), version)
+}
+
+text_link_not_found <- function() {
+  "roiprotbrowser: the image stand-in was not found in the drawing, so the image is put inside the figure."
+}

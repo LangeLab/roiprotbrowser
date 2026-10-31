@@ -32,3 +32,22 @@ register_fonts <- function() {
 .onLoad <- function(libname, pkgname) {
   register_fonts()
 }
+
+#' The shipped fonts for the browser
+#'
+#' The figure on screen is an SVG that asks for "Liberation Sans" or
+#' "Liberation Serif" by name, which most computers do not have. This
+#' dependency serves the font files with an `@font-face` for each
+#' (`inst/fonts/fonts.css`), so the browser uses the same fonts as the
+#' export.
+#'
+#' @return An `htmlDependency`.
+#' @noRd
+font_dependency <- function() {
+  htmltools::htmlDependency(
+    name = "roiprotbrowser-fonts",
+    version = getNamespaceVersion("roiprotbrowser")[[1]],
+    src = system.file("fonts", package = "roiprotbrowser"),
+    stylesheet = "fonts.css"
+  )
+}
