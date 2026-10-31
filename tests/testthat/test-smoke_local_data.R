@@ -206,3 +206,56 @@ test_that("smoke: figures are drawn from the real files, and the stand-in lands 
     gc()
   }
 })
+
+test_that("smoke: the app loads the real files and draws features, with the image by link", {
+  skip_if_not(dir.exists(local_data), "local-data/ is missing")
+  images <- real_files("\\.(png|jpe?g|tiff?)$")
+  rois_files <- real_files("\\.geojson$")
+  projects <- real_files("\\.qpproj$")
+  tables <- real_files("\\.(csv|tsv|txt)$")
+  skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
+  # feature names are used to pick features, never printed
+  features <- if (length(tables) > 0) names(read_feature_table(tables[1])$table)[-1]
+  # the smallest and the largest image
+  sizes <- file.size(images)
+  picked <- unique(c(which.min(sizes), which.max(sizes)))
+
+  for (i in picked) {
+    app <- start_app()
+    upload_s <- system.time({
+      app$upload_file(`upload-image` = images[i], timeout_ = 120000)
+      app$upload_file(`upload-rois` = rois_files[1], timeout_ = 60000)
+      if (length(projects) > 0) app$upload_file(`upload-project` = projects[1], timeout_ = 60000)
+      if (length(tables) > 0) app$upload_file(`upload-table` = tables[1], timeout_ = 60000)
+      app$wait_for_idle(timeout = 60000)
+    })[["elapsed"]]
+    # with several project images, pick the one whose shape fits
+    if (is_shown(app, "dataset-image_name")) {
+      for (name in read_qupath_project(projects[1])$images$name) {
+        app$set_inputs(`dataset-image_name` = name, timeout_ = 60000)
+        if (figure_roi_count(app) > 0) break
+      }
+    }
+    problems <- app$get_js("document.querySelectorAll('.roiprot-problem').length")
+    expect_identical(problems, 0L)
+    expect_true(app$get_value(export = "figure-image_by_link"))
+    expect_match(figure_image_href(app), "^session/[0-9a-f]+/dataobj/figure-screen_image\\?")
+    rois_drawn <- figure_roi_count(app)
+    expect_gt(rois_drawn, 0)
+
+    change_s <- vapply(features[2:3][!is.na(features[2:3])], function(feature) {
+      system.time(app$set_inputs(`figure-feature` = feature, timeout_ = 60000))[["elapsed"]]
+    }, numeric(1))
+    expect_identical(app$get_value(export = "figure-image_links"), 1L)
+    expect_identical(image_downloads(app), 1L)
+    message(sprintf(
+      paste(
+        "smoke app, image %d: uploaded and drawn in %.1f s; %d ROI and label shapes with an ID;",
+        "image by link, downloaded once; %d feature changes in %s s; %d problems shown"
+      ),
+      i, upload_s, rois_drawn, length(change_s), paste(sprintf("%.2f", change_s), collapse = ", "), problems
+    ))
+    app$stop()
+    gc()
+  }
+})
