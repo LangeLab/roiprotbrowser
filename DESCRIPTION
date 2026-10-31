@@ -9,6 +9,7 @@ Imports:
     bslib,
     config,
     data.table,
+    gdtools,
     ggiraph,
     ggplot2,
     ggrepel,

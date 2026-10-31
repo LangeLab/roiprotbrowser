@@ -5,5 +5,12 @@
 #' @import shiny
 #' @noRd
 app_server <- function(input, output, session) {
-	# Your application server logic
+	limits <- app_upload_limits()
+	# Shiny accepts only 5 MB by default; each file has its own limit below this
+	options(shiny.maxRequestSize = max_request_bytes(limits))
+	by_link <- image_by_link()
+
+	upload <- mod_upload_server("upload", limits)
+	found <- mod_dataset_server("dataset", upload, limits)
+	mod_figure_server("figure", found$dataset, found$messages, upload$image, by_link)
 }

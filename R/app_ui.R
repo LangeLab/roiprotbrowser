@@ -1,5 +1,8 @@
 #' The application User-Interface
 #'
+#' The files and choices in the sidebar, the figure and its messages in the
+#' main area.
+#'
 #' @param request Internal parameter for `{shiny}`.
 #'     DO NOT REMOVE.
 #' @import shiny
@@ -8,9 +11,19 @@ app_ui <- function(request) {
 	tagList(
 		# Leave this function for adding external resources
 		golem_add_external_resources(),
-		# Your application UI logic
-		fluidPage(
-			golem::golem_welcome_page() # Remove this line to start building your UI
+		bslib::page_sidebar(
+			title = "ROI Protein Browser",
+			# cards grow with the figure and the messages; the page scrolls
+			fillable = FALSE,
+			sidebar = bslib::sidebar(
+				width = 360,
+				h5("Your files"),
+				mod_upload_ui("upload", app_upload_limits()),
+				mod_dataset_ui("dataset"),
+				h5("View"),
+				mod_figure_controls_ui("figure")
+			),
+			mod_figure_ui("figure")
 		)
 	)
 }
@@ -33,9 +46,28 @@ golem_add_external_resources <- function() {
 		favicon(),
 		bundle_resources(
 			path = app_sys("app/www"),
-			app_title = "roiprotbrowser"
-		)
-		# Add here other external resources
-		# for example, you can add shinyalert::useShinyalert()
+			app_title = "ROI Protein Browser"
+		),
+		font_dependency()
 	)
+}
+
+#' The upload limits for this run of the app
+#'
+#' `upload_limits()`, with any limits changed by `run_app(upload_limits =
+#' list(...))`.
+#' @noRd
+app_upload_limits <- function() {
+	limits <- upload_limits()
+	changed <- golem::get_golem_options("upload_limits")
+	limits[names(changed)] <- changed
+	limits
+}
+
+#' Shiny's limit for one upload, in bytes: the largest file limit, plus a
+#' little room
+#' @noRd
+max_request_bytes <- function(limits) {
+	sizes <- unlist(limits[vapply(upload_kinds(), function(k) k$limit, "")])
+	(max(sizes) + 1) * 1024^2
 }

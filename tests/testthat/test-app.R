@@ -1,0 +1,103 @@
+# The app in a headless browser, with the made-up files. No screenshots or
+# recorded values are kept: each test checks what the page shows.
+
+test_that("the four files give a figure with the image by link, sent once", {
+  app <- start_app()
+  app$wait_for_js("document.getElementById('figure-placeholder').innerText.includes('once the image')")
+  upload_all_fixtures(app)
+
+  # what the app found, with its choices in the drop-downs
+  expect_match(app$get_text("#figure-messages"), "ROI ID taken from annotation name", fixed = TRUE)
+  expect_identical(app$get_value(input = "dataset-id_source"), "name")
+  expect_identical(app$get_value(input = "dataset-id_column"), "ROI")
+  expect_false(is_shown(app, "dataset-downscale"))
+
+  app$set_inputs(`figure-feature` = "Vim")
+  href <- figure_image_href(app)
+  expect_match(href, "^session/[0-9a-f]+/dataobj/figure-screen_image\\?")
+  expect_true(app$get_value(export = "figure-image_by_link"))
+  expect_identical(figure_roi_count(app), 6L)
+  expect_match(app$get_text("#figure-figure"), "Vim")
+  expect_identical(hover_roi(app, "roi_1"), "roi_1<br>Vim: 3.2")
+
+  # a feature change sends only the ROIs and the legend
+  app$set_inputs(`figure-feature` = "Actb")
+  expect_match(app$get_text("#figure-figure"), "Actb")
+  expect_identical(figure_image_href(app), href)
+  expect_identical(app$get_value(export = "figure-image_links"), 1L)
+  expect_identical(image_downloads(app), 1L)
+
+  # a new screen size makes a new copy and link, once
+  app$set_inputs(`figure-screen_px` = "1000")
+  expect_false(identical(figure_image_href(app), href))
+  expect_identical(app$get_value(export = "figure-image_links"), 2L)
+  expect_identical(image_downloads(app), 2L)
+})
+
+test_that("the browser uses the shipped fonts", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$wait_for_js("Array.from(document.fonts).some(f => f.family.replace(/\"/g, '') === 'Liberation Sans' && f.status === 'loaded')")
+  fonts <- app$get_js("performance.getEntriesByType('resource').filter(e => e.name.includes('Liberation')).map(e => e.name)")
+  expect_gt(length(fonts), 0)
+  expect_true(all(grepl("/roiprotbrowser-fonts-[^/]+/Liberation", unlist(fonts))))
+})
+
+test_that("the ROI ID can be chosen by hand", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`dataset-id_source` = "class")
+  expect_match(app$get_text("#figure-messages"), "ROI ID set by hand: taken from annotation class", fixed = TRUE)
+  expect_identical(app$get_value(input = "dataset-id_source"), "class")
+})
+
+test_that("without a project file, a typed downscale factor lines the ROIs up", {
+  app <- start_app()
+  upload_fixtures(app, image = "image.png", rois = "rois.geojson", table = "features.csv")
+  expect_true(is_shown(app, "dataset-downscale"))
+  expect_true(is_shown(app, "dataset-pixel_size_um"))
+  expect_identical(figure_roi_count(app), 0L)
+  expect_match(app$get_text("#figure-messages"), "not drawn until the image scale is known", fixed = TRUE)
+
+  app$set_inputs(`dataset-downscale` = 20, `dataset-pixel_size_um` = 0.225)
+  app$wait_for_js("document.querySelectorAll('#figure-figure svg [data-id]').length > 0")
+  expect_identical(figure_roi_count(app), 6L)
+  expect_true(is_shown(app, "dataset-downscale")) # still there to change
+  expect_match(app$get_text("#figure-messages"), "20", fixed = TRUE)
+})
+
+test_that("with several project images, the user picks one", {
+  app <- start_app()
+  upload_fixtures(app, image = "image.png", rois = "rois.geojson", project = "project_two_images.qpproj")
+  expect_true(is_shown(app, "dataset-image_name"))
+  expect_identical(app$get_value(input = "dataset-image_name"), "")
+  expect_identical(figure_roi_count(app), 0L)
+
+  app$set_inputs(`dataset-image_name` = "made_up_slide.czi - TR1")
+  app$wait_for_js("document.querySelectorAll('#figure-figure svg [data-id]').length > 0")
+  expect_identical(figure_roi_count(app), 6L)
+})
+
+test_that("a file over its limit is stopped in the browser, with a message saying what to do", {
+  app <- start_app(function() {
+    library(roiprotbrowser)
+    run_app(upload_limits = list(table_mb = 0.0001))
+  })
+  app$upload_file(`upload-table` = test_path("fixtures", "features.csv"), wait_ = FALSE)
+  app$wait_for_js("document.getElementById('upload-table_status').innerText.includes('limit')")
+  expect_match(
+    app$get_text("#upload-table_status"),
+    "This table is 1 MB; the limit is 0.0001 MB. Please remove the columns you do not need",
+    fixed = TRUE
+  )
+  # nothing reached the server
+  expect_null(app$get_value(input = "upload-table"))
+  expect_null(app$get_value(export = "upload-folders")$table)
+})
+
+test_that("a file that cannot be read shows its problem next to it", {
+  app <- start_app()
+  upload_fixtures(app, rois = "features.csv")
+  expect_match(app$get_text("#upload-rois_status"), "Problem", fixed = TRUE)
+  expect_match(app$get_text("#figure-placeholder"), "once the image and the ROI file are uploaded")
+})

@@ -1,0 +1,47 @@
+/* Messages: calm for notes, a soft yellow for warnings, red only for
+   problems (see messages_ui() in R/utils_ui.R). */
+.roiprot-messages {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.roiprot-message {
+  border-left: 4px solid;
+  border-radius: 3px;
+  padding: 0.35rem 0.6rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+}
+.roiprot-message-level {
+  font-weight: 600;
+  margin-right: 0.4rem;
+}
+.roiprot-note {
+  border-color: #8a96a3;
+  background: #f4f6f8;
+}
+.roiprot-warning {
+  border-color: #d39e00;
+  background: #fff7e0;
+}
+.roiprot-problem {
+  border-color: #b3261e;
+  background: #fdecea;
+}
+
+/* A file input's own message sits close to it. */
+.roiprot-upload-status .roiprot-messages {
+  margin-top: -0.6rem;
+  margin-bottom: 0.8rem;
+}
+
+.roiprot-figure-note {
+  font-size: 0.85rem;
+  color: #5b6570;
+  margin: 0.5rem 0 0;
+}
+.roiprot-placeholder {
+  color: #5b6570;
+  padding: 3rem 1rem;
+  text-align: center;
+}
