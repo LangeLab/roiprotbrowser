@@ -104,3 +104,51 @@ test_that("smoke: real feature tables are read", {
     ))
   }
 })
+
+test_that("smoke: a dataset is built from the real files, and the ROIs line up", {
+  skip_if_not(dir.exists(local_data), "local-data/ is missing")
+  images <- real_files("\\.(png|jpe?g|tiff?)$")
+  rois_files <- real_files("\\.geojson$")
+  projects <- real_files("\\.qpproj$")
+  tables <- real_files("\\.(csv|tsv|txt)$")
+  skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
+  rois <- read_rois(rois_files[1])
+  project <- if (length(projects) > 0) read_qupath_project(projects[1])
+  table <- if (length(tables) > 0) read_feature_table(tables[1])
+  for (i in seq_along(images)) {
+    image <- read_image(images[i])
+    seconds <- system.time(d <- build_dataset(image, rois, project, table))[["elapsed"]]
+    # several project images: use the one whose shape fits (names are not printed)
+    if (identical(d$scale$status, "choose image")) {
+      for (name in project$images$name) {
+        try_d <- build_dataset(image, rois, project, table, image_name = name)
+        if (try_d$scale$status == "ok") {
+          d <- try_d
+          break
+        }
+      }
+    }
+    expect_false("problem" %in% d$messages$level)
+    expect_identical(d$needs, character())
+    expect_identical(d$scale$status, "ok")
+    expect_true(factors_agree(d$scale$factor_x, d$scale$factor_y, d$image$width, d$image$height))
+    outside <- rois_outside(d$rois, d$image$width, d$image$height)
+    expect_identical(length(outside), 0L)
+    expect_identical(nrow(d$features), nrow(d$rois))
+    levels <- table(factor(d$messages$level, levels = message_levels))
+    message(sprintf(
+      paste(
+        "smoke dataset %d: ROI ID %s, scale %s (width and height agree: %s), %d of %d ROIs",
+        "with a table row, %d table rows without an ROI, %d ROIs outside the image,",
+        "%d features, built in %.2f s; %d notes, %d warnings"
+      ),
+      i, d$id$status, d$scale$status,
+      isTRUE(factors_agree(d$scale$factor_x, d$scale$factor_y, d$image$width, d$image$height)),
+      sum(!is.na(d$rois$id)) - length(d$matching$rois_without_row), nrow(d$rois),
+      length(d$matching$rows_without_roi), length(outside), ncol(d$features), seconds,
+      levels[["note"]], levels[["warning"]]
+    ))
+    rm(image, d)
+    gc()
+  }
+})
