@@ -51,3 +51,19 @@ font_dependency <- function() {
     stylesheet = "fonts.css"
   )
 }
+
+#' The fonts for ggiraph's drawing
+#'
+#' ggiraph uses a gdtools font set: the font names for the drawing and the
+#' font files for the browser. By default it brings its own copies of the
+#' Liberation fonts, from a per-user folder. This set names the shipped
+#' fonts and serves the package's own files instead (`font_dependency()`),
+#' so the browser uses exactly the files the export uses.
+#'
+#' @return A gdtools `font_set`.
+#' @noRd
+screen_font_set <- function() {
+  fonts <- gdtools::font_set(sans = "Liberation Sans", serif = "Liberation Serif")
+  fonts$dependencies <- list(font_dependency())
+  fonts
+}

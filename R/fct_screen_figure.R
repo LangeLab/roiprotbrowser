@@ -42,7 +42,7 @@ screen_figure <- function(dataset, settings, image, url = NULL) {
 #'
 #' The drawing is made at the print size and scaled to the screen, so the
 #' screen shows the same layout as the export. The shipped fonts come with
-#' it, so the browser uses them too.
+#' it, so the browser uses them too (see `screen_font_set()`).
 #'
 #' @param plot A ggplot from [make_figure()].
 #' @param style The `style` settings.
@@ -54,7 +54,7 @@ screen_girafe <- function(plot, style, canvas_id = NULL) {
     ggobj = plot,
     width_svg = style$width_mm / 25.4,
     height_svg = style$height_mm / 25.4,
-    dependencies = list(font_dependency()),
+    font_set = screen_font_set(),
     options = list(
       ggiraph::opts_sizing(rescale = TRUE),
       ggiraph::opts_zoom(min = 1, max = 20),
