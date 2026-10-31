@@ -56,3 +56,14 @@ first_present <- function(...) {
   }
   out
 }
+
+#' Make text safe to show in HTML (e.g. a tooltip)
+#'
+#' @param x Character vector.
+#' @noRd
+escape_html <- function(x) {
+  x <- gsub("&", "&amp;", x, fixed = TRUE)
+  x <- gsub("<", "&lt;", x, fixed = TRUE)
+  x <- gsub(">", "&gt;", x, fixed = TRUE)
+  gsub("\"", "&quot;", x, fixed = TRUE)
+}

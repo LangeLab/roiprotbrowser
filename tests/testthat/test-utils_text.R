@@ -24,3 +24,8 @@ test_that("%|NA|% and first_present() fill in missing values", {
   expect_identical(c("a", NA) %|NA|% "b", c("a", "b"))
   expect_identical(first_present(c("a", NA, NA), c("x", "y", NA), "none"), c("a", "y", "none"))
 })
+
+test_that("escape_html() makes text safe for a tooltip", {
+  expect_identical(escape_html("a<b & \"c\">"), "a&lt;b &amp; &quot;c&quot;&gt;")
+  expect_identical(escape_html(c("plain", NA)), c("plain", NA))
+})

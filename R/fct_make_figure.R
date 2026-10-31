@@ -1,0 +1,300 @@
+#' Draw the figure
+#'
+#' Draws the image with the ROIs colored by one feature, as one ggplot.
+#' The screen and every exported file use this same function, so they
+#' match. The ROIs carry a tooltip (ROI ID and value) and their ID, so the
+#' app can show them on hover.
+#'
+#' The figure is designed at its print size (`style$width_mm` and
+#' `style$height_mm`): fonts and lines are in points. Save it at that size,
+#' e.g. `ggplot2::ggsave("figure.png", fig, width = 180, height = 150,
+#' units = "mm", dpi = 300)`.
+#'
+#' While the image scale is not known (`dataset$needs` includes "scale"),
+#' only the image is drawn: the ROIs could be in the wrong place.
+#'
+#' @param dataset A dataset from [build_dataset()].
+#' @param settings Settings from [figure_settings()].
+#' @param image The image part, made once and stored (see
+#'   `figure_image()`); `NULL` makes it now, with enough pixels for the
+#'   figure width at 300 dpi.
+#'
+#' @return A ggplot.
+#' @export
+#' @importFrom ggplot2 .data
+#' @importFrom ggrepel geom_text_repel
+#' @examples
+#' \dontrun{
+#' dataset <- build_dataset("image.png", "rois.geojson", "project.qpproj", "features.csv")
+#' make_figure(dataset, figure_settings(view = list(feature = "Gls")))
+#' }
+make_figure <- function(dataset, settings = figure_settings(), image = NULL) {
+  settings <- check_figure_settings(settings)
+  style <- settings$style
+  feature <- settings$view$feature
+  if (!is.na(feature) && !feature %in% names(dataset$features)) stop_problem(text_feature_unknown(feature))
+  area <- crop_area(dataset, settings$view$crop)
+  if (is.null(image)) image <- figure_image(dataset, settings, width_px = round(style$width_mm / 25.4 * 300))
+  if (!identical(image$area, area) || image$invert != style$invert || image$grayscale != style$grayscale) {
+    stop(text_image_does_not_fit(), call. = FALSE)
+  }
+
+  plot <- ggplot2::ggplot() + image_layer(image, style$image_opacity)
+  if (!"scale" %in% dataset$needs) {
+    plot <- plot +
+      roi_layers(dataset, settings) +
+      label_layer(dataset, settings, area) +
+      scale_bar_layers(dataset, style, area)
+  }
+  plot +
+    ggplot2::coord_sf(
+      xlim = c(area$x_min, area$x_max), ylim = c(area$y_min, area$y_max), expand = FALSE, datum = NA
+    ) +
+    figure_theme(style)
+}
+
+#' Messages about the figure
+#'
+#' Things the figure cannot show well, for the app to show next to it.
+#'
+#' @inheritParams make_figure
+#' @return A messages table (see `new_messages()`).
+#' @noRd
+figure_messages <- function(dataset, settings) {
+  settings <- check_figure_settings(settings)
+  messages <- new_messages()
+  if ("scale" %in% dataset$needs) return(add_message(messages, "note", text_rois_not_drawn()))
+  feature <- settings$view$feature
+  if (is.na(feature) || !feature %in% names(dataset$features)) return(messages)
+  values <- dataset$features[[feature]]
+  if (all(is.na(values))) messages <- add_message(messages, "note", text_feature_no_values(feature))
+  palette <- settings$style$category_palette
+  colors <- category_palettes()[[palette]]
+  n <- length(category_levels(values))
+  if (dataset$column_types[[feature]] == "category" && !is.function(colors) && n > length(colors)) {
+    messages <- add_message(messages, "warning", text_colors_repeat(feature, n, palette, length(colors)))
+  }
+  messages
+}
+
+# ---- layers ---------------------------------------------------------------------
+
+#' The image, placed by coordinates
+#'
+#' The image fills the area it shows, whatever its number of pixels, so a
+#' 1-pixel stand-in lands exactly where the image would (the screen swaps
+#' it for a link to the image, step 4).
+#' @noRd
+image_layer <- function(image, opacity) {
+  ggplot2::annotation_custom(
+    grid::rasterGrob(
+      set_image_opacity(image$image, opacity),
+      interpolate = image$interpolate,
+      width = grid::unit(1, "npc"), height = grid::unit(1, "npc")
+    ),
+    xmin = image$area$x_min, xmax = image$area$x_max,
+    ymin = image$area$y_min, ymax = image$area$y_max
+  )
+}
+
+#' The ROIs, colored by the feature, and their color scale
+#' @noRd
+roi_layers <- function(dataset, settings) {
+  style <- settings$style
+  feature <- settings$view$feature
+  rois <- dataset$rois
+  values <- if (is.na(feature)) rep(NA, nrow(rois)) else dataset$features[[feature]]
+  rois$value <- values
+  rois$tooltip <- roi_tooltips(rois$id, feature, values)
+  if (!style$show_no_id) rois <- rois[!seq_len(nrow(rois)) %in% dataset$matching$no_id, ]
+
+  outline <- list(
+    colour = if (style$outline_width_pt > 0) style$outline_color else NA,
+    linewidth = pt_to_linewidth(style$outline_width_pt),
+    alpha = style$roi_opacity
+  )
+  if (is.na(feature)) {
+    mapping <- ggplot2::aes(tooltip = .data$tooltip, data_id = .data$id)
+    return(do.call(ggiraph::geom_sf_interactive, c(
+      list(data = rois, mapping = mapping, fill = style$missing_color, inherit.aes = FALSE), outline
+    )))
+  }
+  mapping <- ggplot2::aes(fill = .data$value, tooltip = .data$tooltip, data_id = .data$id)
+  list(
+    do.call(ggiraph::geom_sf_interactive, c(list(data = rois, mapping = mapping, inherit.aes = FALSE), outline)),
+    fill_scale(dataset, settings, values)
+  )
+}
+
+#' The color scale: a smooth range for numbers, one color per category
+#' @noRd
+fill_scale <- function(dataset, settings, values) {
+  style <- settings$style
+  feature <- settings$view$feature
+  if (dataset$column_types[[feature]] == "category") {
+    levels <- category_levels(values)
+    colors <- category_colors(style$category_palette, length(levels))
+    names(colors) <- levels
+    return(ggplot2::scale_fill_manual(
+      name = feature, values = colors, breaks = levels, na.value = style$missing_color
+    ))
+  }
+  colors <- number_palettes()[[style$number_palette]]
+  if (style$reverse_palette) colors <- rev(colors)
+  range <- settings$color_range[[feature]]
+  ggplot2::scale_fill_gradientn(
+    name = feature, colours = colors,
+    limits = if (is.null(range)) NULL else c(range$min, range$max),
+    oob = squish, na.value = style$missing_color,
+    guide = ggplot2::guide_colourbar(nbin = 300)
+  )
+}
+
+#' ROI labels, placed so they do not overlap
+#'
+#' Each label sits on a point inside its ROI (also for ROIs with holes or
+#' in several parts). Placement uses chance; the seed makes it the same
+#' every time. Only ROIs with an ID get a label, and only those inside the
+#' crop. ggiraph's interactive labels are drawn by ggrepel, which ggiraph
+#' only suggests, so this package imports ggrepel itself.
+#' @noRd
+label_layer <- function(dataset, settings, area) {
+  labels <- settings$labels
+  if (labels$show == "none") return(NULL)
+  feature <- settings$view$feature
+  rois <- dataset$rois
+  has_id <- !is.na(rois$id)
+  ids <- rois$id[has_id]
+  values <- if (is.na(feature)) rep(NA, length(ids)) else dataset$features[[feature]][has_id]
+  value_text <- format_value(values, digits = 3)
+  value_text[is.na(values)] <- ""
+  text <- switch(labels$show,
+    "id" = ids,
+    "value" = value_text,
+    "id and value" = ifelse(is.na(values), ids, paste0(ids, ": ", value_text))
+  )
+  edited <- ids %in% names(labels$texts)
+  text[edited] <- unlist(labels$texts[ids[edited]], use.names = FALSE)
+
+  points <- sf::st_coordinates(sf::st_point_on_surface(sf::st_geometry(rois)[has_id]))
+  places <- data.frame(id = ids, text = text, x = points[, "X"], y = points[, "Y"])
+  inside <- places$x >= area$x_min & places$x <= area$x_max & places$y >= area$y_min & places$y <= area$y_max
+  places <- places[inside & places$text != "", ]
+  if (nrow(places) == 0) return(NULL)
+
+  ggiraph::geom_text_repel_interactive(
+    data = places,
+    mapping = ggplot2::aes(x = .data$x, y = .data$y, label = .data$text, data_id = .data$id),
+    inherit.aes = FALSE,
+    seed = labels$seed,
+    family = labels$font,
+    size = labels$font_size_pt / ggplot2::.pt,
+    colour = labels$color,
+    segment.colour = labels$color,
+    bg.colour = labels$halo_color,
+    bg.r = 0.15,
+    point.size = NA, # no dot is drawn, so labels may sit on their point
+    max.overlaps = Inf # every label is shown, none is dropped
+  )
+}
+
+#' The scale bar, when the pixel size is known
+#' @noRd
+scale_bar_layers <- function(dataset, style, area) {
+  um_per_px <- dataset$scale$pixel_width_um
+  if (!style$scale_bar || is.null(um_per_px) || is.na(um_per_px)) return(NULL)
+  width <- area$x_max - area$x_min
+  height <- area$y_max - area$y_min
+  um <- style$scale_bar_um
+  if (is.na(um)) um <- nice_length(width * um_per_px / 5)
+  length_px <- um / um_per_px
+  margin <- 0.05 * min(width, height)
+  gap <- 0.3 * margin
+  top <- startsWith(style$scale_bar_position, "top")
+  x <- if (endsWith(style$scale_bar_position, "right")) area$x_max - margin - length_px else area$x_min + margin
+  y <- if (top) area$y_max - margin else area$y_min + margin
+  list(
+    ggplot2::annotate(
+      "segment",
+      x = x, xend = x + length_px, y = y, yend = y,
+      colour = style$scale_bar_color, linewidth = pt_to_linewidth(2), lineend = "butt"
+    ),
+    # the text above the bar, or below it at the top of the figure
+    ggplot2::annotate(
+      "text",
+      x = x + length_px / 2, y = if (top) y - gap else y + gap, vjust = if (top) 1 else 0,
+      label = scale_bar_text(um), colour = style$scale_bar_color,
+      family = style$font, size = style$font_size_pt / ggplot2::.pt
+    )
+  )
+}
+
+#' Fonts, sizes, legend and the background behind the image
+#' @noRd
+figure_theme <- function(style) {
+  text <- ggplot2::element_text(family = style$font, size = style$font_size_pt)
+  ggplot2::theme_void(base_family = style$font, base_size = style$font_size_pt) +
+    ggplot2::theme(
+      legend.text = text,
+      legend.title = text,
+      legend.position = if (style$legend) "right" else "none",
+      panel.background = ggplot2::element_rect(fill = style$background_color, colour = NA),
+      plot.background = ggplot2::element_rect(fill = "white", colour = NA),
+      plot.margin = ggplot2::margin(2, 2, 2, 2, unit = "mm")
+    )
+}
+
+# ---- small helpers -----------------------------------------------------------------
+
+#' Tooltip for each ROI: its ID and value (HTML)
+#' @noRd
+roi_tooltips <- function(ids, feature, values) {
+  id_text <- ifelse(is.na(ids), "No ROI ID", escape_html(ids))
+  if (is.na(feature)) return(id_text)
+  paste0(id_text, "<br/>", escape_html(feature), ": ", escape_html(format_value(values)))
+}
+
+#' Values as text: numbers with a few digits, "no value" for missing
+#' @noRd
+format_value <- function(x, digits = 4) {
+  text <- if (is.numeric(x)) {
+    vapply(x, function(v) format(v, digits = digits, big.mark = ",", trim = TRUE), "")
+  } else {
+    as.character(x)
+  }
+  text[is.na(x)] <- "no value"
+  text
+}
+
+#' The categories of a feature, in order
+#'
+#' Numbers stored as categories (e.g. a score of 1, 2, 10) are put in
+#' number order, other categories in alphabetical order.
+#' @noRd
+category_levels <- function(values) {
+  levels <- unique(as.character(values[!is.na(values)]))
+  numbers <- suppressWarnings(as.numeric(levels))
+  if (length(levels) > 0 && !anyNA(numbers)) levels[order(numbers)] else sort(levels, method = "radix")
+}
+
+#' Values outside the color range get the end colors
+#' @noRd
+squish <- function(x, range) {
+  pmin(pmax(x, range[1]), range[2])
+}
+
+#' A round scale bar length (1, 2 or 5 times a power of ten), at most `x`
+#' @noRd
+nice_length <- function(x) {
+  steps <- c(1, 2, 5, 10) * 10^floor(log10(x))
+  max(steps[steps <= x])
+}
+
+#' Line width in points, as ggplot's `linewidth`
+#'
+#' ggplot multiplies `linewidth` by `.pt` to get R's line width, which
+#' counts in 1/96 inch; a point is 1/72 inch.
+#' @noRd
+pt_to_linewidth <- function(pt) {
+  pt * 96 / 72 / ggplot2::.pt
+}
