@@ -1,0 +1,228 @@
+#' Build the standard dataset
+#'
+#' Joins the four input files into one dataset: each ROI is linked to its
+#' row in the feature table by the ROI ID, and the ROI shapes are lined up
+#' with the image. What was chosen and anything that did not match is
+#' explained in calm, plain messages.
+#'
+#' The ROI ID and the image scale are found on their own (see Details).
+#' When they cannot be found without guessing, the dataset says what is
+#' still needed (`needs`), and the choice can be given in a new call.
+#'
+#' @details
+#' **ROI ID.** The ID can be the QuPath annotation name or class. Both are
+#' tried, the table column that matches each best is found, and the option
+#' that matches the most different IDs is taken. Spaces at the start or
+#' end, and upper and lower case, are ignored (with a warning for case).
+#' If name and class match equally well, or neither matches at least half
+#' of the ROIs, `needs` includes "roi_id". With no table, the name is used
+#' if names are unique, otherwise the class.
+#'
+#' **Scale.** The downscale factor is the full-resolution size from the
+#' QuPath project file divided by the image size, for width and height
+#' separately. If they differ (e.g. a cropped image), `needs` includes
+#' "scale" and the ROIs are not aligned. Without a project file, a typed
+#' `downscale` (and optionally `pixel_size_um`) is used.
+#'
+#' **Alignment.** ROI coordinates are divided by the factor and y is
+#' flipped (QuPath counts y from the top), so the image covers x from 0 to
+#' its width and y from 0 to its height.
+#'
+#' @param image Image file, or the result of [read_image()].
+#' @param rois GeoJSON file, or the result of [read_rois()].
+#' @param project QuPath project file, the result of
+#'   [read_qupath_project()], or `NULL`.
+#' @param table Feature table file, the result of [read_feature_table()],
+#'   or `NULL` (possible when the GeoJSON has QuPath measurements).
+#' @param id_source Where the ROI ID is: "name" or "class". `NULL` finds it.
+#' @param id_column Table column with the ROI IDs. `NULL` finds it.
+#' @param image_name Project image to use, if the project has several.
+#' @param downscale Downscale factor used in QuPath's export dialog; used
+#'   instead of the project file.
+#' @param pixel_size_um Pixel size of the original image in \eqn{\mu}m;
+#'   used instead of the project file's.
+#' @param column_types Column types set by hand, e.g.
+#'   `c(Score = "category")`; see [set_column_types()].
+#' @inheritParams read_image
+#'
+#' @return A `roiprot_dataset`: a list with
+#'   * `image`: `image` (nativeRaster), `width`, `height`, `format`;
+#'   * `rois`: sf data frame, one row per ROI: `id` (`NA` if the ROI has no
+#'     ID or the ID is not chosen yet), `name`, `class` and `geometry`
+#'     (in image pixels, y counted from the bottom; still in
+#'     full-resolution pixels if `needs` includes "scale");
+#'   * `features`: data frame, one row per ROI in the same order: the
+#'     table columns (without the ID column) and the QuPath measurements;
+#'   * `column_types`: "number" or "category" for each feature;
+#'   * `id`: the ROI ID choice: `source`, `column`, `status` ("found",
+#'     "set by hand", "no table" or "needs a choice") and `options` (how
+#'     well name and class match);
+#'   * `scale`: `status` ("ok", "choose image", "type factor" or "does not
+#'     fit"), `source` ("project file" or "typed"), `image_name`,
+#'     `full_width`, `full_height`, `factor_x`, `factor_y`,
+#'     `pixel_width_um`, `pixel_height_um` (pixel size of the uploaded
+#'     image; `NA` if not known, then there is no scale bar);
+#'   * `matching`: what did not match: `no_id` (positions of ROIs without
+#'     an ID), and the IDs in `rois_without_row`, `rows_without_roi`,
+#'     `case_ignored`, `duplicate_roi_ids`, `duplicate_table_ids`;
+#'   * `not_linked`: annotations without an ID, and the lines and points
+#'     that are not drawn (`name`, `class`, `type`);
+#'   * `needs`: what is still needed: "roi_id", "scale", or nothing;
+#'   * `messages`: all messages, the readers' first (`level`, `text`).
+#'
+#'   If a file cannot be used, the function stops with a plain-language
+#'   message.
+#' @export
+#' @examples
+#' \dontrun{
+#' dataset <- build_dataset(
+#'   "image.png", "rois.geojson", "project.qpproj", "features.csv"
+#' )
+#' dataset
+#' }
+build_dataset <- function(image, rois, project = NULL, table = NULL,
+                          id_source = NULL, id_column = NULL,
+                          image_name = NULL, downscale = NULL, pixel_size_um = NULL,
+                          column_types = NULL, limits = upload_limits()) {
+  image <- dataset_part(image, read_image, "image", limits)
+  rois <- dataset_part(rois, read_rois, "rois", limits)
+  if (!is.null(project)) project <- dataset_part(project, read_qupath_project, "images", limits)
+  if (!is.null(table)) table <- dataset_part(table, read_feature_table, "table", limits)
+
+  id <- find_roi_id(rois$rois, table$table, id_source, id_column)
+  linked <- link_rois(rois$rois, rois$measurements, table$table, table$column_types, id)
+  scale <- image_scale(
+    image$width, image$height, project$images, image_name, downscale, pixel_size_um
+  )
+  messages <- rbind(
+    image$messages, rois$messages, project$messages, table$messages,
+    id$messages, linked$messages, scale$messages
+  )
+
+  shapes <- linked$rois
+  if (scale$status == "ok") {
+    shapes <- align_rois(shapes, scale, image$height)
+    outside <- rois_outside(shapes, image$width, image$height)
+    if (length(outside) > 0) messages <- add_message(messages, "warning", text_rois_outside(outside))
+  }
+  if (ncol(linked$features) == 0) messages <- add_message(messages, "warning", text_no_features())
+
+  no_id <- linked$matching$no_id
+  not_linked <- rbind(
+    data.frame(name = rois$rois$name[no_id], class = rois$rois$class[no_id], type = rep("no ID", length(no_id))),
+    rois$not_drawn
+  )
+
+  dataset <- structure(
+    list(
+      image = image[c("image", "width", "height", "format")],
+      rois = shapes,
+      features = linked$features,
+      column_types = linked$column_types,
+      id = id[c("source", "column", "status", "options")],
+      scale = scale[names(scale) != "messages"],
+      matching = linked$matching,
+      not_linked = not_linked,
+      needs = c("roi_id", "scale")[c(id$status == "needs a choice", scale$status != "ok")],
+      messages = messages
+    ),
+    class = "roiprot_dataset"
+  )
+  if (length(column_types) > 0) dataset <- set_column_types(dataset, column_types)
+  dataset
+}
+
+#' A file path read with its reader, or a reader's result as it is
+#'
+#' @param x File path, or a reader's result.
+#' @param reader The reader, e.g. `read_image`.
+#' @param field The part a reader's result must have, e.g. "image".
+#' @noRd
+dataset_part <- function(x, reader, field, limits) {
+  if (is.character(x) && length(x) == 1) return(reader(x, limits = limits))
+  if (is.list(x) && !is.null(x[[field]])) return(x)
+  if (is.list(x) && is.data.frame(x$messages) && "problem" %in% x$messages$level) {
+    # a result of read_safely() whose file could not be read
+    stop_problem(x$messages$text[x$messages$level == "problem"][1])
+  }
+  stop_problem(text_part_missing(field))
+}
+
+#' Switch features between number and category
+#'
+#' Each feature is a number or a category, as detected when the table was
+#' read. Some numbers are really categories (e.g. a score of 1, 2, 3) and
+#' can be switched. A category can be switched to a number only if all its
+#' values are numbers; otherwise it stays a category, with a warning.
+#'
+#' @param dataset A dataset from [build_dataset()].
+#' @param types Named: "number" or "category" for each column to set,
+#'   e.g. `c(Score = "category")`. A named list works too.
+#'
+#' @return The dataset with the new types and values. Columns not in the
+#'   data are left out, with a message.
+#' @export
+set_column_types <- function(dataset, types) {
+  types <- unlist(types)
+  if (length(types) == 0) return(dataset)
+  if (is.null(names(types)) || any(names(types) == "") || !all(types %in% c("number", "category"))) {
+    stop_problem(text_type_bad())
+  }
+  unknown <- setdiff(names(types), names(dataset$features))
+  for (column in intersect(names(types), names(dataset$features))) {
+    type <- types[[column]]
+    if (type == dataset$column_types[[column]]) next
+    values <- dataset$features[[column]]
+    if (type == "category") {
+      dataset$features[[column]] <- as.character(values)
+    } else {
+      numbers <- suppressWarnings(as.numeric(values))
+      not_number <- !is.na(values) & is.na(numbers)
+      if (any(not_number)) {
+        dataset$messages <- add_message(
+          dataset$messages, "warning", text_type_not_number(column, unique(values[not_number]))
+        )
+        next
+      }
+      dataset$features[[column]] <- numbers
+    }
+    dataset$column_types[[column]] <- type
+  }
+  if (length(unknown) > 0) {
+    dataset$messages <- add_message(dataset$messages, "warning", text_type_unknown_column(unknown))
+  }
+  dataset
+}
+
+#' @export
+print.roiprot_dataset <- function(x, ...) {
+  types <- table(factor(x$column_types, levels = c("number", "category")))
+  levels <- table(factor(x$messages$level, levels = message_levels))
+  id <- if (x$id$status == "needs a choice") {
+    "not chosen yet"
+  } else if (is.na(x$id$column)) {
+    paste("from", id_source_label(x$id$source))
+  } else {
+    sprintf("from %s, table column \"%s\"", id_source_label(x$id$source), x$id$column)
+  }
+  scale <- if (x$scale$status != "ok") {
+    "not known yet"
+  } else {
+    paste0(
+      format_factor(x$scale$factor_x), "\u00d7 smaller than full size; ",
+      if (is.na(x$scale$pixel_width_um)) "no pixel size" else paste(format_um(x$scale$pixel_width_um), "\u00b5m per image pixel")
+    )
+  }
+  needs <- c(roi_id = "the ROI ID (id_source, id_column)", scale = "the image scale (image_name or downscale)")
+  cat(
+    "ROI dataset",
+    sprintf("  Image: %s \u00d7 %s px (%s)", format_count(x$image$width), format_count(x$image$height), x$image$format),
+    sprintf("  ROIs: %s; ROI ID %s", format_count(nrow(x$rois)), id),
+    sprintf("  Features: %s number, %s category", format_count(types[["number"]]), format_count(types[["category"]])),
+    sprintf("  Scale: %s", scale),
+    sprintf("  Messages: %s notes, %s warnings", levels[["note"]], levels[["warning"]]),
+    if (length(x$needs) > 0) sprintf("  Still needed: %s", paste(needs[x$needs], collapse = "; ")),
+    sep = "\n"
+  )
+  invisible(x)
+}

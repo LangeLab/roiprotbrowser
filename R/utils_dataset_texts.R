@@ -125,6 +125,14 @@ text_measurements_renamed <- function(old, new) {
   ), format_examples(old), new[1])
 }
 
+text_part_missing <- function(field) {
+  what <- c(
+    image = "the image", rois = "the ROI file", images = "the QuPath project file",
+    table = "the feature table"
+  )[[field]]
+  sprintf("Something went wrong with %s. Please upload it again.", what)
+}
+
 text_no_features <- function() {
   paste(
     "There are no features to show yet. Please add a feature table, or export",
