@@ -15,6 +15,19 @@ real_files <- function(pattern) {
   files[!empty]
 }
 
+# Build the dataset; with several project images, use the one whose shape
+# fits (names are not printed).
+smoke_dataset <- function(image, rois, project, table) {
+  d <- build_dataset(image, rois, project, table)
+  if (identical(d$scale$status, "choose image")) {
+    for (name in project$images$name) {
+      try_d <- build_dataset(image, rois, project, table, image_name = name)
+      if (try_d$scale$status == "ok") return(try_d)
+    }
+  }
+  d
+}
+
 smoke_read <- function(reader, path) {
   seconds <- system.time(res <- read_safely(reader(path)))[["elapsed"]]
   levels <- table(factor(res$messages$level, levels = message_levels))
@@ -117,17 +130,7 @@ test_that("smoke: a dataset is built from the real files, and the ROIs line up",
   table <- if (length(tables) > 0) read_feature_table(tables[1])
   for (i in seq_along(images)) {
     image <- read_image(images[i])
-    seconds <- system.time(d <- build_dataset(image, rois, project, table))[["elapsed"]]
-    # several project images: use the one whose shape fits (names are not printed)
-    if (identical(d$scale$status, "choose image")) {
-      for (name in project$images$name) {
-        try_d <- build_dataset(image, rois, project, table, image_name = name)
-        if (try_d$scale$status == "ok") {
-          d <- try_d
-          break
-        }
-      }
-    }
+    seconds <- system.time(d <- smoke_dataset(image, rois, project, table))[["elapsed"]]
     expect_false("problem" %in% d$messages$level)
     expect_identical(d$needs, character())
     expect_identical(d$scale$status, "ok")
@@ -149,6 +152,57 @@ test_that("smoke: a dataset is built from the real files, and the ROIs line up",
       levels[["note"]], levels[["warning"]]
     ))
     rm(image, d)
+    gc()
+  }
+})
+
+test_that("smoke: figures are drawn from the real files, and the stand-in lands where the image is", {
+  skip_if_not(dir.exists(local_data), "local-data/ is missing")
+  images <- real_files("\\.(png|jpe?g|tiff?)$")
+  rois_files <- real_files("\\.geojson$")
+  projects <- real_files("\\.qpproj$")
+  tables <- real_files("\\.(csv|tsv|txt)$")
+  skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
+  rois <- read_rois(rois_files[1])
+  project <- if (length(projects) > 0) read_qupath_project(projects[1])
+  table <- if (length(tables) > 0) read_feature_table(tables[1])
+  for (i in seq_along(images)) {
+    d <- smoke_dataset(read_image(images[i]), rois, project, table)
+    expect_identical(d$needs, character())
+    # the first three number features and the first category feature, by position
+    numbers <- which(d$column_types == "number")[1:3]
+    categories <- which(d$column_types == "category")[1]
+    picked <- c(numbers, categories)
+    features <- names(d$features)[picked[!is.na(picked)]]
+    image_s <- system.time(image <- figure_image(d, figure_settings(), width_px = 2126))[["elapsed"]]
+    for (j in seq_along(features)) {
+      s <- figure_settings(
+        view = list(feature = features[j]),
+        labels = list(show = if (j == 1) "id and value" else "none")
+      )
+      draw_s <- system.time({
+        fig <- make_figure(d, s, image)
+        draw_figure(fig, width_mm = 180, height_mm = 150)
+      })[["elapsed"]]
+      messages <- figure_messages(d, s)
+      expect_false("problem" %in% messages$level)
+      message(sprintf(
+        "smoke figure %d.%d: %s feature, labels %s, made and drawn in %.2f s; %d figure messages",
+        i, j, d$column_types[[features[j]]], s$labels$show, draw_s, nrow(messages)
+      ))
+    }
+    s <- figure_settings(view = list(feature = features[1]))
+    check_s <- system.time({
+      real <- girafe_html(make_figure(d, s, image), 180, 150)
+      linked <- girafe_html(make_figure(d, s, stand_in(image)), 180, 150)
+      same <- identical(html_layout(real), html_layout(linked))
+    })[["elapsed"]]
+    expect_true(same)
+    message(sprintf(
+      "smoke figure %d: image part %d px wide made in %.2f s; stand-in lands where the image is: %s (%.2f s)",
+      i, dim(image$image)[2], image_s, same, check_s
+    ))
+    rm(d, image, real, linked)
     gc()
   }
 })
