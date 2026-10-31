@@ -1,0 +1,329 @@
+#' Settings for the figure
+#'
+#' All settings that [make_figure()] uses, as plain numbers and text, with
+#' defaults. They are grouped like the saved app project file, so they can
+#' be written as JSON as they are. Only the settings to change need to be
+#' given; the rest keep their defaults. Bad values stop with a message
+#' that names the setting and what it must be.
+#'
+#' @section `view`:
+#' * `feature`: the feature that colors the ROIs (a column of
+#'   `dataset$features`); `NA` colors every ROI in the missing-value color.
+#' * `crop`: `NULL` for the whole image, or the area to show, in image
+#'   pixels: `list(x_min, x_max, y_min, y_max)`, x counted from the left
+#'   and y from the bottom, as the ROI shapes in the dataset. It is widened
+#'   to whole pixels.
+#'
+#' @section `style`:
+#' * `image_opacity` (0 to 1, default 1) and `background_color` (shown
+#'   through the image when it is see-through; default "black").
+#' * `invert` (like a photo negative) and `grayscale`: `TRUE` or `FALSE`.
+#' * `roi_opacity` (0 to 1, default 0.8), `outline_color` (default
+#'   "white"), `outline_width_pt` (in points; 0 for no outline).
+#' * `show_no_id`: draw the annotations without an ID (e.g. a tissue
+#'   outline) in the missing-value color, or hide them.
+#' * `number_palette`: for number features: "viridis", "magma",
+#'   "inferno", "plasma", "cividis", "rocket", "mako", "turbo", "Blues",
+#'   "Greens", "Reds", "Purples", "Greys", "YlOrRd", "YlGnBu", "RdBu",
+#'   "RdYlBu", "PuOr", "BrBG" or "Spectral". `reverse_palette` turns it
+#'   around (high values get the low colors).
+#' * `category_palette`: for category features: "Okabe-Ito", "Set1",
+#'   "Set2", "Dark2", "Paired", "Set3" or "Hues" (any number of colors).
+#' * `missing_color`: for ROIs without a value (default "grey60").
+#' * `legend`, `scale_bar`: `TRUE` or `FALSE`. The scale bar is drawn
+#'   only when the pixel size is known. `scale_bar_um`: its length in
+#'   \eqn{\mu}m, or `NA` to choose one that fits; `scale_bar_position`
+#'   ("bottom right", "bottom left", "top right", "top left") and
+#'   `scale_bar_color`.
+#' * `font`: "Liberation Sans" (like Arial) or "Liberation Serif" (like
+#'   Times New Roman); both ship with the app. `font_size_pt`: for the
+#'   legend and the scale bar, in points.
+#' * `width_mm`, `height_mm`: the figure's print size. Fonts and lines
+#'   are designed for this size.
+#'
+#' @section `color_range`:
+#' Min and max of the color range for number features, per feature:
+#' `list(Gls = list(min = 0, max = 10))`. Values outside get the end
+#' colors. A feature that is not listed, or `NA` for min or max, uses the
+#' range of its values.
+#'
+#' @section `labels`:
+#' * `show`: "none" (default), "id", "value" or "id and value".
+#' * `texts`: edited label texts that replace the default, per ROI ID:
+#'   `list(roi_1 = "Tumor A")`. An empty text hides that label.
+#' * `seed`: a whole number. Labels are placed so they do not overlap,
+#'   which involves chance; the same seed always gives the same placement.
+#' * `font`, `font_size_pt`, `color` and `halo_color` (an outline around
+#'   the letters so they can be read on any image; `NA` for none).
+#'
+#' Colors are R color names (e.g. "white", "grey60") or codes such as
+#' "#FF0000".
+#'
+#' @param view,style,color_range,labels Named lists of the settings to
+#'   change (see the sections below).
+#'
+#' @return A named list with the groups `view`, `style`, `color_range` and
+#'   `labels`, every setting filled in.
+#' @export
+#' @examples
+#' figure_settings(
+#'   view = list(feature = "Gls"),
+#'   style = list(number_palette = "magma", roi_opacity = 0.6),
+#'   labels = list(show = "id")
+#' )
+figure_settings <- function(view = list(), style = list(), color_range = list(), labels = list()) {
+  check_figure_settings(list(view = view, style = style, color_range = color_range, labels = labels))
+}
+
+#' Check settings and fill in the defaults
+#'
+#' Used for settings from [figure_settings()] and for settings read back
+#' from a saved file (JSON `null` is read as `NULL` and treated like `NA`).
+#' Every bad value is reported, in one problem.
+#'
+#' @param settings A named list of groups, as from [figure_settings()];
+#'   missing groups and settings get their defaults.
+#' @return The settings, complete and in a fixed order.
+#' @noRd
+check_figure_settings <- function(settings) {
+  if (!is.list(settings)) stop_problem(text_settings_not_list())
+  specs <- setting_specs()
+  groups <- c(names(specs), "color_range")
+  problems <- vapply(setdiff(names(settings), groups), text_setting_unknown, "", USE.NAMES = FALSE)
+  out <- list()
+
+  for (group in names(specs)) {
+    given <- settings[[group]]
+    if (is.null(given)) given <- list()
+    if (!is.list(given)) {
+      problems <- c(problems, text_setting_group_bad(group))
+      given <- list()
+    }
+    unknown <- setdiff(names(given), names(specs[[group]]))
+    problems <- c(problems, vapply(sprintf("%s$%s", group, unknown), text_setting_unknown, "", USE.NAMES = FALSE))
+    out[[group]] <- list()
+    for (name in names(specs[[group]])) {
+      spec <- specs[[group]][[name]]
+      value <- if (name %in% names(given)) spec$tidy(given[[name]]) else spec$default
+      if (!spec$ok(value)) {
+        problems <- c(problems, text_setting_bad(spec$label, paste0(group, "$", name), spec$rule))
+        value <- spec$default
+      }
+      # `[<-` keeps a NULL value (e.g. no crop), `[[<-` would drop it
+      out[[group]][name] <- list(value)
+    }
+  }
+
+  range <- check_color_range(settings$color_range)
+  problems <- c(problems, range$problems)
+  out <- c(out["view"], out["style"], list(color_range = range$value), out["labels"])
+
+  if (length(problems) > 0) stop_problem(paste(problems, collapse = "\n"))
+  out
+}
+
+#' Every setting with its default and its check
+#'
+#' Each spec has a `label` (plain name for messages), a `default`, a
+#' `rule` (what the value must be, for messages), `tidy` (makes values
+#' read back from JSON the right type) and `ok` (`TRUE` if the value is
+#' fine).
+#' @noRd
+setting_specs <- function() {
+  fonts <- names(shipped_fonts())
+  list(
+    view = list(
+      feature = spec_text("feature", NA_character_),
+      crop = spec_crop()
+    ),
+    style = list(
+      image_opacity = spec_number("image opacity", 1, 0, 1),
+      background_color = spec_color("background color", "black"),
+      invert = spec_flag("setting for inverting colors", FALSE),
+      grayscale = spec_flag("grayscale setting", FALSE),
+      roi_opacity = spec_number("ROI opacity", 0.8, 0, 1),
+      outline_color = spec_color("outline color", "white"),
+      outline_width_pt = spec_number("outline width", 0.5, 0, 10),
+      show_no_id = spec_flag("setting for showing annotations without an ID", TRUE),
+      number_palette = spec_choice("palette for numbers", "viridis", names(number_palettes())),
+      reverse_palette = spec_flag("setting for reversing the palette for numbers", FALSE),
+      category_palette = spec_choice("palette for categories", "Okabe-Ito", names(category_palettes())),
+      missing_color = spec_color("missing-value color", "grey60"),
+      legend = spec_flag("legend", TRUE),
+      scale_bar = spec_flag("scale bar", TRUE),
+      scale_bar_um = spec_number(
+        "scale bar length", NA_real_, 0, Inf,
+        na_ok = TRUE, above_min = TRUE, rule = "a number greater than 0, or NA to choose a length that fits"
+      ),
+      scale_bar_position = spec_choice(
+        "scale bar position", "bottom right", c("bottom right", "bottom left", "top right", "top left")
+      ),
+      scale_bar_color = spec_color("scale bar color", "white"),
+      font = spec_choice("font", fonts[1], fonts),
+      font_size_pt = spec_number("font size", 8, 2, 72),
+      width_mm = spec_number("figure width", 180, 10, 1000),
+      height_mm = spec_number("figure height", 150, 10, 1000)
+    ),
+    labels = list(
+      show = spec_choice("what labels show", "none", c("none", "id", "value", "id and value")),
+      texts = spec_texts(),
+      seed = spec_number("label seed", 1, 0, .Machine$integer.max, whole = TRUE),
+      font = spec_choice("label font", fonts[1], fonts),
+      font_size_pt = spec_number("label font size", 7, 2, 72),
+      color = spec_color("label color", "white"),
+      halo_color = spec_color("label outline color", "black", na_ok = TRUE)
+    )
+  )
+}
+
+# ---- kinds of settings --------------------------------------------------------
+
+#' A value read back from JSON `null`, or a lone `NA`, as `NA` of a type
+#' @noRd
+tidy_missing <- function(x, na) {
+  if (is.null(x) || (length(x) == 1 && is.logical(x) && is.na(x))) na else x
+}
+
+is_one <- function(x) length(x) == 1 && !is.list(x)
+
+spec_number <- function(label, default, min, max, whole = FALSE, na_ok = FALSE, above_min = FALSE, rule = NULL) {
+  if (is.null(rule)) {
+    rule <- sprintf("a %snumber from %s to %s", if (whole) "whole " else "", format_count(min), format_count(max))
+  }
+  list(
+    label = label, default = default, rule = rule,
+    tidy = function(x) {
+      x <- tidy_missing(x, NA_real_)
+      if (is.numeric(x)) as.numeric(x) else x
+    },
+    ok = function(x) {
+      if (!is_one(x) || !is.numeric(x)) return(FALSE)
+      if (is.na(x)) return(na_ok)
+      is.finite(x) && (if (above_min) x > min else x >= min) && x <= max && (!whole || x == round(x))
+    }
+  )
+}
+
+spec_flag <- function(label, default) {
+  list(
+    label = label, default = default, rule = "TRUE or FALSE",
+    tidy = identity,
+    ok = function(x) is_one(x) && is.logical(x) && !is.na(x)
+  )
+}
+
+spec_choice <- function(label, default, choices) {
+  list(
+    label = label, default = default,
+    rule = paste("one of:", paste0("\"", choices, "\"", collapse = ", ")),
+    tidy = identity,
+    ok = function(x) is_one(x) && is.character(x) && x %in% choices
+  )
+}
+
+spec_color <- function(label, default, na_ok = FALSE) {
+  list(
+    label = label, default = default,
+    rule = paste0(
+      "a color name (e.g. \"white\") or code (e.g. \"#FF0000\")", if (na_ok) ", or NA for none" else ""
+    ),
+    tidy = function(x) tidy_missing(x, NA_character_),
+    ok = function(x) {
+      if (!is_one(x) || !is.character(x)) return(FALSE)
+      if (is.na(x)) return(na_ok)
+      is_color(x)
+    }
+  )
+}
+
+spec_text <- function(label, default) {
+  list(
+    label = label, default = default, rule = "a single text, or NA for none",
+    tidy = function(x) tidy_missing(x, NA_character_),
+    ok = function(x) is_one(x) && is.character(x)
+  )
+}
+
+spec_crop <- function() {
+  corners <- c("x_min", "x_max", "y_min", "y_max")
+  list(
+    label = "crop", default = NULL,
+    rule = paste(
+      "NULL for the whole image, or list(x_min, x_max, y_min, y_max) in image pixels,",
+      "with x_min below x_max and y_min below y_max"
+    ),
+    tidy = function(x) {
+      if (length(x) == 0) return(NULL)
+      if (is.numeric(x)) x <- as.list(x)
+      if (is.list(x) && setequal(names(x), corners)) {
+        x <- lapply(x[corners], function(v) {
+          v <- tidy_missing(v, NA_real_)
+          if (is.numeric(v)) as.numeric(v) else v
+        })
+      }
+      x
+    },
+    ok = function(x) {
+      if (is.null(x)) return(TRUE)
+      is.list(x) && identical(names(x), corners) &&
+        all(vapply(x, function(v) is_one(v) && is.numeric(v) && is.finite(v), logical(1))) &&
+        x$x_min < x$x_max && x$y_min < x$y_max
+    }
+  )
+}
+
+spec_texts <- function() {
+  list(
+    label = "edited label texts", default = list(),
+    rule = "a list of texts named by ROI ID, e.g. list(roi_1 = \"Tumor A\")",
+    tidy = function(x) if (length(x) == 0) list() else as.list(x),
+    ok = function(x) {
+      length(x) == 0 || (
+        !is.null(names(x)) && all(names(x) != "") && !anyDuplicated(names(x)) &&
+          all(vapply(x, function(v) is_one(v) && is.character(v) && !is.na(v), logical(1)))
+      )
+    }
+  )
+}
+
+#' Is this a color R knows?
+#' @noRd
+is_color <- function(x) {
+  tryCatch(
+    {
+      grDevices::col2rgb(x)
+      TRUE
+    },
+    error = function(e) FALSE
+  )
+}
+
+#' Check the color range: min and max per feature
+#'
+#' @param x A named list, one `list(min, max)` per feature, or `NULL`.
+#' @return A list with the tidied `value` and the `problems` found.
+#' @noRd
+check_color_range <- function(x) {
+  if (length(x) == 0) return(list(value = list(), problems = character()))
+  if (!is.list(x) || is.null(names(x)) || any(names(x) == "") || anyDuplicated(names(x))) {
+    return(list(value = list(), problems = text_color_range_bad()))
+  }
+  problems <- character()
+  value <- list()
+  for (feature in names(x)) {
+    range <- x[[feature]]
+    if (is.numeric(range)) range <- as.list(range)
+    if (!is.list(range) || !all(names(range) %in% c("min", "max"))) {
+      problems <- c(problems, text_color_range_feature_bad(feature))
+      next
+    }
+    range <- lapply(c(min = "min", max = "max"), function(end) tidy_missing(range[[end]], NA_real_))
+    numbers <- all(vapply(range, function(v) is_one(v) && is.numeric(v) && !is.nan(v) && !is.infinite(v), logical(1)))
+    if (!numbers || (!anyNA(unlist(range)) && range$min >= range$max)) {
+      problems <- c(problems, text_color_range_feature_bad(feature))
+      next
+    }
+    value[[feature]] <- lapply(range, as.numeric)
+  }
+  list(value = value, problems = problems)
+}
