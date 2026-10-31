@@ -27,6 +27,9 @@ check_file_size <- function(path, limit_mb, what, advice) {
     stop_problem(paste0(what, " could not be found. Please upload it again."))
   }
   size_mb <- file.size(path) / 1024^2
+  if (size_mb == 0) {
+    stop_problem(paste0(what, " is empty. Please export it again and upload the new file."))
+  }
   if (size_mb > limit_mb) {
     stop_problem(sprintf(
       "%s is %s MB; the limit is %s MB. %s",

@@ -24,4 +24,10 @@ test_that("check_file_size() passes small files and stops with advice on large o
     check_file_size(test_path("fixtures", "nothing-here.csv"), 1, "This table", ""),
     "could not be found"
   )
+  empty <- withr::local_tempfile(fileext = ".csv")
+  file.create(empty)
+  expect_error(
+    check_file_size(empty, 1, "This table", ""),
+    "This table is empty. Please export it again", class = "roiprot_problem"
+  )
 })
