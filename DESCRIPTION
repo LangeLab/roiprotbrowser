@@ -8,17 +8,26 @@ License: MIT + file LICENSE
 Imports: 
     config,
     data.table,
+    ggiraph,
+    ggplot2,
+    ggrepel,
     golem,
+    grDevices,
+    grid,
     jsonlite,
     magick,
     png,
+    RColorBrewer,
     sf,
-    shiny
+    shiny,
+    systemfonts,
+    viridisLite
 Encoding: UTF-8
 URL: https://github.com/biancarsbio/roiprotbrowser
 BugReports: https://github.com/biancarsbio/roiprotbrowser/issues
 Suggests: 
     testthat (>= 3.0.0),
+    vdiffr,
     withr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1
