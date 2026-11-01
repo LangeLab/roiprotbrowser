@@ -70,3 +70,62 @@ hover_roi <- function(app, id) {
   app$wait_for_js("Array.from(document.querySelectorAll('div[class^=\"tooltip_\"]')).some(d => d.innerHTML !== '')")
   app$get_js("Array.from(document.querySelectorAll('div[class^=\"tooltip_\"]')).map(d => d.innerHTML).join('')")
 }
+
+# The image's opacity in the figure, as the browser has it ("1" when none
+# is set).
+figure_image_opacity <- function(app) {
+  app$get_js("document.querySelector('#figure-figure svg image').getAttribute('opacity') || '1'")
+}
+
+# The size in pixels of the screen copy the figure shows (width, height).
+figure_image_size <- function(app) {
+  unlist(app$get_js("
+    const img = new Image();
+    img.src = document.querySelector('#figure-figure svg image').getAttribute('xlink:href');
+    new Promise(resolve => img.onload = () => resolve([img.naturalWidth, img.naturalHeight]));
+  "))
+}
+
+# The link of the legend's color bar (the second picture in the figure).
+legend_bar_href <- function(app) {
+  app$get_js("document.querySelectorAll('#figure-figure svg image')[1].getAttribute('xlink:href')")
+}
+
+# Zoom into the middle of the image as a user does: turn on zoom with the
+# toolbar's magnifier button, then scroll up over the image (each step
+# zooms in a little; 5 steps give 2x).
+zoom_figure <- function(app, steps = 5) {
+  app$run_js("document.querySelector('#figure-figure .ggiraph-toolbar-icon-zoom_onoff').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+  box <- app$get_js("const b = document.querySelector('#figure-figure svg image').getBoundingClientRect(); [b.x + b.width / 2, b.y + b.height / 2]")
+  browser <- app$get_chromote_session()
+  browser$Input$dispatchMouseEvent(type = "mouseMoved", x = box[[1]], y = box[[2]])
+  for (i in seq_len(steps)) {
+    browser$Input$dispatchMouseEvent(type = "mouseWheel", x = box[[1]], y = box[[2]], deltaX = 0, deltaY = -100)
+  }
+  app$wait_for_js("/scale\\(/.test(document.querySelector('#figure-figure svg g[id$=_rootg]').getAttribute('transform') || '')")
+}
+
+# How often the figure has been drawn so far.
+figure_renders <- function(app) {
+  app$get_value(export = "figure-figure_renders")
+}
+
+# Wait until the figure's text includes `text` (e.g. after a typed value,
+# which is used after a short pause).
+wait_for_figure_text <- function(app, text) {
+  app$wait_for_js(sprintf("document.getElementById('figure-figure').innerText.includes(%s)", jsonlite::toJSON(text, auto_unbox = TRUE)))
+}
+
+# Open a section of the style controls (e.g. "Labels"), as a user clicks it.
+# Folded sections hide their controls, and Shiny does not fill outputs that
+# are hidden.
+open_section <- function(app, title) {
+  app$run_js(sprintf(
+    "Array.from(document.querySelectorAll('#figure-sections .accordion-button')).find(b => b.innerText.trim() === '%s').click()",
+    title
+  ))
+  app$wait_for_js(sprintf(
+    "Array.from(document.querySelectorAll('#figure-sections .accordion-item')).some(i => i.querySelector('.accordion-button').innerText.trim() === '%s' && i.querySelector('.accordion-collapse.show'))",
+    title
+  ))
+}

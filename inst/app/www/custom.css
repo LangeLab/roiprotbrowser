@@ -45,3 +45,16 @@
   padding: 3rem 1rem;
   text-align: center;
 }
+
+/* Buttons side by side, e.g. under Crop. */
+.roiprot-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+/* A button next to a field, lined up with the field rather than its label. */
+.roiprot-align-bottom {
+  align-self: end;
+  margin-bottom: 1rem;
+}

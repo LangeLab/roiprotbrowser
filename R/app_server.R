@@ -10,7 +10,11 @@ app_server <- function(input, output, session) {
 	options(shiny.maxRequestSize = max_request_bytes(limits))
 	by_link <- image_by_link()
 
+	# features switched between number and category: chosen next to the
+	# figure, used when the dataset is built
+	column_types <- reactiveVal(list())
+
 	upload <- mod_upload_server("upload", limits)
-	found <- mod_dataset_server("dataset", upload, limits)
-	mod_figure_server("figure", found$dataset, found$messages, upload$image, by_link)
+	found <- mod_dataset_server("dataset", upload, column_types, limits)
+	mod_figure_server("figure", found$dataset, found$messages, upload$image, column_types, by_link)
 }

@@ -1,0 +1,197 @@
+# The figure controls in a headless browser, with the made-up files. No
+# screenshots or recorded values are kept: each test checks what the page
+# shows.
+
+test_that("the palette and the color range change the figure; the range is kept per feature", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  open_section(app, "Colors")
+  bar <- legend_bar_href(app)
+
+  app$set_inputs(`figure-number_palette` = "magma")
+  expect_false(identical(legend_bar_href(app), bar))
+  expect_identical(app$get_value(export = "figure-settings")$style$number_palette, "magma")
+
+  # the legend shows the typed range (the values, 2.1 to 5.5, would not reach 7.5)
+  app$set_inputs(`figure-color_min` = 0, `figure-color_max` = 10)
+  wait_for_figure_text(app, "7.5")
+  expect_identical(app$get_value(export = "figure-settings")$color_range, list(Vim = list(min = 0, max = 10)))
+  expect_match(app$get_text("#figure-color_range_help"), "2.1 to 5.5", fixed = TRUE)
+
+  # another feature has its own range; coming back brings the typed one
+  app$set_inputs(`figure-feature` = "Actb")
+  app$wait_for_js("document.getElementById('figure-color_min').value === ''")
+  expect_false(grepl("7.5", app$get_text("#figure-figure"), fixed = TRUE))
+  app$set_inputs(`figure-feature` = "Vim")
+  app$wait_for_js("document.getElementById('figure-color_min').value === '0'")
+  expect_identical(app$get_value(input = "figure-color_max"), 10L)
+
+  # none of this sent the image again
+  expect_identical(app$get_value(export = "figure-image_links"), 1L)
+  expect_identical(image_downloads(app), 1L)
+})
+
+test_that("moving the image opacity slider sends nothing again, and a redraw keeps it", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  renders <- figure_renders(app)
+  href <- figure_image_href(app)
+
+  app$set_inputs(`figure-image_opacity` = 0.4)
+  expect_identical(figure_image_opacity(app), "0.4")
+  expect_identical(figure_renders(app), renders)
+  expect_identical(figure_image_href(app), href)
+  expect_identical(app$get_value(export = "figure-settings")$style$image_opacity, 0.4)
+
+  # a style change draws the figure again, with the same image and opacity
+  app$set_inputs(`figure-roi_opacity` = 0.5)
+  expect_identical(figure_renders(app), renders + 1L)
+  expect_identical(figure_image_opacity(app), "0.4")
+  expect_identical(figure_image_href(app), href)
+  expect_identical(app$get_value(export = "figure-image_links"), 1L)
+  expect_identical(image_downloads(app), 1L)
+})
+
+test_that("invert and grayscale make the screen copy again, once each", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-invert` = TRUE)
+  expect_identical(app$get_value(export = "figure-image_links"), 2L)
+  app$set_inputs(`figure-grayscale` = TRUE)
+  expect_identical(app$get_value(export = "figure-image_links"), 3L)
+  expect_identical(image_downloads(app), 3L)
+  # style changes after that do not
+  app$set_inputs(`figure-legend` = FALSE, `figure-show_no_id` = FALSE)
+  expect_identical(app$get_value(export = "figure-image_links"), 3L)
+})
+
+test_that("labels can be turned on, edited and placed anew", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  expect_false(grepl("roi_1", app$get_text("#figure-figure"), fixed = TRUE))
+
+  open_section(app, "Labels")
+  app$set_inputs(`figure-labels_show` = "id")
+  wait_for_figure_text(app, "roi_1")
+  expect_true(is_shown(app, "figure-label_text"))
+
+  # the chosen label's text is shown, ready to edit
+  app$set_inputs(`figure-label_roi` = "roi_2")
+  app$wait_for_js("document.getElementById('figure-label_text').value === 'roi_2'")
+  app$set_inputs(`figure-label_text` = "Tumor A")
+  wait_for_figure_text(app, "Tumor A")
+  expect_false(grepl("roi_2", app$get_text("#figure-figure"), fixed = TRUE))
+  expect_identical(app$get_value(export = "figure-settings")$labels$texts, list(roi_2 = "Tumor A"))
+
+  # an empty text hides the label; the automatic text brings it back
+  app$set_inputs(`figure-label_text` = "")
+  app$wait_for_js("!document.getElementById('figure-figure').innerText.includes('Tumor A')")
+  expect_identical(app$get_value(export = "figure-settings")$labels$texts, list(roi_2 = ""))
+  app$click("figure-label_reset")
+  wait_for_figure_text(app, "roi_2")
+  expect_identical(app$get_value(input = "figure-label_text"), "roi_2")
+
+  # a new placement takes the next seed
+  before <- app$get_value(export = "figure-settings")
+  app$click("figure-label_new_placement")
+  app$wait_for_js("document.getElementById('figure-label_seed').value === '2'")
+  app$wait_for_value(export = "figure-settings", ignore = list(before))
+  expect_identical(app$get_value(export = "figure-settings")$labels$seed, 2)
+  expect_identical(app$get_value(export = "figure-image_links"), 1L)
+})
+
+test_that("\"Crop to this view\" after zooming shows only that area, drawn again from the full image", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  zoom_figure(app)
+  app$click(selector = "#figure-crop_view_button")
+  app$wait_for_js("document.getElementById('figure-crop_left').value !== '0'")
+
+  crop <- app$get_value(export = "figure-settings")$view$crop
+  # 2x zoom into the middle of the 200 x 200 px image: about the middle half
+  # (wider across, where the view also shows the legend's side)
+  expect_lt(abs((crop$x_min + crop$x_max) / 2 - 100), 10)
+  expect_lt(abs((crop$y_min + crop$y_max) / 2 - 100), 10)
+  expect_lt(abs((crop$y_max - crop$y_min) - 100), 10)
+  expect_lt(crop$x_max - crop$x_min, 150)
+  # the fields show the crop
+  edges <- vapply(c("left", "right", "bottom", "top"), function(e) app$get_value(input = paste0("figure-crop_", e)), numeric(1))
+  expect_equal(unname(edges), unlist(crop, use.names = FALSE))
+
+  # a new screen copy, cut from the full image: it has the crop's pixels
+  expect_identical(app$get_value(export = "figure-image_links"), 2L)
+  expect_equal(figure_image_size(app), c(crop$x_max - crop$x_min, crop$y_max - crop$y_min))
+  # and the zoom is reset in the new drawing
+  expect_false(grepl("scale", app$get_js("document.querySelector('#figure-figure svg g[id$=_rootg]').getAttribute('transform') || ''")))
+
+  app$click("figure-crop_reset")
+  app$wait_for_js("document.getElementById('figure-crop_right').value === '200'")
+  expect_null(app$get_value(export = "figure-settings")$view$crop)
+  expect_equal(figure_image_size(app), c(200, 200))
+})
+
+test_that("a typed crop is used, and the height can be fitted to it", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-crop_left` = 0, `figure-crop_right` = 50, `figure-crop_bottom` = 0, `figure-crop_top` = 100)
+  app$click("figure-crop_apply")
+  crop <- list(x_min = 0, x_max = 50, y_min = 0, y_max = 100)
+  expect_identical(app$get_value(export = "figure-settings")$view$crop, crop)
+  expect_equal(figure_image_size(app), c(50, 100))
+
+  app$click("figure-fit_height")
+  app$wait_for_js("document.getElementById('figure-height_mm').value !== '150'")
+  settings <- app$get_value(export = "figure-settings")
+  expected <- fit_height_mm(fixture_dataset(), settings_for(settings$view$feature, view = list(crop = crop)))
+  expect_gt(expected, 150) # a tall crop
+  expect_identical(app$get_value(input = "figure-height_mm"), as.integer(expected))
+
+  # edges that cannot be used: a problem message, and the crop stays
+  app$set_inputs(`figure-crop_left` = 80, `figure-crop_right` = 20)
+  app$click("figure-crop_apply")
+  expect_match(app$get_text("#figure-messages"), "The crop needs left below right", fixed = TRUE)
+  expect_identical(app$get_value(export = "figure-settings")$view$crop, crop)
+})
+
+test_that("a typed value that cannot be used is a problem message, and the figure stays", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-width_mm` = 0)
+  app$wait_for_js("document.getElementById('figure-messages').innerText.includes('figure width must be')")
+  expect_match(app$get_text("#figure-messages"), "The figure width must be a number from 10 to 1,000.", fixed = TRUE)
+  expect_identical(figure_roi_count(app), 6L)
+  expect_identical(app$get_value(export = "figure-settings")$style$width_mm, 180)
+
+  app$set_inputs(`figure-width_mm` = 120)
+  app$wait_for_js("!document.getElementById('figure-messages').innerText.includes('figure width must be')")
+  expect_identical(app$get_value(export = "figure-settings")$style$width_mm, 120)
+})
+
+test_that("a feature can be switched between numbers and categories", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  expect_identical(app$get_value(input = "figure-feature_type"), "number")
+  expect_false(grepl("2.1", app$get_text("#figure-figure"), fixed = TRUE))
+
+  # as categories, the legend lists each value
+  open_section(app, "Colors")
+  app$set_inputs(`figure-feature_type` = "category")
+  wait_for_figure_text(app, "2.1")
+  expect_true(is_shown(app, "figure-category_palette"))
+  expect_false(is_shown(app, "figure-number_palette"))
+
+  # text values cannot be numbers: the switch is not made, with a warning
+  app$set_inputs(`figure-feature` = "Grade")
+  app$set_inputs(`figure-feature_type` = "number")
+  app$wait_for_js("document.getElementById('figure-messages').innerText.includes('Grade')")
+  expect_match(app$get_text("#figure-messages"), "Please check", fixed = TRUE)
+  app$wait_for_js("document.querySelector('input[name=\"figure-feature_type\"]:checked').value === 'category'")
+
+  # Vim stays a category when coming back
+  app$set_inputs(`figure-feature` = "Vim")
+  app$wait_for_js("document.querySelector('input[name=\"figure-feature_type\"]:checked').value === 'category'")
+  expect_identical(app$get_value(export = "figure-image_links"), 1L)
+})

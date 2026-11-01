@@ -15,6 +15,8 @@
 #'
 #' @param id Module ID.
 #' @param upload The reactives returned by `mod_upload_server()`.
+#' @param column_types A reactive with the features switched between
+#'   number and category (see `app_dataset()`).
 #' @param limits From `upload_limits()`.
 #'
 #' @return The server returns a list: `dataset` (a reactive with the
@@ -48,7 +50,7 @@ mod_dataset_ui <- function(id) {
 
 #' @rdname mod_dataset_ui
 #' @noRd
-mod_dataset_server <- function(id, upload, limits = upload_limits()) {
+mod_dataset_server <- function(id, upload, column_types = reactive(list()), limits = upload_limits()) {
   moduleServer(id, function(input, output, session) {
     choices <- reactiveValues(id_source = NULL, id_column = NULL, image_name = NULL)
     # a new ROI file or table: the app chooses the ROI ID again
@@ -65,7 +67,7 @@ mod_dataset_server <- function(id, upload, limits = upload_limits()) {
 
     built <- reactive({
       parts <- list(image = upload$image(), rois = upload$rois(), project = upload$project(), table = upload$table())
-      app_dataset(parts, c(reactiveValuesToList(choices), typed()), limits)
+      app_dataset(parts, c(reactiveValuesToList(choices), typed(), list(column_types = column_types())), limits)
     })
     dataset <- reactive(built()$dataset)
 

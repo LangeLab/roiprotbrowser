@@ -21,7 +21,9 @@ app_ui <- function(request) {
 				mod_upload_ui("upload", app_upload_limits()),
 				mod_dataset_ui("dataset"),
 				h5("View"),
-				mod_figure_controls_ui("figure")
+				mod_figure_controls_ui("figure"),
+				h5("Style"),
+				mod_figure_style_ui("figure")
 			),
 			mod_figure_ui("figure")
 		)
