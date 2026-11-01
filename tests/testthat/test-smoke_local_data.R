@@ -259,3 +259,104 @@ test_that("smoke: the app loads the real files and draws features, with the imag
     gc()
   }
 })
+
+test_that("smoke: crop and labels work on the real files", {
+  skip_if_not(dir.exists(local_data), "local-data/ is missing")
+  images <- real_files("\\.(png|jpe?g|tiff?)$")
+  rois_files <- real_files("\\.geojson$")
+  projects <- real_files("\\.qpproj$")
+  tables <- real_files("\\.(csv|tsv|txt)$")
+  skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
+  rois <- read_rois(rois_files[1])
+  project <- if (length(projects) > 0) read_qupath_project(projects[1])
+  table <- if (length(tables) > 0) read_feature_table(tables[1])
+  for (i in seq_along(images)) {
+    d <- smoke_dataset(read_image(images[i]), rois, project, table)
+    feature <- names(d$features)[which(d$column_types == "number")[1]]
+    # the middle quarter of the image, as "Crop to this view" after a 2x zoom
+    whole <- crop_area(d, NULL)
+    crop <- view_to_crop(list(left = 0.25, right = 0.75, top = 0.25, bottom = 0.75), whole, d)
+    s <- figure_settings(view = list(feature = feature, crop = crop), labels = list(show = "id and value"))
+    image_s <- system.time(image <- figure_image(d, s, width_px = 2000))[["elapsed"]]
+    expect_identical(image$area, crop)
+    draw_s <- system.time({
+      fig <- make_figure(d, s, image)
+      draw_figure(fig, width_mm = 180, height_mm = 150)
+    })[["elapsed"]]
+    labels <- Filter(function(l) inherits(l$geom, "GeomTextRepel"), fig$layers)
+    n_labels <- if (length(labels) == 0) 0L else nrow(labels[[1]]$data)
+    expect_gt(n_labels, 0)
+    height <- fit_height_mm(d, s)
+    expect_true(height >= 10 && height <= 1000)
+    expect_false("problem" %in% figure_messages(d, s)$level)
+    message(sprintf(
+      paste(
+        "smoke crop %d: middle quarter cut from the full image (%d x %d px shown) in %.2f s;",
+        "%d of %d ROI labels inside it; drawn in %.2f s; fitted height %d mm"
+      ),
+      i, dim(image$image)[2], dim(image$image)[1], image_s, n_labels, sum(!is.na(d$rois$id)), draw_s, height
+    ))
+    rm(d, image, fig)
+    gc()
+  }
+})
+
+test_that("smoke: in the app, labels, the opacity slider and \"Crop to this view\" work on the real files", {
+  skip_if_not(dir.exists(local_data), "local-data/ is missing")
+  images <- real_files("\\.(png|jpe?g|tiff?)$")
+  rois_files <- real_files("\\.geojson$")
+  projects <- real_files("\\.qpproj$")
+  tables <- real_files("\\.(csv|tsv|txt)$")
+  skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
+  # the largest image: the slowest case
+  i <- which.max(file.size(images))
+
+  app <- start_app()
+  app$upload_file(`upload-image` = images[i], timeout_ = 120000)
+  app$upload_file(`upload-rois` = rois_files[1], timeout_ = 60000)
+  if (length(projects) > 0) app$upload_file(`upload-project` = projects[1], timeout_ = 60000)
+  if (length(tables) > 0) app$upload_file(`upload-table` = tables[1], timeout_ = 60000)
+  app$wait_for_idle(timeout = 60000)
+  if (is_shown(app, "dataset-image_name")) {
+    for (name in read_qupath_project(projects[1])$images$name) {
+      app$set_inputs(`dataset-image_name` = name, timeout_ = 60000)
+      if (figure_roi_count(app) > 0) break
+    }
+  }
+  rois_drawn <- figure_roi_count(app)
+
+  labels_s <- system.time({
+    open_section(app, "Labels")
+    app$set_inputs(`figure-labels_show` = "id", timeout_ = 60000)
+  })[["elapsed"]]
+  with_labels <- figure_roi_count(app)
+  expect_gt(with_labels, rois_drawn) # labels carry the ROI ID too
+
+  renders <- figure_renders(app)
+  app$set_inputs(`figure-image_opacity` = 0.5)
+  expect_identical(figure_image_opacity(app), "0.5")
+  expect_identical(figure_renders(app), renders)
+
+  zoom_figure(app)
+  crop_s <- system.time({
+    app$click(selector = "#figure-crop_view_button")
+    app$wait_for_value(export = "figure-image_links", ignore = list(NULL, 1L), timeout = 60000)
+    app$wait_for_idle(timeout = 60000)
+  })[["elapsed"]]
+  crop <- app$get_value(export = "figure-settings")$view$crop
+  expect_false(is.null(crop))
+  size <- figure_image_size(app)
+  expect_true(all(size <= c(crop$x_max - crop$x_min, crop$y_max - crop$y_min)))
+  expect_identical(app$get_value(export = "figure-image_links"), 2L)
+  expect_identical(figure_image_opacity(app), "0.5")
+  problems <- app$get_js("document.querySelectorAll('.roiprot-problem').length")
+  expect_identical(problems, 0L)
+  message(sprintf(
+    paste(
+      "smoke app controls: labels on in %.2f s (%d shapes with an ID, %d before); opacity slider:",
+      "no redraw; crop to view (2x zoom) in %.2f s, screen copy %d x %d px, images sent 2; %d problems shown"
+    ),
+    labels_s, with_labels, rois_drawn, crop_s, size[1], size[2], problems
+  ))
+  app$stop()
+})
