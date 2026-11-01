@@ -11,6 +11,8 @@ test_that("the four files give a figure with the image by link, sent once", {
   expect_identical(app$get_value(input = "dataset-id_source"), "name")
   expect_identical(app$get_value(input = "dataset-id_column"), "ROI")
   expect_false(is_shown(app, "dataset-downscale"))
+  # the ROI file came first, but the app shows the table's first feature
+  expect_identical(app$get_value(input = "figure-feature"), "Gls")
 
   app$set_inputs(`figure-feature` = "Vim")
   href <- figure_image_href(app)
@@ -111,4 +113,13 @@ test_that("a file that cannot be read shows its problem next to it", {
   upload_fixtures(app, rois = "features.csv")
   expect_match(app$get_text("#upload-rois_status"), "Problem", fixed = TRUE)
   expect_match(app$get_text("#figure-placeholder"), "once the image and the ROI file are uploaded")
+})
+
+test_that("a feature the user picked stays when the table arrives", {
+  app <- start_app()
+  upload_fixtures(app, image = "image.png", rois = "rois.geojson", project = "project.qpproj")
+  app$set_inputs(`figure-feature` = "Cells inside (QuPath)")
+  upload_fixtures(app, table = "features.csv")
+  expect_identical(app$get_value(input = "figure-feature"), "Cells inside (QuPath)")
+  expect_match(app$get_text("#figure-figure"), "Cells inside", fixed = TRUE)
 })

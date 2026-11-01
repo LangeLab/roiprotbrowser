@@ -54,14 +54,18 @@ mod_figure_ui <- function(id) {
 #' @noRd
 mod_figure_server <- function(id, dataset, messages, image, by_link = TRUE) {
   moduleServer(id, function(input, output, session) {
-    # the feature names, sent again only when they change
+    # the feature names, sent again only when they change; a feature the
+    # user picked stays, otherwise the first one is shown
     sent <- NULL
+    auto_picked <- NULL
     observe({
       d <- dataset()
       features <- if (is.null(d)) character() else names(d$features)
       if (identical(features, sent)) return()
       current <- isolate(input$feature)
-      selected <- if (isTRUE(current %in% features)) current else features[1]
+      user_picked <- isTRUE(current %in% features) && !identical(current, auto_picked)
+      selected <- if (user_picked) current else features[1]
+      if (!user_picked) auto_picked <<- selected
       updateSelectizeInput(session, "feature", choices = features, selected = selected, server = TRUE)
       sent <<- features
     })
