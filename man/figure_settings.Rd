@@ -8,16 +8,17 @@ figure_settings(
   view = list(),
   style = list(),
   color_range = list(),
-  labels = list()
+  labels = list(),
+  batch = list()
 )
 }
 \arguments{
-\item{view, style, color_range, labels}{Named lists of the settings to
-change (see the sections below).}
+\item{view, style, color_range, labels, batch}{Named lists of the settings
+to change (see the sections below).}
 }
 \value{
-A named list with the groups `view`, `style`, `color_range` and
-  `labels`, every setting filled in.
+A named list with the groups `view`, `style`, `color_range`,
+  `labels` and `batch`, every setting filled in.
 }
 \description{
 All settings that [make_figure()] uses, as plain numbers and text, with
@@ -42,7 +43,7 @@ that names the setting and what it must be.
   through the image when it is see-through; default "black").
 * `invert` (like a photo negative) and `grayscale`: `TRUE` or `FALSE`.
 * `roi_opacity` (0 to 1, default 0.8), `outline_color` (default
-  "white"), `outline_width_pt` (in points; 0 for no outline).
+  "white"), `outline_width_pt` (in points; default 0, no outline).
 * `show_no_id`: draw the annotations without an ID (e.g. a tissue
   outline) in the missing-value color, or hide them.
 * `number_palette`: for number features: "viridis", "magma",
@@ -63,6 +64,10 @@ that names the setting and what it must be.
   legend and the scale bar, in points.
 * `width_mm`, `height_mm`: the figure's print size. Fonts and lines
   are designed for this size.
+* `dpi` (dots per inch, default 300) and `export_format` ("png",
+  "tiff", "pdf" or "svg"; default "png"): for exported files (see
+  [export_figure()]). The dpi sets the pixels of a PNG or TIFF file,
+  and of the image inside a PDF or SVG file.
 }
 
 \section{`color_range`}{
@@ -81,7 +86,13 @@ range of its values.
 * `seed`: a whole number. Labels are placed so they do not overlap,
   which involves chance; the same seed always gives the same placement.
 * `font`, `font_size_pt`, `color` and `halo_color` (an outline around
-  the letters so they can be read on any image; `NA` for none).
+  the letters, which helps on busy images; default `NA`, none).
+}
+
+\section{`batch`}{
+
+* `features`: the features for [export_figures()], one file each (a
+  character vector; default none).
 
 Colors are R color names (e.g. "white", "grey60") or codes such as
 "#FF0000".

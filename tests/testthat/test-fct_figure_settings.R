@@ -1,6 +1,6 @@
 test_that("figure_settings() gives every setting a default, grouped like the saved file", {
   s <- figure_settings()
-  expect_identical(names(s), c("view", "style", "color_range", "labels"))
+  expect_identical(names(s), c("view", "style", "color_range", "labels", "batch"))
   expect_identical(names(s$view), c("feature", "crop"))
   expect_true(is.na(s$view$feature))
   expect_null(s$view$crop)
@@ -10,6 +10,9 @@ test_that("figure_settings() gives every setting a default, grouped like the sav
   expect_identical(s$color_range, list())
   expect_identical(s$labels$show, "none")
   expect_identical(s$labels$seed, 1)
+  expect_identical(s$style$dpi, 300)
+  expect_identical(s$style$export_format, "png")
+  expect_identical(s$batch$features, character())
 })
 
 test_that("figure_settings() changes only the settings given", {
@@ -40,7 +43,8 @@ test_that("settings survive a round trip through JSON (for saved files)", {
     view = list(feature = "Vim", crop = list(x_min = 10, x_max = 110, y_min = 20, y_max = 120)),
     style = list(scale_bar_um = 50, invert = TRUE),
     color_range = list(Vim = list(min = 0, max = NA), Gls = list(min = 1, max = 20)),
-    labels = list(show = "id and value", texts = list(roi_1 = "A", roi_2 = ""), seed = 42, halo_color = NA)
+    labels = list(show = "id and value", texts = list(roi_1 = "A", roi_2 = ""), seed = 42, halo_color = NA),
+    batch = list(features = c("Vim", "Gls"))
   )
   json <- jsonlite::toJSON(s, auto_unbox = TRUE, null = "null", na = "null", digits = NA)
   back <- check_figure_settings(jsonlite::fromJSON(json, simplifyVector = FALSE))
@@ -49,6 +53,11 @@ test_that("settings survive a round trip through JSON (for saved files)", {
   defaults <- figure_settings()
   json <- jsonlite::toJSON(defaults, auto_unbox = TRUE, null = "null", na = "null", digits = NA)
   expect_identical(check_figure_settings(jsonlite::fromJSON(json, simplifyVector = FALSE)), defaults)
+
+  # one feature for several figures is written as one text, not a list
+  one <- figure_settings(style = list(dpi = 600, export_format = "pdf"), batch = list(features = "Vim"))
+  json <- jsonlite::toJSON(one, auto_unbox = TRUE, null = "null", na = "null", digits = NA)
+  expect_identical(check_figure_settings(jsonlite::fromJSON(json, simplifyVector = FALSE)), one)
 })
 
 test_that("check_figure_settings() fills in missing groups and settings", {
@@ -94,6 +103,12 @@ test_that("bad values are rejected with a message saying what is allowed", {
   bad(color_range = list(Vim = list(min = 5, max = 1)), message = "\"Vim\".*min smaller than max")
   bad(color_range = list(Vim = list(min = "low", max = 1)), message = "\"Vim\"")
   bad(color_range = list(list(min = 0, max = 1)), message = "one entry per feature")
+  bad(style = list(dpi = 72.5), message = "dpi \\(style\\$dpi\\) must be a whole number from 50 to 2,400")
+  bad(style = list(dpi = 10000), message = "style\\$dpi")
+  bad(style = list(export_format = "jpeg"), message = "one of: \"png\", \"tiff\", \"pdf\", \"svg\"")
+  bad(batch = list(features = c("Vim", "Vim")), message = "batch\\$features")
+  bad(batch = list(features = list("Vim", 3)), message = "batch\\$features")
+  bad(batch = list(feature = "Vim"), message = "batch\\$feature")
 })
 
 test_that("every bad value is reported at once", {

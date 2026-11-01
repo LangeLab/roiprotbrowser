@@ -2,6 +2,8 @@
 #'
 #' All upload limits, in one place. Sizes are in MB (1 MB = 1024 x 1024
 #' bytes); the image also has a pixel limit, because pixels decide memory use.
+#' `export_pixels` limits the pixels of an exported PNG or TIFF file, for
+#' the same reason.
 #'
 #' @return A named list.
 #' @noRd
@@ -11,7 +13,8 @@ upload_limits <- function() {
     image_mb = 300,
     geojson_mb = 50,
     qpproj_mb = 10,
-    table_mb = 200
+    table_mb = 200,
+    export_pixels = 100e6
   )
 }
 

@@ -11,17 +11,20 @@
 #' @param dataset A dataset from [build_dataset()].
 #' @param settings Settings from [figure_settings()]; the crop and the
 #'   invert and grayscale settings are used.
-#' @param width_px Width of the result, in pixels, at most. Shrinking
-#'   keeps every n-th pixel (fast, no smoothing).
+#' @param width_px Width of the result, in pixels, at most.
+#' @param smooth How to shrink: `FALSE` keeps every n-th pixel (fast, for
+#'   the screen); `TRUE` averages the pixels each new pixel covers (for
+#'   exported files: fine detail is kept as a softer color, without the
+#'   speckles and jagged edges that skipping pixels gives).
 #'
 #' @return A list: `image` (nativeRaster), `area` (the crop area it shows,
 #'   in image pixels, from `crop_area()`), `invert`, `grayscale`, and
 #'   `interpolate` (`FALSE`: pixels are drawn as sharp squares).
 #' @noRd
-figure_image <- function(dataset, settings = figure_settings(), width_px = Inf) {
+figure_image <- function(dataset, settings = figure_settings(), width_px = Inf, smooth = FALSE) {
   settings <- check_figure_settings(settings)
   area <- crop_area(dataset, settings$view$crop)
-  image <- cut_image(dataset$image$image, area, width_px)
+  image <- if (smooth) shrink_image(dataset$image$image, area, width_px) else cut_image(dataset$image$image, area, width_px)
   list(
     image = adjust_image(image, settings$style$invert, settings$style$grayscale),
     area = area,
@@ -81,6 +84,62 @@ cut_image <- function(image, area, width_px = Inf) {
   # nativeRaster pixels are stored row by row
   index <- rep((rows - 1) * width, each = out_width) + rep(cols, times = out_height)
   structure(image[index], dim = c(out_height, out_width), class = "nativeRaster", channels = attr(image, "channels"))
+}
+
+#' Cut an area out of an image and shrink it, averaging pixels
+#'
+#' Like `cut_image()`, but each new pixel gets the average color of the
+#' pixels it covers (weighted by their alpha, so see-through pixels do not
+#' darken it). For speed, the average is taken over up to 4 x 4 pixels
+#' spread evenly over the new pixel (all of them when it covers fewer).
+#' The image is worked through in stripes, so memory use stays small.
+#'
+#' @inheritParams cut_image
+#' @return A nativeRaster of the same size as `cut_image()` gives.
+#' @noRd
+shrink_image <- function(image, area, width_px = Inf) {
+  height <- dim(image)[1]
+  width <- dim(image)[2]
+  crop_width <- area$x_max - area$x_min
+  crop_height <- area$y_max - area$y_min
+  out_width <- min(crop_width, max(1, round(width_px)))
+  if (out_width == crop_width) return(cut_image(image, area))
+  out_height <- max(1, round(out_width * crop_height / crop_width))
+
+  # k spots per new pixel and direction, at the middle of k equal parts
+  k <- min(ceiling(crop_width / out_width), 4)
+  spots <- function(n_out, n_in) {
+    floor((rep(seq_len(n_out) - 1, each = k) + (rep(seq_len(k), n_out) - 0.5) / k) * n_in / n_out)
+  }
+  cols <- area$x_min + spots(out_width, crop_width) + 1
+  # rows are counted from the top of the image, y from the bottom
+  rows <- height - area$y_max + spots(out_height, crop_height) + 1
+
+  # the sum of each new pixel's k x k values, row by row
+  block_sums <- function(v) {
+    across <- matrix(colSums(matrix(v, nrow = k)), nrow = out_width * k)
+    total <- 0
+    for (s in seq_len(k)) total <- total + across[(s - 1) * out_width + seq_len(out_width), , drop = FALSE]
+    as.vector(total)
+  }
+  out <- integer(out_width * out_height)
+  stripe <- max(1, floor(4e6 / (out_width * k * k))) # new rows at a time
+  for (first in seq(1, out_height, by = stripe)) {
+    new_rows <- first:min(out_height, first + stripe - 1)
+    spot_rows <- rows[rep((new_rows - 1) * k, each = k) + rep(seq_len(k), length(new_rows))]
+    index <- rep((spot_rows - 1) * width, each = out_width * k) + rep(cols, times = length(spot_rows))
+    pixels <- pixel_parts(image[index])
+    alpha <- block_sums(pixels$alpha)
+    weight <- pmax(alpha, 1)
+    channel <- function(shift) {
+      sums <- block_sums(bitwAnd(bitwShiftR(pixels$color, shift), 255L) * pixels$alpha)
+      as.integer(round(sums / weight))
+    }
+    color <- channel(0L) + bitwShiftL(channel(8L), 8L) + bitwShiftL(channel(16L), 16L)
+    packed <- pack_pixels(integer(length(alpha)), as.integer(round(alpha / k^2)), color)
+    out[(first - 1) * out_width + seq_along(packed)] <- packed
+  }
+  structure(out, dim = c(out_height, out_width), class = "nativeRaster", channels = attr(image, "channels"))
 }
 
 # A nativeRaster pixel is one integer: alpha, blue, green and red, one byte

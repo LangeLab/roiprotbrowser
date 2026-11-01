@@ -1,0 +1,315 @@
+# Exported files, made from the made-up files only. Files are written to a
+# temporary folder that is deleted after each test.
+
+test_that("each format is written at the figure's size and opens", {
+  d <- fixture_dataset()
+  s <- settings_for("Vim", labels = list(show = "id"), style = list(width_mm = 120, height_mm = 100, dpi = 200))
+  folder <- withr::local_tempdir()
+  size <- export_size_px(s$style)
+  expect_identical(size, c(945, 787))
+
+  png_file <- export_figure(d, s, file.path(folder, "a.png"))$file
+  expect_identical(dim(png::readPNG(png_file))[2:1], as.integer(size))
+
+  tiff_file <- export_figure(d, s, file.path(folder, "a.tif"))$file
+  info <- magick::image_info(magick::image_read(tiff_file))
+  expect_identical(info$format, "TIFF")
+  expect_identical(c(info$width, info$height), as.integer(size))
+  expect_identical(info$density, "200x200")
+  expect_false(info$matte) # no see-through layer
+
+  pdf_file <- export_figure(d, s, file.path(folder, "a.pdf"))$file
+  expect_identical(readBin(pdf_file, "raw", 5), charToRaw("%PDF-"))
+  expect_identical(pdf_font_names(pdf_file), "LiberationSans")
+
+  svg_file <- export_figure(d, s, file.path(folder, "a.svg"))$file
+  svg <- paste(readLines(svg_file), collapse = "\n")
+  expect_match(svg, "<svg", fixed = TRUE)
+  expect_match(svg, ">roi_1</text>", fixed = TRUE) # text stays text
+  expect_identical(lengths(regmatches(svg, gregexpr("<path", svg))), 6L) # one shape per ROI
+  expect_match(svg, "viewBox='0 0 340.16 283.46'", fixed = TRUE) # 120 x 100 mm in points
+})
+
+test_that("the format comes from the file's ending, or from the settings", {
+  d <- fixture_dataset()
+  folder <- withr::local_tempdir()
+  s <- settings_for("Vim", style = list(export_format = "pdf"))
+  export_figure(d, s, file.path(folder, "a.png"))
+  expect_identical(readBin(file.path(folder, "a.png"), "raw", 4), as.raw(c(0x89, 0x50, 0x4e, 0x47)))
+  export_figure(d, s, file.path(folder, "no_ending"))
+  expect_identical(readBin(file.path(folder, "no_ending"), "raw", 4), charToRaw("%PDF"))
+  export_figure(d, s, file.path(folder, "b.pdf"), format = "svg")
+  expect_match(readLines(file.path(folder, "b.pdf"), n = 1), "<?xml", fixed = TRUE)
+  expect_error(export_figure(d, s, file.path(folder, "c"), format = "jpeg"), "png, tiff, pdf or svg", class = "roiprot_problem")
+
+  expect_identical(file_format("x.TIF"), "tiff")
+  expect_identical(file_format("x.tiff"), "tiff")
+  expect_null(file_format("x.jpeg"))
+  expect_null(file_format("x"))
+})
+
+test_that("the PDF and SVG files use the shipped fonts", {
+  d <- fixture_dataset()
+  folder <- withr::local_tempdir()
+  s <- settings_for("Vim", labels = list(show = "id", font = "Liberation Serif"))
+  export_figure(d, s, file.path(folder, "a.pdf"))
+  expect_setequal(pdf_font_names(file.path(folder, "a.pdf")), c("LiberationSans", "LiberationSerif"))
+
+  # both font files are inside the SVG, as data
+  export_figure(d, s, file.path(folder, "a.svg"))
+  svg <- paste(readLines(file.path(folder, "a.svg")), collapse = "\n")
+  faces <- regmatches(svg, gregexpr("@font-face \\{ font-family: \"[^\"]+\"; src: url\\(\"data:font/ttf;base64,", svg))[[1]]
+  expect_length(faces, 2)
+  expect_match(svg, "font-family: \"Liberation Serif\"", fixed = TRUE)
+  # the embedded data is the font file itself
+  data <- regmatches(svg, regexpr("(?<=base64,)[A-Za-z0-9+/=]+", svg, perl = TRUE))
+  font <- system.file("fonts", "LiberationSans-Regular.ttf", package = "roiprotbrowser")
+  expect_identical(jsonlite::base64_dec(data), readBin(font, "raw", file.size(font)))
+})
+
+test_that("cairo is pointed to the shipped fonts, keeping the usual font settings", {
+  folder <- withr::local_tempdir()
+  withr::local_envvar(FONTCONFIG_FILE = "")
+  base <- file.path(folder, "base.conf")
+  writeLines("<fontconfig/>", base)
+  withr::local_envvar(FONTCONFIG_FILE = base)
+  config <- cairo_font_config(folder)
+  expect_identical(Sys.getenv("FONTCONFIG_FILE"), config)
+  text <- readLines(config)
+  expect_true(any(grepl(sprintf("<dir>%s</dir>", system.file("fonts", package = "roiprotbrowser")), text, fixed = TRUE)))
+  expect_true(any(grepl(sprintf("<include ignore_missing=\"yes\">%s</include>", base), text, fixed = TRUE)))
+  # made again, it does not include itself
+  cairo_font_config(folder)
+  expect_false(any(grepl(sprintf(">%s<", config), readLines(config), fixed = TRUE)))
+})
+
+test_that("a PDF with other fonts gets a warning", {
+  d <- fixture_dataset()
+  folder <- withr::local_tempdir()
+  local_mocked_bindings(pdf_font_names = function(file) c("LiberationSans", "ArialMT"))
+  written <- export_figure(d, settings_for("Vim"), file.path(folder, "a.pdf"))
+  expect_identical(written$messages$level, c("note", "warning"))
+  expect_match(written$messages$text[2], "uses ArialMT instead", fixed = TRUE)
+})
+
+test_that("the image is cut to the crop and shrunk to the pixels it fills, never enlarged", {
+  d <- fixture_dataset() # a 200 x 200 px image
+  no_legend <- list(width_mm = 120, height_mm = 100, legend = FALSE)
+
+  # 96 mm high (100 mm less the margins), so 96 mm wide: 189 px at 50 dpi
+  s <- settings_for("Vim", style = c(no_legend, dpi = 50))
+  expect_equal(image_box_mm(d, s), list(width = 96, height = 96))
+  expect_identical(export_image_px(d, s), 189)
+  image <- export_image(d, s)
+  expect_identical(dim(image$image), c(189L, 189L))
+  expect_identical(image$area, crop_area(d, NULL))
+
+  # at 300 dpi it would need 1,134 px; the image has 200
+  s <- settings_for("Vim", style = c(no_legend, dpi = 300))
+  image <- export_image(d, s)
+  expect_identical(dim(image$image), c(200L, 200L))
+  expect_identical(image$needed_px, 1134)
+  written <- export_figure(d, s, withr::local_tempfile(fileext = ".png"), image = image)
+  expect_identical(written$messages$level, "note")
+  expect_match(written$messages$text, "has 200 pixels across", fixed = TRUE)
+
+  # a crop 100 px wide and 50 high keeps its own pixels
+  crop <- list(x_min = 20, x_max = 120, y_min = 100, y_max = 150)
+  s <- settings_for("Vim", view = list(crop = crop), style = c(no_legend, dpi = 600))
+  image <- export_image(d, s)
+  expect_identical(dim(image$image), c(50L, 100L))
+  expect_identical(image$image, cut_image(d$image$image, crop_area(d, crop)))
+
+  # in a narrower figure, the legend takes room from the image
+  narrow <- list(width_mm = 110, height_mm = 100, dpi = 50)
+  expect_identical(export_image_px(d, settings_for("Vim", style = c(narrow, legend = FALSE))), 189)
+  expect_lt(export_image_px(d, settings_for("Vim", style = narrow)), 189)
+})
+
+test_that("the image in an exported PNG is not resampled again", {
+  # every image pixel is drawn as exactly one file pixel: a 1-pixel
+  # checkerboard comes out with its pixels black and white, not mixed
+  p <- fixture_parts()
+  size <- 189
+  board <- outer(seq_len(size), seq_len(size), function(i, j) (i + j) %% 2 == 0)
+  p$image <- fake_image(size, size)
+  p$image$image[] <- as.integer(t(ifelse(board, pixel(255, 255, 255), pixel(0, 0, 0))))
+  d <- build_dataset(p$image, p$rois, NULL, p$table, downscale = 4000 / size)
+  s <- settings_for("Vim", style = list(width_mm = 120, height_mm = 100, legend = FALSE, dpi = 50, roi_opacity = 0))
+  expect_identical(export_image_px(d, s), size)
+  file <- withr::local_tempfile(fileext = ".png")
+  export_figure(d, s, file)
+  pixels <- png::readPNG(file)[, , 1]
+  # the middle of the image, away from the scale bar
+  middle <- pixels[60:120, 80:140]
+  expect_gt(mean(middle == 1 | middle == 0), 0.99)
+  expect_gt(mean(middle == 1), 0.4)
+})
+
+test_that("the export's image opacity gives the same color as the browser's", {
+  # on screen, the browser draws the image with SVG opacity over the
+  # background color: opacity x image + (1 - opacity) x background
+  p <- fixture_parts()
+  p$image$image[] <- pixel(200, 60, 20)
+  d <- build_dataset(p$image, p$rois, p$project, p$table)
+  s <- settings_for("Vim", style = list(
+    image_opacity = 0.4, background_color = "#0000FF", roi_opacity = 0, legend = FALSE, scale_bar = FALSE,
+    width_mm = 50, height_mm = 50, dpi = 100
+  ))
+  file <- withr::local_tempfile(fileext = ".png")
+  export_figure(d, s, file)
+  pixels <- round(png::readPNG(file) * 255)
+  colors <- table(paste(pixels[, , 1], pixels[, , 2], pixels[, , 3]))
+  most <- as.numeric(strsplit(names(which.max(colors)), " ")[[1]])
+  browser <- 0.4 * c(200, 60, 20) + 0.6 * c(0, 0, 255)
+  expect_lte(max(abs(most - browser)), 1)
+})
+
+test_that("the screen and the export draw the same shapes and texts in the same places", {
+  d <- fixture_dataset()
+  s <- settings_for("Vim", labels = list(show = "id and value"), style = list(width_mm = 120, height_mm = 100))
+  screen <- screen_figure(d, s, figure_image(d, s, width_px = 100), url = "IMAGE")$x$html
+  file <- withr::local_tempfile(fileext = ".svg")
+  export_figure(d, s, file)
+  export <- paste(readLines(file), collapse = "\n")
+
+  # the image's place and size
+  image_box <- function(svg) {
+    tag <- regmatches(svg, regexpr("<image [^>]+>", svg))
+    vapply(c("x", "y", "width", "height"), function(a) svg_number(tag, a), numeric(1))
+  }
+  expect_equal(image_box(export), image_box(screen), tolerance = 0.01)
+
+  # each ROI: its outline and color
+  shapes <- function(svg) {
+    paths <- regmatches(svg, gregexpr("<path [^>]+>", svg))[[1]]
+    lapply(paths, function(p) {
+      d <- regmatches(p, regexpr("(?<= d=')[^']+", p, perl = TRUE))
+      list(
+        points = as.numeric(regmatches(d, gregexpr("[0-9.]+", d))[[1]]),
+        fill = regmatches(p, regexpr("#[0-9A-F]{6}", p))
+      )
+    })
+  }
+  screen_shapes <- shapes(screen)
+  export_shapes <- shapes(export)
+  expect_length(export_shapes, 6)
+  expect_length(screen_shapes, 6)
+  for (i in seq_along(screen_shapes)) {
+    expect_identical(export_shapes[[i]]$fill, screen_shapes[[i]]$fill)
+    expect_equal(export_shapes[[i]]$points, screen_shapes[[i]]$points, tolerance = 0.01)
+  }
+
+  # each text (labels, legend, scale bar): its words, left edge and baseline
+  texts <- function(svg) {
+    tags <- regmatches(svg, gregexpr("<text [^>]+>[^<]*</text>", svg))[[1]]
+    data.frame(
+      text = sub(".*>([^<]*)</text>", "\\1", tags),
+      left = vapply(tags, function(t) {
+        x <- svg_number(t, "x")
+        width <- svg_number(t, "textLength")
+        anchor <- regmatches(t, regexpr("(?<=text-anchor=')[a-z]+", t, perl = TRUE))
+        if (length(anchor) == 0) x else x - width * c(start = 0, middle = 0.5, end = 1)[[anchor]]
+      }, numeric(1), USE.NAMES = FALSE),
+      y = vapply(tags, svg_number, numeric(1), name = "y", USE.NAMES = FALSE)
+    )
+  }
+  screen_texts <- texts(screen)
+  export_texts <- texts(export)
+  expect_identical(export_texts$text, screen_texts$text)
+  expect_true(all(c("roi_1: 3.2", "Vim", "100 \u00b5m") %in% export_texts$text))
+  expect_equal(export_texts$left, screen_texts$left, tolerance = 0.01)
+  expect_equal(export_texts$y, screen_texts$y, tolerance = 0.01)
+})
+
+test_that("the legend's color bar is smooth in the exported PNG", {
+  d <- fixture_dataset()
+  s <- settings_for("Vim", style = list(width_mm = 120, height_mm = 100, dpi = 300))
+  file <- withr::local_tempfile(fileext = ".png")
+  export_figure(d, s, file)
+  pixels <- round(png::readPNG(file) * 255)
+  # the color bar: the middle of the columns right of the image with many colors
+  right <- seq(round(dim(pixels)[2] * 0.85), dim(pixels)[2])
+  colors <- function(col) paste(pixels[, col, 1], pixels[, col, 2], pixels[, col, 3])
+  counts <- vapply(right, function(col) length(unique(colors(col))), integer(1))
+  expect_gt(max(counts), 200)
+  bar <- round(mean(range(right[counts > 200])))
+  # its rows: the longest run of colored (not white) rows
+  colored <- rle(rowSums(abs(pixels[, bar, ] - 255)) > 30)
+  longest <- which.max(ifelse(colored$values, colored$lengths, 0))
+  last <- cumsum(colored$lengths)[longest]
+  rows <- (last - colored$lengths[longest] + 3):(last - 2) # without the soft edges
+  expect_gt(length(rows), 300)
+  # neighbouring rows differ by a few color levels at most: no bands
+  expect_lte(max(rowSums(abs(diff(pixels[rows, bar, ])))), 6)
+})
+
+test_that("a PNG or TIFF over the pixel limit is not made", {
+  d <- fixture_dataset()
+  s <- settings_for("Vim", style = list(width_mm = 100, height_mm = 100, dpi = 300))
+  limits <- utils::modifyList(upload_limits(), list(export_pixels = 1e6))
+  file <- withr::local_tempfile(fileext = ".png")
+  expect_error(
+    export_figure(d, s, file, limits = limits),
+    "1,181 x 1,181 pixels; the limit is 1 million. Please choose a lower dpi",
+    fixed = TRUE, class = "roiprot_problem"
+  )
+  expect_false(file.exists(file))
+  # PDF and SVG have no pixel size
+  expect_silent(export_figure(d, s, withr::local_tempfile(fileext = ".pdf"), limits = limits))
+})
+
+test_that("several features give a zip with one file each", {
+  d <- fixture_dataset()
+  s <- settings_for(
+    "Vim",
+    style = list(width_mm = 60, height_mm = 50, dpi = 100),
+    color_range = list(Gls = list(min = 0, max = 100)),
+    batch = list(features = c("Vim", "Grade", "Area \u00b5m^2 (QuPath)", "Gls"))
+  )
+  zip_file <- withr::local_tempfile(fileext = ".zip")
+  done <- integer()
+  written <- export_figures(d, s, zip_file, progress = function(n, total) done <<- c(done, n, total))
+  names <- c("Vim.png", "Grade.png", "Area_um_2_QuPath.png", "Gls.png")
+  expect_identical(written$files, names)
+  expect_setequal(zip::zip_list(zip_file)$filename, names)
+  expect_identical(done, c(1L, 4L, 2L, 4L, 3L, 4L, 4L, 4L))
+
+  # each file is the figure of its feature, at the figure's size
+  folder <- withr::local_tempdir()
+  zip::unzip(zip_file, exdir = folder)
+  for (name in names) expect_identical(dim(png::readPNG(file.path(folder, name)))[2:1], as.integer(export_size_px(s$style)))
+  one <- withr::local_tempfile(fileext = ".png")
+  export_figure(d, settings_for("Gls", style = s$style, color_range = s$color_range), one)
+  expect_identical(png::readPNG(file.path(folder, "Gls.png")), png::readPNG(one))
+})
+
+test_that("several features: unknown names are left out, with a warning", {
+  d <- fixture_dataset()
+  s <- settings_for("Vim", style = list(width_mm = 60, height_mm = 50, dpi = 100, export_format = "svg"))
+  zip_file <- withr::local_tempfile(fileext = ".zip")
+  written <- export_figures(d, s, zip_file, features = c("Vim", "Nope"))
+  expect_identical(written$files, "Vim.svg")
+  expect_true("warning" %in% written$messages$level)
+  expect_match(written$messages$text[written$messages$level == "warning"], "\"Nope\"", fixed = TRUE)
+  expect_error(export_figures(d, s, zip_file, features = "Nope"), "at least one feature", class = "roiprot_problem")
+  expect_error(export_figures(d, s, zip_file), "at least one feature", class = "roiprot_problem")
+})
+
+test_that("file names made from feature names are safe on any computer, and each is used once", {
+  expect_identical(export_file_names("Vim", "png"), "Vim.png")
+  expect_identical(export_file_names("Vim", "tiff"), "Vim.tif")
+  expect_identical(export_file_names("Area \u00b5m^2 (QuPath)", "pdf"), "Area_um_2_QuPath.pdf")
+  expect_identical(export_file_names(c("a/b:c", "..hidden", "", "con", "LPT1.x"), "svg"),
+    c("a_b_c.svg", "hidden.svg", "feature.svg", "con_.svg", "LPT1.x_.svg"))
+  expect_identical(export_file_names(c("Gls", "GLS", "gls", "Gls_2"), "png"),
+    c("Gls.png", "GLS_2.png", "gls_3.png", "Gls_2_2.png"))
+  expect_identical(nchar(export_file_names(strrep("a", 200), "png")), 84L)
+  expect_true(all(grepl("^[A-Za-z0-9._-]+$", export_file_names(c("\u00e9t\u00e9 1", "x\ty"), "png"))))
+})
+
+test_that("pdf_font_names() reads the fonts without the subset prefix", {
+  file <- withr::local_tempfile(fileext = ".pdf")
+  writeLines(c("%PDF-1.5", "<< /Type /Font /BaseFont /ABCDEF+LiberationSans >>", "<< /BaseFont /Helvetica >>"), file)
+  expect_identical(pdf_font_names(file), c("LiberationSans", "Helvetica"))
+})

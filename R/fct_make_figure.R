@@ -58,8 +58,7 @@ make_figure <- function(dataset, settings = figure_settings(), image = NULL) {
 #' The image keeps its shape, so a figure that is too high or too wide
 #' has empty space around it (e.g. after a tall crop). This works out the
 #' height at which the image fills the figure's width, for the current
-#' width, legend and fonts: it measures the figure's parts (margins,
-#' legend) with the same drawing tool as the screen. If the legend is
+#' width, legend and fonts (see `figure_layout_mm()`). If the legend is
 #' taller than the image, the height fits the legend.
 #'
 #' @inheritParams make_figure
@@ -68,6 +67,43 @@ make_figure <- function(dataset, settings = figure_settings(), image = NULL) {
 #' @noRd
 fit_height_mm <- function(dataset, settings) {
   settings <- check_figure_settings(settings)
+  layout <- figure_layout_mm(dataset, settings)
+  area <- crop_area(dataset, settings$view$crop)
+  image_width <- settings$style$width_mm - layout$fixed_width
+  image_height <- image_width * (area$y_max - area$y_min) / (area$x_max - area$x_min)
+  min(max(round(max(image_height, layout$legend_height) + layout$fixed_height), 10), 1000)
+}
+
+#' The size of the image in the figure
+#'
+#' The image keeps its shape and fills the room the margins and the
+#' legend leave, in width or in height (see `figure_layout_mm()`).
+#'
+#' @inheritParams make_figure
+#' @return `list(width, height)` in mm.
+#' @noRd
+image_box_mm <- function(dataset, settings) {
+  settings <- check_figure_settings(settings)
+  layout <- figure_layout_mm(dataset, settings)
+  area <- crop_area(dataset, settings$view$crop)
+  shape <- (area$y_max - area$y_min) / (area$x_max - area$x_min)
+  room_width <- settings$style$width_mm - layout$fixed_width
+  room_height <- settings$style$height_mm - layout$fixed_height
+  width <- max(min(room_width, room_height / shape), 0)
+  list(width = width, height = width * shape)
+}
+
+#' The fixed parts of the figure's layout
+#'
+#' Measures the figure's parts (margins, legend) with the same drawing
+#' tool as the screen, so they are counted exactly; ragg, svglite and
+#' cairo use the same fonts and give the same sizes.
+#'
+#' @inheritParams make_figure
+#' @return A list, in mm: `fixed_width` and `fixed_height` (everything
+#'   but the image), `legend_height`.
+#' @noRd
+figure_layout_mm <- function(dataset, settings) {
   style <- settings$style
   # the layout does not depend on the image's pixels, so a stand-in is enough
   area <- crop_area(dataset, settings$view$crop)
@@ -85,14 +121,12 @@ fit_height_mm <- function(dataset, settings) {
   }, add = TRUE)
   layout <- ggplot2::ggplotGrob(plot)
   # the image's own row and column are "null" units, which count as 0 here
-  fixed_width <- sum(grid::convertWidth(layout$widths, "mm", valueOnly = TRUE))
-  fixed_height <- sum(grid::convertHeight(layout$heights, "mm", valueOnly = TRUE))
   legend <- layout$grobs[layout$layout$name == "guide-box-right"]
-  legend_height <- if (length(legend) == 0) 0 else grid::convertHeight(grid::grobHeight(legend[[1]]), "mm", valueOnly = TRUE)
-
-  image_width <- style$width_mm - fixed_width
-  image_height <- image_width * (area$y_max - area$y_min) / (area$x_max - area$x_min)
-  min(max(round(max(image_height, legend_height) + fixed_height), 10), 1000)
+  list(
+    fixed_width = sum(grid::convertWidth(layout$widths, "mm", valueOnly = TRUE)),
+    fixed_height = sum(grid::convertHeight(layout$heights, "mm", valueOnly = TRUE)),
+    legend_height = if (length(legend) == 0) 0 else grid::convertHeight(grid::grobHeight(legend[[1]]), "mm", valueOnly = TRUE)
+  )
 }
 
 #' Messages about the figure

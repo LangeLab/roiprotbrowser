@@ -29,8 +29,65 @@ register_fonts <- function() {
   }
 }
 
+#' Let cairo find the shipped fonts
+#'
+#' The PDF export uses cairo (`grDevices::cairo_pdf()`), which finds fonts
+#' through fontconfig, not through systemfonts, so it does not know the
+#' registered fonts and uses look-alikes (e.g. Arial). This writes a small
+#' fontconfig file that adds the shipped fonts' folder to the usual
+#' fontconfig file (one already set in `FONTCONFIG_FILE`, R's own, or the
+#' system's) and points `FONTCONFIG_FILE` to it.
+#' fontconfig reads it the first time cairo draws text in the R session,
+#' so this is done when the package loads. If cairo drew text before (a
+#' plot made before the package was loaded), PDFs keep the look-alikes
+#' until R is restarted; [export_figure()] checks the fonts in each PDF
+#' and says so.
+#'
+#' @param folder Where to write the file.
+#' @return The fontconfig file, invisibly.
+#' @noRd
+cairo_font_config <- function(folder = tempdir()) {
+  config <- file.path(folder, "roiprotbrowser-fonts.conf")
+  base <- c(
+    Sys.getenv("FONTCONFIG_FILE"),
+    file.path(R.home(), "fontconfig", "fonts", "fonts.conf"),
+    "/etc/fonts/fonts.conf"
+  )
+  base <- base[nzchar(base) & file.exists(base) & base != config]
+  writeLines(c(
+    "<?xml version=\"1.0\"?>",
+    "<!DOCTYPE fontconfig SYSTEM \"fonts.dtd\">",
+    "<fontconfig>",
+    sprintf("  <dir>%s</dir>", escape_html(system.file("fonts", package = "roiprotbrowser"))),
+    if (length(base) > 0) sprintf("  <include ignore_missing=\"yes\">%s</include>", escape_html(base[1])),
+    "</fontconfig>"
+  ), config)
+  Sys.setenv(FONTCONFIG_FILE = config)
+  invisible(config)
+}
+
+#' The fonts a PDF file uses
+#'
+#' Reads the font names written in the file (PDF writes them as plain
+#' text, e.g. "/BaseFont /ABCDEF+LiberationSans"), without the prefix
+#' that marks a font cut down to the letters used.
+#'
+#' @param file A PDF file.
+#' @return The font names, each once.
+#' @noRd
+pdf_font_names <- function(file) {
+  bytes <- readBin(file, "raw", file.size(file))
+  text <- rawToChar(bytes[bytes != as.raw(0)])
+  Encoding(text) <- "bytes"
+  text <- iconv(text, "latin1", "ASCII", sub = "?")
+  found <- regmatches(text, gregexpr("/BaseFont\\s*/[A-Za-z0-9+_.-]+", text))[[1]]
+  unique(sub("^[A-Z]{6}\\+", "", sub("^/BaseFont\\s*/", "", found)))
+}
+
 .onLoad <- function(libname, pkgname) {
   register_fonts()
+  # before anything draws with cairo in this R session
+  try(cairo_font_config(), silent = TRUE)
 }
 
 #' The shipped fonts for the browser

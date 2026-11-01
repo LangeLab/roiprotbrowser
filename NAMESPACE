@@ -2,6 +2,8 @@
 
 S3method(print,roiprot_dataset)
 export(build_dataset)
+export(export_figure)
+export(export_figures)
 export(figure_settings)
 export(make_figure)
 export(read_feature_table)

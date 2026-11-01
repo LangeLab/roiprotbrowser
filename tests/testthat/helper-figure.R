@@ -75,3 +75,10 @@ draw_figure <- function(plot, width_mm = 120, height_mm = 100) {
 built_fill_scale <- function(plot) {
   ggplot2::ggplot_build(plot)$plot$scales$get_scales("fill")
 }
+
+# A number attribute of an SVG tag, e.g. svg_number("<text x='5.2'>", "x")
+# (units such as "px" are dropped); numeric(0) when it has none.
+svg_number <- function(tag, name) {
+  value <- regmatches(tag, regexpr(sprintf("(?<= %s=')[^']+", name), tag, perl = TRUE))
+  as.numeric(sub("(px|pt)$", "", value))
+}

@@ -40,6 +40,10 @@
 #'   legend and the scale bar, in points.
 #' * `width_mm`, `height_mm`: the figure's print size. Fonts and lines
 #'   are designed for this size.
+#' * `dpi` (dots per inch, default 300) and `export_format` ("png",
+#'   "tiff", "pdf" or "svg"; default "png"): for exported files (see
+#'   [export_figure()]). The dpi sets the pixels of a PNG or TIFF file,
+#'   and of the image inside a PDF or SVG file.
 #'
 #' @section `color_range`:
 #' Min and max of the color range for number features, per feature:
@@ -56,14 +60,18 @@
 #' * `font`, `font_size_pt`, `color` and `halo_color` (an outline around
 #'   the letters, which helps on busy images; default `NA`, none).
 #'
+#' @section `batch`:
+#' * `features`: the features for [export_figures()], one file each (a
+#'   character vector; default none).
+#'
 #' Colors are R color names (e.g. "white", "grey60") or codes such as
 #' "#FF0000".
 #'
-#' @param view,style,color_range,labels Named lists of the settings to
-#'   change (see the sections below).
+#' @param view,style,color_range,labels,batch Named lists of the settings
+#'   to change (see the sections below).
 #'
-#' @return A named list with the groups `view`, `style`, `color_range` and
-#'   `labels`, every setting filled in.
+#' @return A named list with the groups `view`, `style`, `color_range`,
+#'   `labels` and `batch`, every setting filled in.
 #' @export
 #' @examples
 #' figure_settings(
@@ -71,8 +79,8 @@
 #'   style = list(number_palette = "magma", roi_opacity = 0.6),
 #'   labels = list(show = "id")
 #' )
-figure_settings <- function(view = list(), style = list(), color_range = list(), labels = list()) {
-  check_figure_settings(list(view = view, style = style, color_range = color_range, labels = labels))
+figure_settings <- function(view = list(), style = list(), color_range = list(), labels = list(), batch = list()) {
+  check_figure_settings(list(view = view, style = style, color_range = color_range, labels = labels, batch = batch))
 }
 
 #' Check settings and fill in the defaults
@@ -116,7 +124,7 @@ check_figure_settings <- function(settings) {
 
   range <- check_color_range(settings$color_range)
   problems <- c(problems, range$problems)
-  out <- c(out["view"], out["style"], list(color_range = range$value), out["labels"])
+  out <- c(out["view"], out["style"], list(color_range = range$value), out["labels"], out["batch"])
 
   if (length(problems) > 0) stop_problem(paste(problems, collapse = "\n"))
   out
@@ -162,7 +170,9 @@ setting_specs <- function() {
       font = spec_choice("font", fonts[1], fonts),
       font_size_pt = spec_number("font size", 8, 2, 72),
       width_mm = spec_number("figure width", 180, 10, 1000),
-      height_mm = spec_number("figure height", 150, 10, 1000)
+      height_mm = spec_number("figure height", 150, 10, 1000),
+      dpi = spec_number("dpi", 300, 50, 2400, whole = TRUE),
+      export_format = spec_choice("file format", "png", c("png", "tiff", "pdf", "svg"))
     ),
     labels = list(
       show = spec_choice("what labels show", "none", c("none", "id", "value", "id and value")),
@@ -172,6 +182,9 @@ setting_specs <- function() {
       font_size_pt = spec_number("label font size", 7, 2, 72),
       color = spec_color("label color", "white"),
       halo_color = spec_color("label outline color", NA_character_, na_ok = TRUE)
+    ),
+    batch = list(
+      features = spec_features()
     )
   )
 }
@@ -269,6 +282,19 @@ spec_crop <- function() {
         all(vapply(x, function(v) is_one(v) && is.numeric(v) && is.finite(v), logical(1))) &&
         x$x_min < x$x_max && x$y_min < x$y_max
     }
+  )
+}
+
+spec_features <- function() {
+  list(
+    label = "features for several figures", default = character(),
+    rule = "a list of feature names, each once",
+    tidy = function(x) {
+      if (length(x) == 0) return(character())
+      if (is.list(x) && all(vapply(x, function(v) is_one(v) && is.character(v), logical(1)))) x <- unlist(x, use.names = FALSE)
+      if (is.character(x)) unname(x) else x
+    },
+    ok = function(x) is.character(x) && !anyNA(x) && !anyDuplicated(x)
   )
 }
 
