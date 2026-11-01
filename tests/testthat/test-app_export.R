@@ -1,0 +1,98 @@
+# The export in a headless browser, with the made-up files. No screenshots
+# or recorded values are kept: each test checks the downloaded files and
+# what the page shows.
+
+test_that("the figure downloads as a PNG at the chosen dpi", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  app$set_inputs(`export-dpi` = 100)
+  wait_for_export_settings(app, function(s) s$style$dpi == 100)
+  s <- app$get_value(export = "export-export_settings")
+  expect_identical(s$view$feature, "Vim")
+  size <- export_size_px(s$style)
+  expect_match(app$get_text("#export-size"), sprintf("at 100 dpi: %s x %s pixels", size[1], size[2]), fixed = TRUE)
+
+  file <- app$get_download("export-download")
+  expect_identical(basename(file), "Vim.png")
+  expect_identical(dim(png::readPNG(file))[2:1], as.integer(size))
+  # a note: the made-up image has fewer pixels than the figure could show
+  expect_match(app$get_text("#export-messages"), "has 200 pixels across", fixed = TRUE)
+
+  # another format
+  app$set_inputs(`export-export_format` = "svg")
+  expect_match(app$get_text("#export-size"), "Text and shapes stay sharp", fixed = TRUE)
+  file <- app$get_download("export-download")
+  expect_identical(basename(file), "Vim.svg")
+  expect_match(paste(readLines(file), collapse = "\n"), ">Vim</text>", fixed = TRUE)
+})
+
+test_that("several features download as one zip, one file each", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`export-dpi` = 72)
+  app$set_inputs(`export-batch_features` = c("Vim", "Grade"))
+  wait_for_export_settings(app, function(s) identical(s$batch$features, c("Vim", "Grade")) && s$style$dpi == 72)
+
+  file <- app$get_download("export-download_zip")
+  expect_identical(basename(file), "figures.zip")
+  expect_identical(zip::zip_list(file)$filename, c("Vim.png", "Grade.png"))
+  folder <- withr::local_tempdir()
+  zip::unzip(file, exdir = folder)
+  size <- export_size_px(app$get_value(export = "export-export_settings")$style)
+  for (name in c("Vim.png", "Grade.png")) {
+    expect_identical(dim(png::readPNG(file.path(folder, name)))[2:1], as.integer(size))
+  }
+})
+
+test_that("a dpi that cannot be used keeps the default, with a problem", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`export-dpi` = 5)
+  app$wait_for_js("document.getElementById('export-messages').innerText.includes('dpi')")
+  expect_match(app$get_text("#export-messages"), "The dpi must be a whole number from 50 to 2,400", fixed = TRUE)
+  expect_identical(app$get_value(export = "export-export_settings")$style$dpi, 300)
+  expect_match(app$get_text("#export-size"), "at 300 dpi", fixed = TRUE)
+})
+
+test_that("the image opacity looks the same on screen and in the export", {
+  # a one-color image, so the color can be read anywhere on the image
+  image <- withr::local_tempfile(fileext = ".png")
+  pixels <- array(0, dim = c(200, 200, 3))
+  pixels[, , 1] <- 200 / 255
+  pixels[, , 2] <- 60 / 255
+  pixels[, , 3] <- 20 / 255
+  png::writePNG(pixels, image)
+
+  app <- start_app()
+  upload_fixtures(app, rois = "rois.geojson", project = "project.qpproj", table = "features.csv")
+  app$upload_file(`upload-image` = image)
+  app$wait_for_idle()
+  # the ROIs see-through, so only the image shows; a blue background
+  app$set_inputs(`figure-roi_opacity` = 0, `figure-background_color` = "#0000FF", `export-dpi` = 100)
+  app$set_inputs(`figure-image_opacity` = 0.4)
+  expect_identical(figure_image_opacity(app), "0.4")
+  wait_for_export_settings(app, function(s) {
+    s$style$image_opacity == 0.4 && s$style$background_color == "#0000FF" && s$style$dpi == 100
+  })
+  expected <- 0.4 * c(200, 60, 20) + 0.6 * c(0, 0, 255)
+
+  # on screen: the browser's color in the middle of the image
+  middle <- app$get_js(
+    "const b = document.querySelector('#figure-figure svg image').getBoundingClientRect(); [b.x + b.width / 2, b.y + b.height / 2]"
+  )
+  shot <- app$get_chromote_session()$Page$captureScreenshot(
+    format = "png", clip = list(x = middle[[1]], y = middle[[2]], width = 1, height = 1, scale = 1)
+  )
+  screen <- round(png::readPNG(jsonlite::base64_dec(shot$data))[1, 1, 1:3] * 255)
+
+  # in the export: the most common color, the image's
+  file <- app$get_download("export-download")
+  exported <- round(png::readPNG(file) * 255)
+  colors <- table(paste(exported[, , 1], exported[, , 2], exported[, , 3]))
+  export <- as.numeric(strsplit(names(which.max(colors)), " ")[[1]])
+
+  expect_lte(max(abs(screen - expected)), 2)
+  expect_lte(max(abs(export - expected)), 1)
+  expect_lte(max(abs(screen - export)), 2)
+})

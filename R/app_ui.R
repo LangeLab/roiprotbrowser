@@ -23,7 +23,9 @@ app_ui <- function(request) {
 				h5("View"),
 				mod_figure_controls_ui("figure"),
 				h5("Style"),
-				mod_figure_style_ui("figure")
+				mod_figure_style_ui("figure"),
+				h5("Export"),
+				mod_export_ui("export")
 			),
 			mod_figure_ui("figure")
 		)

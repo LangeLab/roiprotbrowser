@@ -16,5 +16,6 @@ app_server <- function(input, output, session) {
 
 	upload <- mod_upload_server("upload", limits)
 	found <- mod_dataset_server("dataset", upload, column_types, limits)
-	mod_figure_server("figure", found$dataset, found$messages, upload$image, column_types, by_link)
+	settings <- mod_figure_server("figure", found$dataset, found$messages, upload$image, column_types, by_link)
+	mod_export_server("export", found$dataset, settings, limits)
 }

@@ -141,3 +141,13 @@ wait_for_settings <- function(app, check, timeout = 10) {
     Sys.sleep(0.2)
   }
 }
+
+# Wait until the export's settings pass a check, like wait_for_settings().
+wait_for_export_settings <- function(app, check, timeout = 10) {
+  end <- Sys.time() + timeout
+  repeat {
+    if (isTRUE(check(app$get_value(export = "export-export_settings")))) return(invisible(TRUE))
+    if (Sys.time() > end) stop("timeout reached when waiting for the export settings")
+    Sys.sleep(0.2)
+  }
+}
