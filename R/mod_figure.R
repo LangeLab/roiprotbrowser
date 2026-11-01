@@ -168,7 +168,19 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       texts <- label_texts(d, s)
       if (roi %in% names(texts)) texts[[roi]] else ""
     })
-    observe(updateTextInput(session, "label_text", value = shown_label()))
+    # the field shows the chosen label's text when the label, what labels
+    # show, the feature or the data change, or after "Use the automatic
+    # text"; never in reply to typing, or a reply arriving while the user
+    # types on would write over the newer letters
+    refill_label <- reactiveVal(0)
+    observe({
+      input$label_roi
+      input$labels_show
+      feature()
+      dataset()
+      refill_label()
+      updateTextInput(session, "label_text", value = isolate(shown_label()))
+    })
     typed_label <- debounce(reactive(input$label_text), 600)
     observeEvent(typed_label(), {
       roi <- input$label_roi
@@ -182,6 +194,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       edits <- label_edits()
       edits[[input$label_roi]] <- NULL
       label_edits(edits)
+      refill_label(refill_label() + 1)
     })
     observeEvent(input$label_new_placement, {
       seed <- input$label_seed

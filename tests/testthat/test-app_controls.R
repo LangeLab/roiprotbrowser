@@ -195,3 +195,28 @@ test_that("a feature can be switched between numbers and categories", {
   app$wait_for_js("document.querySelector('input[name=\"figure-feature_type\"]:checked').value === 'category'")
   expect_identical(app$get_value(export = "figure-image_links"), 1L)
 })
+
+test_that("a label text being typed is never written over by the app", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  open_section(app, "Labels")
+  app$set_inputs(`figure-labels_show` = "id")
+  app$set_inputs(`figure-label_roi` = "roi_2")
+  app$wait_for_js("document.getElementById('figure-label_text').value === 'roi_2'")
+  # count every time the app writes into the field from now on
+  app$run_js("
+    window.labelTextUpdates = 0;
+    $(document).on('shiny:updateinput', e => { if (e.target.id === 'figure-label_text') window.labelTextUpdates++; });
+  ")
+  app$set_inputs(`figure-label_text` = "Tum")
+  wait_for_figure_text(app, "Tum")
+  app$wait_for_idle()
+  expect_identical(app$get_js("window.labelTextUpdates"), 0L)
+
+  # picking another label fills the field with its text; coming back
+  # shows the edit
+  app$set_inputs(`figure-label_roi` = "roi_3")
+  app$wait_for_js("document.getElementById('figure-label_text').value === 'roi_3'")
+  app$set_inputs(`figure-label_roi` = "roi_2")
+  app$wait_for_js("document.getElementById('figure-label_text').value === 'Tum'")
+})
