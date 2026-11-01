@@ -58,7 +58,12 @@ screen_girafe <- function(plot, style, canvas_id = NULL) {
     options = list(
       ggiraph::opts_sizing(rescale = TRUE),
       ggiraph::opts_zoom(min = 1, max = 20),
-      ggiraph::opts_hover(css = "stroke:#ffd400;stroke-width:2px;"),
+      # a thin outline that stays 1.5 screen pixels at any zoom; labels
+      # turn yellow instead of getting an outline around the letters
+      ggiraph::opts_hover(css = ggiraph::girafe_css(
+        css = "stroke:#ffd400;stroke-width:1.5px;vector-effect:non-scaling-stroke;",
+        text = "fill:#ffd400;stroke:none;"
+      )),
       ggiraph::opts_tooltip(
         css = "background:white;color:black;padding:4px 6px;border-radius:3px;font-size:12px;",
         use_fill = FALSE

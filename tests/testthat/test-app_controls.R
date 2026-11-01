@@ -241,3 +241,15 @@ test_that("a label text being typed is never written over by the app", {
   app$set_inputs(`figure-label_roi` = "roi_2")
   app$wait_for_js("document.getElementById('figure-label_text').value === 'Tum'")
 })
+
+test_that("a hovered ROI gets a thin yellow outline that stays thin when zoomed", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  hover_roi(app, "roi_1")
+  style <- function(prop) app$get_js(sprintf(
+    "getComputedStyle(document.querySelector(\"#figure-figure svg path[data-id='roi_1']\")).getPropertyValue('%s')", prop
+  ))
+  expect_identical(style("stroke"), "rgb(255, 212, 0)")
+  expect_identical(style("stroke-width"), "1.5px")
+  expect_identical(style("vector-effect"), "non-scaling-stroke")
+})
