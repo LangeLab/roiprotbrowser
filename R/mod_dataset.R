@@ -30,7 +30,11 @@ mod_dataset_ui <- function(id) {
       selectInput(ns("id_source"), "ROI ID from", choices = id_source_choices(FALSE)),
       conditionalPanel(
         "output.show_id_column", ns = ns,
-        selectInput(ns("id_column"), "Table column with the ROI ID", choices = NULL)
+        # a table can have thousands of columns: searched on the server
+        selectizeInput(
+          ns("id_column"), "Table column with the ROI ID", choices = NULL,
+          options = list(placeholder = "Choose")
+        )
       )
     ),
     conditionalPanel(
@@ -79,9 +83,10 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       updateSelectInput(session, "id_source", choices = id_source_choices(needs_choice), selected = d$id$source %|NA|% "")
       table <- upload$table()
       if (!is.null(table)) {
-        updateSelectInput(
+        updateSelectizeInput(
           session, "id_column",
-          choices = c("Choose" = "", names(table$table)), selected = d$id$column %|NA|% ""
+          choices = names(table$table), selected = if (is.na(d$id$column)) character(0) else d$id$column,
+          server = TRUE
         )
       }
       project <- upload$project()

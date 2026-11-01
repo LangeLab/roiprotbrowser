@@ -42,7 +42,10 @@ text_zoom_note <- function() {
 }
 
 text_screen_size_help <- function() {
-  "Bigger is sharper when you zoom in, but slower. This changes only the screen, not the export."
+  paste(
+    "Bigger is sharper when you zoom in, but slower: from 6,000 px, a large image can take several",
+    "seconds to appear. This changes only the screen, not the export."
+  )
 }
 
 # ---- the log (for the person running the app) ------------------------------------

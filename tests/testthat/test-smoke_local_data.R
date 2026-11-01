@@ -351,6 +351,27 @@ test_that("smoke: in the app, labels, the opacity slider and \"Crop to this view
   expect_identical(figure_image_opacity(app), "0.5")
   problems <- app$get_js("document.querySelectorAll('.roiprot-problem').length")
   expect_identical(problems, 0L)
+
+  # the largest screen copies, back on the whole image
+  app$click("figure-crop_reset")
+  app$wait_for_idle(timeout = 60000)
+  size_s <- vapply(c("9000", "max"), function(px) {
+    before <- app$get_value(export = "figure-image_links")
+    system.time({
+      app$set_inputs(`figure-screen_px` = px, timeout_ = 120000)
+      app$wait_for_value(export = "figure-image_links", ignore = list(NULL, before), timeout = 120000)
+      app$wait_for_js("document.querySelector('#figure-figure svg image') !== null", timeout = 120000)
+    })[["elapsed"]]
+  }, numeric(1))
+  max_size <- figure_image_size(app)
+  # no warning about the drop-down with the table's many columns
+  logs <- paste(format(app$get_logs()), collapse = "\n")
+  expect_false(grepl("large number of options", logs, fixed = TRUE))
+
+  message(sprintf(
+    "smoke app screen size: 9,000 px in %.1f s, Max in %.1f s (%d x %d px); no drop-down warning: %s",
+    size_s[[1]], size_s[[2]], max_size[1], max_size[2], !grepl("large number of options", logs, fixed = TRUE)
+  ))
   message(sprintf(
     paste(
       "smoke app controls: labels on in %.2f s (%d shapes with an ID, %d before); opacity slider:",

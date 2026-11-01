@@ -36,6 +36,23 @@ test_that("the four files give a figure with the image by link, sent once", {
   expect_identical(image_downloads(app), 2L)
 })
 
+test_that("the figure's toolbar has zoom and full screen, but no \"save as PNG\"", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  buttons <- unlist(app$get_js("Array.from(document.querySelectorAll('#figure-figure .ggiraph-toolbar-icon')).map(b => b.className)"))
+  expect_true(any(grepl("zoom_onoff", buttons)))
+  expect_true(any(grepl("fullscreen", buttons)))
+  expect_false(any(grepl("saveaspng", buttons)))
+})
+
+test_that("Max makes the screen copy from every pixel of the image", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-screen_px` = "max")
+  expect_equal(figure_image_size(app), c(200, 200))
+  expect_identical(app$get_value(export = "figure-image_links"), 2L)
+})
+
 test_that("the browser uses the shipped fonts", {
   app <- start_app()
   upload_all_fixtures(app)

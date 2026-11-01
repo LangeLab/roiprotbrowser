@@ -50,7 +50,7 @@ mod_figure_controls_ui <- function(id) {
         choices = c("Numbers" = "number", "Categories" = "category"), inline = TRUE
       )
     ),
-    selectInput(ns("screen_px"), "Screen image size (width)", choices = screen_px_choices(), selected = 2000),
+    selectInput(ns("screen_px"), "Screen image size (width)", choices = screen_px_choices(), selected = "2000"),
     helpText(text_screen_size_help())
   )
 }
@@ -278,7 +278,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
         view = list(crop = crop()),
         style = list(invert = isTRUE(input$invert), grayscale = isTRUE(input$grayscale))
       )
-      figure_image(list(image = img), s, width_px = as.numeric(input$screen_px))
+      figure_image(list(image = img), s, width_px = screen_width_px(input$screen_px))
     })
 
     links <- 0L # how many times the image was sent (for the tests)
@@ -329,10 +329,22 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
 }
 
 #' Widths for the screen copy of the image
+#'
+#' "max" keeps every pixel of the uploaded image (or of the crop).
 #' @noRd
 screen_px_choices <- function() {
   c(
-    "1,000 px (fastest)" = 1000, "2,000 px (default)" = 2000,
-    "4,000 px (sharper zoom)" = 4000, "6,000 px (slow)" = 6000
+    "1,000 px" = "1000", "2,000 px (default)" = "2000", "4,000 px" = "4000",
+    "6,000 px" = "6000", "9,000 px" = "9000", "Max (every pixel of the image)" = "max"
   )
+}
+
+#' The width for the screen copy from the drop-down's value
+#'
+#' @param x A value of `screen_px_choices()`.
+#' @return A number of pixels; `Inf` for "max" (the copy is never larger
+#'   than the image or the crop).
+#' @noRd
+screen_width_px <- function(x) {
+  if (identical(x, "max")) Inf else as.numeric(x)
 }

@@ -64,8 +64,9 @@ screen_girafe <- function(plot, style, canvas_id = NULL) {
         use_fill = FALSE
       ),
       ggiraph::opts_selection(type = "none"),
-      # the toolbar's "save as PNG" would save the screen copy, not the export
-      ggiraph::opts_toolbar(saveaspng = FALSE)
+      # the toolbar's "save as PNG" would save the screen copy, not the
+      # export (ggiraph 0.9.6 hides a button only through `hidden`)
+      ggiraph::opts_toolbar(saveaspng = FALSE, hidden = "saveaspng")
     )
   )
   if (!is.null(canvas_id)) args$canvas_id <- canvas_id
