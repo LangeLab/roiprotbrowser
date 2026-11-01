@@ -93,6 +93,17 @@ test_that("a file over its limit is stopped in the browser, with a message sayin
   # nothing reached the server
   expect_null(app$get_value(input = "upload-table"))
   expect_null(app$get_value(export = "upload-folders")$table)
+
+  # a file dropped on the input is stopped too
+  app$run_js("
+    const data = new DataTransfer();
+    data.items.add(new File(['x'.repeat(2.5 * 1024 * 1024)], 'dropped.csv'));
+    const zone = document.getElementById('upload-table').closest('.input-group');
+    zone.dispatchEvent(new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: data}));
+  ")
+  app$wait_for_js("document.getElementById('upload-table_status').innerText.includes('3 MB')")
+  expect_match(app$get_text("#upload-table_status"), "This table is 3 MB; the limit is 0.0001 MB", fixed = TRUE)
+  expect_null(app$get_value(input = "upload-table"))
 })
 
 test_that("a file that cannot be read shows its problem next to it", {
