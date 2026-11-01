@@ -483,3 +483,163 @@ test_that("smoke: the app downloads a figure and a zip from the real files", {
   ))
   app$stop()
 })
+
+test_that("smoke: work saved from the real files opens again the same", {
+  skip_if_not(dir.exists(local_data), "local-data/ is missing")
+  images <- real_files("\\.(png|jpe?g|tiff?)$")
+  rois_files <- real_files("\\.geojson$")
+  projects <- real_files("\\.qpproj$")
+  tables <- real_files("\\.(csv|tsv|txt)$")
+  skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
+  folder <- withr::local_tempdir(tmpdir = tempdir())
+
+  # the largest image: the slowest case
+  i <- which.max(file.size(images))
+  paths <- list(
+    image = images[i], rois = rois_files[1],
+    project = if (length(projects) > 0) projects[1], table = if (length(tables) > 0) tables[1]
+  )
+  parts <- list(
+    image = read_image(paths$image), rois = read_rois(paths$rois),
+    project = if (!is.null(paths$project)) read_qupath_project(paths$project),
+    table = if (!is.null(paths$table)) read_feature_table(paths$table)
+  )
+  d <- smoke_dataset(parts$image, parts$rois, parts$project, parts$table)
+  choices <- if (d$scale$status == "ok" && !is.null(parts$project) && nrow(parts$project$images) > 1) {
+    list(image_name = d$scale$image_name)
+  }
+  numbers <- names(d$column_types)[d$column_types == "number"]
+  ids <- d$rois$id[!is.na(d$rois$id)]
+  settings <- figure_settings(
+    view = list(feature = numbers[2], crop = view_to_crop(
+      list(left = 0.25, right = 0.75, top = 0.25, bottom = 0.75), crop_area(d, NULL), d
+    )),
+    style = list(number_palette = "magma", dpi = 600),
+    color_range = stats::setNames(list(list(min = NA, max = 1)), numbers[2]),
+    labels = list(show = "id", texts = stats::setNames(list("A"), ids[1])),
+    batch = list(features = numbers[1:3])
+  )
+  files <- lapply(Filter(Negate(is.null), paths), function(p) file_fingerprint(p))
+  fingerprint_s <- system.time(lapply(Filter(Negate(is.null), paths), tools::md5sum))[["elapsed"]]
+
+  for (type in c("settings", "style", "everything")) {
+    content <- saved_work(type, settings, inputs = list(
+      files = files, choices = choices, column_types = list(), project_images = parts$project$images
+    ), dataset = d)
+    file <- file.path(folder, if (type == "everything") "work.zip" else paste0(type, ".json"))
+    data_files <- if (type == "everything") paths[c("image", "rois", "table")]
+    save_s <- system.time(
+      write_saved_work(content, file, Filter(Negate(is.null), data_files), d$image$format)
+    )[["elapsed"]]
+    open_s <- system.time(opened <- read_saved_work(file))[["elapsed"]]
+    text <- if (type == "everything") {
+      zip::unzip(file, files = "settings.json", exdir = folder)
+      paste(readLines(file.path(folder, "settings.json")), collapse = "\n")
+    } else {
+      paste(readLines(file), collapse = "\n")
+    }
+    # no folder path from the project file or this computer
+    expect_false(grepl("file:", text, fixed = TRUE))
+    expect_false(grepl(normalizePath(local_data), text, fixed = TRUE))
+
+    if (type == "style") {
+      expect_identical(opened$content$style, settings$style)
+      fit_level <- "-"
+    } else {
+      expect_identical(opened$content[names(settings)], settings)
+      now <- files
+      now_parts <- parts
+      if (type == "everything") {
+        now <- c(
+          lapply(opened$files, function(f) file_fingerprint(f$path, f$name)),
+          list(project = opened$content$input_files$files$project)
+        )
+        now_parts <- list(
+          image = read_image(opened$files$image$path), rois = read_rois(opened$files$rois$path),
+          project = saved_project_part(opened$content),
+          table = if (!is.null(opened$files$table)) read_feature_table(opened$files$table$path)
+        )
+        unlink(dirname(vapply(opened$files, `[[`, "", "path")), recursive = TRUE)
+      }
+      fit <- fit_saved_work(opened$content, now_parts, now)
+      fit_level <- paste(fit$messages$level, collapse = ", ")
+      expect_identical(fit$messages$level, "note")
+      expect_identical(fit$content, opened$content)
+    }
+    message(sprintf(
+      "smoke saved work (%s): %.1f MB, saved in %.2f s, opened in %.2f s; put back: %s",
+      type, file.size(file) / 1024^2, save_s, open_s, fit_level
+    ))
+    unlink(file)
+  }
+  message(sprintf("smoke saved work: checksums of the files in %.2f s", fingerprint_s))
+})
+
+test_that("smoke: in the app, everything and settings only come back in a new session", {
+  skip_if_not(dir.exists(local_data), "local-data/ is missing")
+  images <- real_files("\\.(png|jpe?g|tiff?)$")
+  rois_files <- real_files("\\.geojson$")
+  projects <- real_files("\\.qpproj$")
+  tables <- real_files("\\.(csv|tsv|txt)$")
+  skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
+  i <- which.max(file.size(images))
+  folder <- withr::local_tempdir(tmpdir = tempdir())
+
+  upload_real <- function(app) {
+    app$upload_file(`upload-image` = images[i], timeout_ = 120000)
+    app$upload_file(`upload-rois` = rois_files[1], timeout_ = 60000)
+    if (length(projects) > 0) app$upload_file(`upload-project` = projects[1], timeout_ = 60000)
+    if (length(tables) > 0) app$upload_file(`upload-table` = tables[1], timeout_ = 60000)
+    app$wait_for_idle(timeout = 60000)
+  }
+  app <- start_app()
+  upload_real(app)
+  if (is_shown(app, "dataset-image_name")) {
+    for (name in read_qupath_project(projects[1])$images$name) {
+      app$set_inputs(`dataset-image_name` = name, timeout_ = 60000)
+      if (figure_roi_count(app) > 0) break
+    }
+  }
+  app$set_inputs(`figure-number_palette` = "magma", `figure-labels_show` = "id", `export-dpi` = 150, timeout_ = 60000)
+  wait_for_export_settings(app, function(s) s$style$dpi == 150 && s$labels$show == "id", timeout = 30)
+  saved <- app$get_value(export = "export-export_settings")
+  app$set_inputs(`save-type` = "everything")
+  zip_s <- system.time(
+    zip_file <- app$get_download("save-save", filename = file.path(folder, "work.zip"))
+  )[["elapsed"]]
+  settings_file <- {
+    app$set_inputs(`save-type` = "settings")
+    app$get_download("save-save", filename = file.path(folder, "settings.json"))
+  }
+  app$stop()
+
+  app <- start_app()
+  open_s <- system.time({
+    app$upload_file(`save-open` = zip_file, timeout_ = 120000)
+    wait_for_export_settings(app, function(s) identical(s, saved), timeout = 120)
+  })[["elapsed"]]
+  back_zip <- grepl("Your saved work is back", app$get_text("#figure-messages"), fixed = TRUE)
+  expect_true(back_zip)
+  rois_zip <- figure_roi_count(app)
+  expect_gt(rois_zip, 0)
+  app$stop()
+
+  app <- start_app()
+  app$upload_file(`save-open` = settings_file)
+  settings_s <- system.time({
+    upload_real(app)
+    wait_for_export_settings(app, function(s) identical(s, saved), timeout = 120)
+  })[["elapsed"]]
+  back_settings <- grepl("Your saved work is back", app$get_text("#figure-messages"), fixed = TRUE)
+  expect_true(back_settings)
+  problems <- app$get_js("document.querySelectorAll('#figure-messages .roiprot-problem').length")
+  expect_identical(problems, 0L)
+  app$stop()
+  message(sprintf(
+    paste(
+      "smoke app saved work: everything %.0f MB saved in %.1f s, opened and back in %.1f s (%s, %d ROIs drawn);",
+      "settings only: files uploaded and back in %.1f s (%s); %d problems shown"
+    ),
+    file.size(zip_file) / 1024^2, zip_s, open_s, back_zip, rois_zip, settings_s, back_settings, problems
+  ))
+})
