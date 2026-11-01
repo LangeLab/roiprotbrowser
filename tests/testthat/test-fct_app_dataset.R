@@ -56,3 +56,16 @@ test_that("a choice that cannot be used at all is left out too", {
   expect_identical(built$dataset$id$status, "found")
   expect_match(built$messages$text[built$messages$level == "problem"], "no column \"Nope\"", fixed = TRUE)
 })
+
+test_that("features switched between number and category are used; unknown ones are left out quietly", {
+  p <- fixture_parts()
+  built <- app_dataset(p, list(column_types = list(Vim = "category", Nope = "number")))
+  expect_identical(built$dataset$column_types[["Vim"]], "category")
+  expect_type(built$dataset$features$Vim, "character")
+  expect_false(any(grepl("Nope", built$messages$text)))
+
+  # a category with text values stays a category, with a warning
+  built <- app_dataset(p, list(column_types = list(Grade = "number")))
+  expect_identical(built$dataset$column_types[["Grade"]], "category")
+  expect_true(any(built$messages$level == "warning" & grepl("Grade", built$messages$text)))
+})

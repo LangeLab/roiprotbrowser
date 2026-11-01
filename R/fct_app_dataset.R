@@ -10,7 +10,10 @@
 #' @param parts The readers' results: `image`, `rois`, `project`, `table`
 #'   (each `NULL` if not uploaded or not readable).
 #' @param choices Choices made in the app: `id_source`, `id_column`,
-#'   `image_name`, `downscale`, `pixel_size_um` (`NULL` if not made).
+#'   `image_name`, `downscale`, `pixel_size_um` (`NULL` if not made), and
+#'   `column_types` (features switched between number and category, e.g.
+#'   `list(Score = "category")`; switches for features that are not in
+#'   the data, e.g. after a new table, are left out quietly).
 #' @inheritParams build_dataset
 #'
 #' @return A list: `dataset` (or `NULL`) and `messages` (the dataset's,
@@ -20,14 +23,18 @@ app_dataset <- function(parts, choices = list(), limits = upload_limits()) {
   if (is.null(parts$image) || is.null(parts$rois)) {
     return(list(dataset = NULL, messages = new_messages("note", text_upload_needed())))
   }
+  types <- unlist(choices$column_types)
   build <- function(choices) {
     tryCatch(
-      build_dataset(
-        parts$image, parts$rois, parts$project, parts$table,
-        id_source = choices$id_source, id_column = choices$id_column,
-        image_name = choices$image_name, downscale = choices$downscale,
-        pixel_size_um = choices$pixel_size_um, limits = limits
-      ),
+      {
+        dataset <- build_dataset(
+          parts$image, parts$rois, parts$project, parts$table,
+          id_source = choices$id_source, id_column = choices$id_column,
+          image_name = choices$image_name, downscale = choices$downscale,
+          pixel_size_um = choices$pixel_size_um, limits = limits
+        )
+        set_column_types(dataset, types[names(types) %in% names(dataset$features)])
+      },
       roiprot_problem = function(e) conditionMessage(e)
     )
   }

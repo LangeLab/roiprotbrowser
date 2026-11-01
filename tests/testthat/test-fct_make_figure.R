@@ -285,6 +285,41 @@ test_that("figure_messages() notes a feature without values", {
   expect_match(figure_messages(d, settings_for("Vim"))$text, "no values")
 })
 
+test_that("figure_messages() notes when the scale bar cannot be drawn", {
+  p <- fixture_parts()
+  typed <- build_dataset(p$image, p$rois, NULL, p$table, downscale = 20)
+  expect_identical(figure_messages(typed, settings_for("Vim"))$text, text_no_scale_bar())
+  expect_identical(nrow(figure_messages(typed, settings_for("Vim", style = list(scale_bar = FALSE)))), 0L)
+})
+
+# ---- label texts and a height that fits ------------------------------------------------
+
+test_that("label_texts() gives each ROI with an ID the text its label shows", {
+  d <- fixture_dataset()
+  texts <- label_texts(d, settings_for("Vim", labels = list(show = "id and value", texts = list(roi_2 = "Tumor A"))))
+  expect_identical(names(texts), paste0("roi_", 1:6))
+  expect_identical(unname(texts[c("roi_1", "roi_2", "roi_3")]), c("roi_1: 3.2", "Tumor A", "roi_3"))
+  # with labels off, the ROI ID (the text to start editing from)
+  expect_identical(unname(label_texts(d, settings_for("Vim"))), paste0("roi_", 1:6))
+})
+
+test_that("fit_height_mm() gives the height at which the image fills the width", {
+  d <- fixture_dataset() # a square image
+  no_legend <- list(legend = FALSE, width_mm = 100)
+  # 2 mm margins all round: a 96 mm square image
+  expect_identical(fit_height_mm(d, settings_for("Vim", style = no_legend)), 100)
+  # a crop twice as tall as it is wide
+  tall <- list(crop = list(x_min = 0, x_max = 50, y_min = 0, y_max = 100))
+  expect_identical(fit_height_mm(d, settings_for("Vim", view = tall, style = no_legend)), 196)
+  # the legend takes some of the width, so the square image is lower
+  with_legend <- fit_height_mm(d, settings_for("Vim", style = list(width_mm = 100)))
+  expect_lt(with_legend, 100)
+  expect_gt(with_legend, 70)
+  # a very wide crop: the legend is taller than the image
+  wide <- list(crop = list(x_min = 0, x_max = 200, y_min = 0, y_max = 2))
+  expect_gt(fit_height_mm(d, settings_for("Vim", view = wide, style = list(width_mm = 100))), 10)
+})
+
 # ---- picture snapshots (made-up files only) -----------------------------------------------
 
 test_that("the figure looks as before", {
@@ -310,4 +345,8 @@ test_that("the figure looks as before", {
       color_range = list(Gls = list(min = 0, max = NA))
     ))
   )
+})
+
+test_that("the palette drop-down lists every number palette once, in order", {
+  expect_identical(unlist(number_palette_choices(), use.names = FALSE), names(number_palettes()))
 })

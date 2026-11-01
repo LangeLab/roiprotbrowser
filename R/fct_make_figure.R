@@ -53,6 +53,48 @@ make_figure <- function(dataset, settings = figure_settings(), image = NULL) {
     figure_theme(style)
 }
 
+#' A figure height that fits the image's shape
+#'
+#' The image keeps its shape, so a figure that is too high or too wide
+#' has empty space around it (e.g. after a tall crop). This works out the
+#' height at which the image fills the figure's width, for the current
+#' width, legend and fonts: it measures the figure's parts (margins,
+#' legend) with the same drawing tool as the screen. If the legend is
+#' taller than the image, the height fits the legend.
+#'
+#' @inheritParams make_figure
+#' @return The height in mm, rounded to whole mm, within the allowed
+#'   figure heights.
+#' @noRd
+fit_height_mm <- function(dataset, settings) {
+  settings <- check_figure_settings(settings)
+  style <- settings$style
+  # the layout does not depend on the image's pixels, so a stand-in is enough
+  area <- crop_area(dataset, settings$view$crop)
+  image <- list(
+    image = stand_in_pixel(), area = area, invert = style$invert, grayscale = style$grayscale, interpolate = TRUE
+  )
+  plot <- make_figure(dataset, settings, image)
+
+  file <- tempfile(fileext = ".svg")
+  ggiraph::dsvg(file, width = style$width_mm / 25.4, height = style$height_mm / 25.4)
+  device <- grDevices::dev.cur()
+  on.exit({
+    grDevices::dev.off(device)
+    unlink(file)
+  }, add = TRUE)
+  layout <- ggplot2::ggplotGrob(plot)
+  # the image's own row and column are "null" units, which count as 0 here
+  fixed_width <- sum(grid::convertWidth(layout$widths, "mm", valueOnly = TRUE))
+  fixed_height <- sum(grid::convertHeight(layout$heights, "mm", valueOnly = TRUE))
+  legend <- layout$grobs[layout$layout$name == "guide-box-right"]
+  legend_height <- if (length(legend) == 0) 0 else grid::convertHeight(grid::grobHeight(legend[[1]]), "mm", valueOnly = TRUE)
+
+  image_width <- style$width_mm - fixed_width
+  image_height <- image_width * (area$y_max - area$y_min) / (area$x_max - area$x_min)
+  min(max(round(max(image_height, legend_height) + fixed_height), 10), 1000)
+}
+
 #' Messages about the figure
 #'
 #' Things the figure cannot show well, for the app to show next to it.
@@ -64,6 +106,10 @@ figure_messages <- function(dataset, settings) {
   settings <- check_figure_settings(settings)
   messages <- new_messages()
   if ("scale" %in% dataset$needs) return(add_message(messages, "note", text_rois_not_drawn()))
+  um_per_px <- dataset$scale$pixel_width_um
+  if (settings$style$scale_bar && (is.null(um_per_px) || is.na(um_per_px))) {
+    messages <- add_message(messages, "note", text_no_scale_bar())
+  }
   feature <- settings$view$feature
   if (is.na(feature) || !feature %in% names(dataset$features)) return(messages)
   values <- dataset$features[[feature]]
@@ -161,23 +207,12 @@ fill_scale <- function(dataset, settings, values) {
 label_layer <- function(dataset, settings, area) {
   labels <- settings$labels
   if (labels$show == "none") return(NULL)
-  feature <- settings$view$feature
   rois <- dataset$rois
   has_id <- !is.na(rois$id)
-  ids <- rois$id[has_id]
-  values <- if (is.na(feature)) rep(NA, length(ids)) else dataset$features[[feature]][has_id]
-  value_text <- format_value(values, digits = 3)
-  value_text[is.na(values)] <- ""
-  text <- switch(labels$show,
-    "id" = ids,
-    "value" = value_text,
-    "id and value" = ifelse(is.na(values), ids, paste0(ids, ": ", value_text))
-  )
-  edited <- ids %in% names(labels$texts)
-  text[edited] <- unlist(labels$texts[ids[edited]], use.names = FALSE)
+  text <- label_texts(dataset, settings)
 
   points <- sf::st_coordinates(sf::st_point_on_surface(sf::st_geometry(rois)[has_id]))
-  places <- data.frame(id = ids, text = text, x = points[, "X"], y = points[, "Y"])
+  places <- data.frame(id = rois$id[has_id], text = unname(text), x = points[, "X"], y = points[, "Y"])
   inside <- places$x >= area$x_min & places$x <= area$x_max & places$y >= area$y_min & places$y <= area$y_max
   places <- places[inside & places$text != "", ]
   if (nrow(places) == 0) return(NULL)
@@ -196,6 +231,35 @@ label_layer <- function(dataset, settings, area) {
     point.size = NA, # no dot is drawn, so labels may sit on their point
     max.overlaps = Inf # every label is shown, none is dropped
   )
+}
+
+#' The text of each label
+#'
+#' The ROI ID, the value or both, as `labels$show` says ("id" when labels
+#' are off, so the app can show a text to edit), or the edited text.
+#'
+#' @inheritParams make_figure
+#' @return A character vector named by ROI ID, one per ROI with an ID, in
+#'   the order of `dataset$rois`.
+#' @noRd
+label_texts <- function(dataset, settings) {
+  labels <- settings$labels
+  feature <- settings$view$feature
+  has_id <- !is.na(dataset$rois$id)
+  ids <- dataset$rois$id[has_id]
+  values <- if (is.na(feature)) rep(NA, length(ids)) else dataset$features[[feature]][has_id]
+  value_text <- format_value(values, digits = 3)
+  value_text[is.na(values)] <- ""
+  text <- switch(labels$show,
+    "none" = ,
+    "id" = ids,
+    "value" = value_text,
+    "id and value" = ifelse(is.na(values), ids, paste0(ids, ": ", value_text))
+  )
+  edited <- ids %in% names(labels$texts)
+  text[edited] <- unlist(labels$texts[ids[edited]], use.names = FALSE)
+  names(text) <- ids
+  text
 }
 
 #' The scale bar, when the pixel size is known

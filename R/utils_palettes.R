@@ -54,3 +54,17 @@ category_colors <- function(palette, n) {
   if (is.function(colors)) return(colors(n))
   rep_len(colors, n)
 }
+
+#' The number palettes for a drop-down, in groups
+#'
+#' @return A named list of palette names, one entry per group, covering
+#'   `number_palettes()` in the same order.
+#' @noRd
+number_palette_choices <- function() {
+  palettes <- names(number_palettes())
+  list(
+    "Color-blind friendly" = palettes[1:8],
+    "One color, light to dark" = palettes[9:15],
+    "Two colors meeting in the middle" = palettes[16:20]
+  )
+}
