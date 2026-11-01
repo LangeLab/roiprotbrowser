@@ -381,3 +381,105 @@ test_that("smoke: in the app, labels, the opacity slider and \"Crop to this view
   ))
   app$stop()
 })
+
+test_that("smoke: figures are exported from the real files in every format", {
+  skip_if_not(dir.exists(local_data), "local-data/ is missing")
+  images <- real_files("\\.(png|jpe?g|tiff?)$")
+  rois_files <- real_files("\\.geojson$")
+  projects <- real_files("\\.qpproj$")
+  tables <- real_files("\\.(csv|tsv|txt)$")
+  skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
+  rois <- read_rois(rois_files[1])
+  project <- if (length(projects) > 0) read_qupath_project(projects[1])
+  table <- if (length(tables) > 0) read_feature_table(tables[1])
+  # files go to a temporary folder, deleted when the test ends
+  folder <- withr::local_tempdir(tmpdir = tempdir())
+  for (i in seq_along(images)) {
+    d <- smoke_dataset(read_image(images[i]), rois, project, table)
+    numbers <- names(d$features)[which(d$column_types == "number")[1:3]]
+    s <- figure_settings(view = list(feature = numbers[1]), labels = list(show = "id and value"))
+    s$style$height_mm <- fit_height_mm(d, s)
+    image_s <- system.time(image <- export_image(d, s))[["elapsed"]]
+    seconds <- vapply(c("png", "tiff", "pdf", "svg"), function(format) {
+      file <- file.path(folder, paste0("figure.", export_formats()[[format]]))
+      system.time(written <- export_figure(d, s, file, image = image))[["elapsed"]]
+    }, numeric(1))
+    files <- file.path(folder, paste0("figure.", export_formats()))
+    size <- dim(png::readPNG(files[1]))[2:1]
+    expect_identical(size, as.integer(export_size_px(s$style)))
+    fonts <- pdf_font_names(files[3])
+    expect_true(all(startsWith(fonts, "Liberation")))
+    message(sprintf(
+      paste(
+        "smoke export %d: image part %d of %d px across (smoothed) in %.2f s; PNG %d x %d px at 300 dpi;",
+        "PNG %.2f s, TIFF %.2f s, PDF %.2f s, SVG %.2f s; sizes %s MB; PDF uses only the shipped fonts: %s"
+      ),
+      i, dim(image$image)[2], d$image$width, image_s, size[1], size[2],
+      seconds[["png"]], seconds[["tiff"]], seconds[["pdf"]], seconds[["svg"]],
+      paste(sprintf("%.1f", file.size(files) / 1024^2), collapse = "/"), all(startsWith(fonts, "Liberation"))
+    ))
+    unlink(files)
+
+    # the middle quarter at 600 dpi, and three features as a zip
+    whole <- crop_area(d, NULL)
+    crop <- view_to_crop(list(left = 0.25, right = 0.75, top = 0.25, bottom = 0.75), whole, d)
+    cropped <- figure_settings(view = list(feature = numbers[1], crop = crop), style = list(dpi = 600))
+    crop_s <- system.time(written <- export_figure(d, cropped, file.path(folder, "crop.png")))[["elapsed"]]
+    expect_false("problem" %in% written$messages$level)
+    zip_s <- system.time(
+      batch <- export_figures(d, s, file.path(folder, "figures.zip"), features = numbers[!is.na(numbers)])
+    )[["elapsed"]]
+    expect_identical(nrow(zip::zip_list(batch$file)), sum(!is.na(numbers)))
+    message(sprintf(
+      "smoke export %d: crop at 600 dpi in %.2f s (%d notes); %d features as a zip in %.2f s",
+      i, crop_s, sum(written$messages$level == "note"), length(batch$files), zip_s
+    ))
+    unlink(file.path(folder, c("crop.png", "figures.zip")))
+    rm(d, image)
+    gc()
+  }
+})
+
+test_that("smoke: the app downloads a figure and a zip from the real files", {
+  skip_if_not(dir.exists(local_data), "local-data/ is missing")
+  images <- real_files("\\.(png|jpe?g|tiff?)$")
+  rois_files <- real_files("\\.geojson$")
+  projects <- real_files("\\.qpproj$")
+  tables <- real_files("\\.(csv|tsv|txt)$")
+  skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
+  features <- if (length(tables) > 0) names(read_feature_table(tables[1])$table)[-1]
+  # the largest image: the slowest case
+  i <- which.max(file.size(images))
+
+  app <- start_app()
+  app$upload_file(`upload-image` = images[i], timeout_ = 120000)
+  app$upload_file(`upload-rois` = rois_files[1], timeout_ = 60000)
+  if (length(projects) > 0) app$upload_file(`upload-project` = projects[1], timeout_ = 60000)
+  if (length(tables) > 0) app$upload_file(`upload-table` = tables[1], timeout_ = 60000)
+  app$wait_for_idle(timeout = 60000)
+  if (is_shown(app, "dataset-image_name")) {
+    for (name in read_qupath_project(projects[1])$images$name) {
+      app$set_inputs(`dataset-image_name` = name, timeout_ = 60000)
+      if (figure_roi_count(app) > 0) break
+    }
+  }
+  folder <- withr::local_tempdir(tmpdir = tempdir())
+  png_s <- system.time(file <- app$get_download("export-download", filename = file.path(folder, "figure.png")))[["elapsed"]]
+  size <- dim(png::readPNG(file))[2:1]
+  expect_identical(size, as.integer(export_size_px(app$get_value(export = "export-export_settings")$style)))
+
+  picked <- features[1:3][!is.na(features[1:3])]
+  app$set_inputs(`export-batch_features` = picked, timeout_ = 60000)
+  zip_s <- system.time(
+    zip_file <- app$get_download("export-download_zip", filename = file.path(folder, "figures.zip"))
+  )[["elapsed"]]
+  n_files <- nrow(zip::zip_list(zip_file))
+  expect_identical(n_files, length(picked))
+  problems <- app$get_js("document.querySelectorAll('#export-messages .roiprot-problem').length")
+  expect_identical(problems, 0L)
+  message(sprintf(
+    "smoke app export: PNG %d x %d px downloaded in %.1f s; zip with %d files in %.1f s; %d problems shown",
+    size[1], size[2], png_s, n_files, zip_s, problems
+  ))
+  app$stop()
+})
