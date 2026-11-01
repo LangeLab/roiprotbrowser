@@ -198,11 +198,14 @@ fill_scale <- function(dataset, settings, values) {
 
 #' ROI labels, placed so they do not overlap
 #'
-#' Each label sits on a point inside its ROI (also for ROIs with holes or
-#' in several parts). Placement uses chance; the seed makes it the same
-#' every time. Only ROIs with an ID get a label, and only those inside the
-#' crop. ggiraph's interactive labels are drawn by ggrepel, which ggiraph
-#' only suggests, so this package imports ggrepel itself.
+#' Each label starts just above its ROI: centred over it, a small gap
+#' above its top edge. Labels that would overlap are moved apart, with a
+#' line to their ROI when they end up further away; this uses chance, and
+#' the seed makes it the same every time (labels that do not overlap are
+#' not moved, whatever the seed). Only ROIs with an ID get a label, and
+#' only those whose top edge is inside the crop. ggiraph's interactive
+#' labels are drawn by ggrepel, which ggiraph only suggests, so this
+#' package imports ggrepel itself.
 #' @noRd
 label_layer <- function(dataset, settings, area) {
   labels <- settings$labels
@@ -211,8 +214,9 @@ label_layer <- function(dataset, settings, area) {
   has_id <- !is.na(rois$id)
   text <- label_texts(dataset, settings)
 
-  points <- sf::st_coordinates(sf::st_point_on_surface(sf::st_geometry(rois)[has_id]))
-  places <- data.frame(id = rois$id[has_id], text = unname(text), x = points[, "X"], y = points[, "Y"])
+  # the middle of each ROI's top edge
+  boxes <- t(vapply(sf::st_geometry(rois)[has_id], function(g) as.numeric(sf::st_bbox(g)), numeric(4)))
+  places <- data.frame(id = rois$id[has_id], text = unname(text), x = (boxes[, 1] + boxes[, 3]) / 2, y = boxes[, 4])
   inside <- places$x >= area$x_min & places$x <= area$x_max & places$y >= area$y_min & places$y <= area$y_max
   places <- places[inside & places$text != "", ]
   if (nrow(places) == 0) return(NULL)
@@ -222,6 +226,8 @@ label_layer <- function(dataset, settings, area) {
     mapping = ggplot2::aes(x = .data$x, y = .data$y, label = .data$text, data_id = .data$id),
     inherit.aes = FALSE,
     seed = labels$seed,
+    nudge_y = label_gap(settings, area),
+    min.segment.length = grid::unit(label_gap_mm(labels) + 1, "mm"),
     family = labels$font,
     size = labels$font_size_pt / ggplot2::.pt,
     colour = labels$color,
@@ -231,6 +237,31 @@ label_layer <- function(dataset, settings, area) {
     point.size = NA, # no dot is drawn, so labels may sit on their point
     max.overlaps = Inf # every label is shown, none is dropped
   )
+}
+
+#' How far a label starts above its ROI
+#'
+#' Half the text's height plus a small gap, so the text's bottom edge sits
+#' just above the ROI. In mm at print size by `label_gap_mm()`, in image
+#' pixels by `label_gap()`; the image's mm per pixel is worked out from
+#' the figure size without the legend, which is close enough for a start
+#' (labels are then moved apart where needed).
+#' @noRd
+label_gap <- function(settings, area) {
+  style <- settings$style
+  margins_mm <- 4
+  mm_per_px <- min(
+    (style$width_mm - margins_mm) / (area$x_max - area$x_min),
+    (style$height_mm - margins_mm) / (area$y_max - area$y_min)
+  )
+  label_gap_mm(settings$labels) / mm_per_px
+}
+
+#' @rdname label_gap
+#' @noRd
+label_gap_mm <- function(labels) {
+  pt_mm <- 25.4 / 72
+  labels$font_size_pt * pt_mm / 2 + 0.5
 }
 
 #' The text of each label

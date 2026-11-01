@@ -196,12 +196,20 @@ test_that("edited label texts replace the default; an empty text hides the label
   expect_identical(labels$label, c("roi_1", "Tumor A", "roi_3", "roi_4", "roi_6"))
 })
 
-test_that("labels sit inside their ROI, and only ROIs in the crop get one", {
+test_that("labels start just above their ROI, and only ROIs in the crop get one", {
   d <- fixture_dataset()
-  labels <- label_data(make_figure(d, settings_for("Vim", labels = list(show = "id"))))
-  points <- sf::st_as_sf(labels, coords = c("x", "y"))
-  inside <- sf::st_within(points, d$rois, sparse = FALSE)
-  expect_true(all(diag(inside)))
+  s <- settings_for("Vim", labels = list(show = "id"))
+  fig <- make_figure(d, s)
+  layer <- Filter(function(l) inherits(l$geom, "GeomTextRepel"), fig$layers)[[1]]
+  boxes <- t(vapply(sf::st_geometry(d$rois), function(g) as.numeric(sf::st_bbox(g)), numeric(4)))
+  # each label points at the middle of its ROI's top edge
+  expect_equal(layer$data$x, (boxes[, 1] + boxes[, 3]) / 2)
+  expect_equal(layer$data$y, boxes[, 4])
+  # and starts a gap above it: half the text height plus 0.5 mm
+  gap <- layer$position$y
+  expect_gt(gap, 0)
+  # 7 pt text in a 180 x 150 mm figure showing 200 x 200 px: 146 mm for 200 px
+  expect_equal(gap, (7 * 25.4 / 72 / 2 + 0.5) / (146 / 200))
 
   crop <- list(x_min = 0, x_max = 100, y_min = 0, y_max = 100)
   labels <- label_data(make_figure(d, settings_for("Vim", view = list(crop = crop), labels = list(show = "id"))))

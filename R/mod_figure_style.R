@@ -98,7 +98,7 @@ mod_figure_style_ui <- function(id) {
         ),
         two(
           color_input(ns("label_color"), "Color", labels$color),
-          color_input(ns("label_halo_color"), "Outline color", labels$halo_color)
+          color_input(ns("label_halo_color"), "Outline color", labels$halo_color %|NA|% "black")
         ),
         checkboxInput(ns("label_halo"), "Outline around the letters", !is.na(labels$halo_color)),
         two(

@@ -19,7 +19,7 @@
 #'   through the image when it is see-through; default "black").
 #' * `invert` (like a photo negative) and `grayscale`: `TRUE` or `FALSE`.
 #' * `roi_opacity` (0 to 1, default 0.8), `outline_color` (default
-#'   "white"), `outline_width_pt` (in points; 0 for no outline).
+#'   "white"), `outline_width_pt` (in points; default 0, no outline).
 #' * `show_no_id`: draw the annotations without an ID (e.g. a tissue
 #'   outline) in the missing-value color, or hide them.
 #' * `number_palette`: for number features: "viridis", "magma",
@@ -54,7 +54,7 @@
 #' * `seed`: a whole number. Labels are placed so they do not overlap,
 #'   which involves chance; the same seed always gives the same placement.
 #' * `font`, `font_size_pt`, `color` and `halo_color` (an outline around
-#'   the letters so they can be read on any image; `NA` for none).
+#'   the letters, which helps on busy images; default `NA`, none).
 #'
 #' Colors are R color names (e.g. "white", "grey60") or codes such as
 #' "#FF0000".
@@ -143,7 +143,7 @@ setting_specs <- function() {
       grayscale = spec_flag("grayscale setting", FALSE),
       roi_opacity = spec_number("ROI opacity", 0.8, 0, 1),
       outline_color = spec_color("outline color", "white"),
-      outline_width_pt = spec_number("outline width", 0.5, 0, 10),
+      outline_width_pt = spec_number("outline width", 0, 0, 10),
       show_no_id = spec_flag("setting for showing annotations without an ID", TRUE),
       number_palette = spec_choice("palette for numbers", "viridis", names(number_palettes())),
       reverse_palette = spec_flag("setting for reversing the palette for numbers", FALSE),
@@ -171,7 +171,7 @@ setting_specs <- function() {
       font = spec_choice("label font", fonts[1], fonts),
       font_size_pt = spec_number("label font size", 7, 2, 72),
       color = spec_color("label color", "white"),
-      halo_color = spec_color("label outline color", "black", na_ok = TRUE)
+      halo_color = spec_color("label outline color", NA_character_, na_ok = TRUE)
     )
   )
 }

@@ -60,7 +60,10 @@ text_label_text_help <- function() {
 }
 
 text_seed_help <- function() {
-  "Labels are moved apart by chance; the same number always gives the same placement."
+  paste(
+    "Only labels that crowd each other are moved apart, by chance: a new number gives them another",
+    "arrangement, and the same number always the same one. Labels with room around them stay above their ROI."
+  )
 }
 
 text_crop_help <- function() {
