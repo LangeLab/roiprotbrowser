@@ -1,0 +1,321 @@
+test_that("settings saved and opened again are the same, with every part", {
+  file <- withr::local_tempfile(fileext = ".json")
+  write_saved_work(fixture_saved_work("settings"), file)
+  opened <- read_saved_work(file)
+  content <- opened$content
+
+  expect_identical(settings_part(content), changed_settings())
+  expect_identical(content$app, changed_app())
+  expect_identical(content$about$save_type, "settings")
+  expect_identical(content$about$format_version, 1L)
+  expect_identical(content$about$app_version, app_version())
+  expect_match(content$about$saved, "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$")
+  expect_identical(content$input_files$files, fixture_files())
+  expect_identical(content$input_files$choices, list(
+    id_source = "name", id_column = "ROI", image_name = NA_character_, downscale = NA_real_, pixel_size_um = NA_real_
+  ))
+  expect_identical(content$input_files$column_types, list(Actb = "category"))
+  expect_identical(content$scale$factor_x, 20)
+  expect_identical(content$scale$pixel_width_um, 4.5)
+  expect_identical(content$scale$project_images$width, 4000)
+  expect_length(opened$files, 0)
+  expect_identical(opened$messages, new_messages())
+})
+
+test_that("a choice the app could not use is not saved, so the file opens again", {
+  content <- saved_work("settings", figure_settings(), inputs = list(
+    choices = list(downscale = 0, id_column = "ROI", id_source = NULL), column_types = list(Gls = "colour")
+  ))
+  expect_identical(content$input_files$choices$downscale, NA_real_)
+  expect_identical(content$input_files$choices$id_column, "ROI")
+  expect_identical(content$input_files$column_types, list())
+  expect_identical(reopened(content)$input_files$choices, content$input_files$choices)
+})
+
+test_that("without files, settings are saved with empty file parts", {
+  content <- reopened(saved_work("settings", figure_settings()))
+  expect_identical(content$input_files$files, list(image = NULL, rois = NULL, project = NULL, table = NULL))
+  expect_identical(nrow(content$scale$project_images), 0L)
+  expect_identical(settings_part(content), figure_settings())
+})
+
+test_that("a style file holds only the look, and opens again the same", {
+  file <- withr::local_tempfile(fileext = ".json")
+  write_saved_work(fixture_saved_work("style"), file)
+  json <- paste(readLines(file), collapse = "\n")
+  expect_false(grepl("Vim|roi_1|Tumor|image\\.png|md5|crop|seed", json))
+
+  content <- read_saved_work(file)$content
+  expect_named(content, c("about", "style", "labels", "app"))
+  expect_identical(content$about$save_type, "style")
+  expect_identical(content$style, changed_settings()$style)
+  expect_identical(content$labels, changed_settings()$labels[c("font", "font_size_pt", "color", "halo_color")])
+  expect_identical(content$app, list(height_follows_image = FALSE))
+})
+
+test_that("everything is one zip with the files, and opens again with them", {
+  file <- withr::local_tempfile(fileext = ".zip")
+  write_saved_work(fixture_saved_work("everything"), file, data_files = fixture_data_files(), image_format = "png")
+  expect_setequal(zip::zip_list(file)$filename, c("settings.json", "image.png", "rois.geojson", "table.csv"))
+
+  opened <- read_saved_work(file)
+  withr::defer(unlink(dirname(vapply(opened$files, `[[`, "", "path")), recursive = TRUE))
+  expect_named(opened$files, c("image", "rois", "table"))
+  for (kind in names(opened$files)) {
+    f <- opened$files[[kind]]
+    expect_identical(file_fingerprint(f$path, f$name), fixture_files()[[kind]])
+  }
+  expect_identical(settings_part(opened$content), changed_settings())
+  expect_identical(opened$content$about$save_type, "everything")
+
+  # the files from the zip, with the project's sizes from the settings,
+  # give the same dataset: everything is back
+  parts <- list(
+    image = read_image(opened$files$image$path), rois = read_rois(opened$files$rois$path),
+    project = saved_project_part(opened$content), table = read_feature_table(opened$files$table$path)
+  )
+  files <- c(
+    lapply(opened$files, function(f) file_fingerprint(f$path, f$name)),
+    list(project = opened$content$input_files$files$project)
+  )
+  fit <- fit_saved_work(opened$content, parts, files)
+  expect_identical(fit$messages$level, "note")
+  expect_match(fit$messages$text, "^Your saved work is back \\(saved \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2} UTC\\)\\.$")
+  expect_identical(fit$content, opened$content)
+  p <- fixture_parts()
+  expect_identical(
+    app_dataset(parts, list(column_types = list(Actb = "category")))$dataset$scale,
+    build_dataset(p$image, p$rois, p$project, p$table)$scale
+  )
+})
+
+test_that("a JPEG and a TSV keep their kind of name in the zip", {
+  expect_identical(zip_entry_name("image", "slide.JPG", "jpeg"), "image.jpg")
+  expect_identical(zip_entry_name("image", "slide.tiff", "tiff"), "image.tif")
+  expect_identical(zip_entry_name("table", "values.TSV"), "table.tsv")
+  expect_identical(zip_entry_name("table", "values"), "table.csv")
+  expect_identical(zip_entry_name("rois", "rois.json"), "rois.geojson")
+})
+
+test_that("no saved file holds a folder path", {
+  fixtures <- normalizePath(test_path("fixtures"))
+  holds_path <- function(text) {
+    grepl(fixtures, text, fixed = TRUE) || grepl(normalizePath(tempdir()), text, fixed = TRUE) ||
+      grepl("made/up/path", text, fixed = TRUE) || grepl("file:", text, fixed = TRUE)
+  }
+  for (type in c("settings", "style")) {
+    file <- withr::local_tempfile(fileext = ".json")
+    write_saved_work(fixture_saved_work(type), file)
+    expect_false(holds_path(paste(readLines(file), collapse = "\n")))
+  }
+  file <- withr::local_tempfile(fileext = ".zip")
+  write_saved_work(fixture_saved_work("everything"), file, data_files = fixture_data_files())
+  expect_false(any(grepl("/", zip::zip_list(file)$filename)))
+  folder <- withr::local_tempdir()
+  zip::unzip(file, files = "settings.json", exdir = folder)
+  expect_false(holds_path(paste(readLines(file.path(folder, "settings.json")), collapse = "\n")))
+  # the project file itself is never in the zip
+  expect_false(any(grepl("qpproj", zip::zip_list(file)$filename)))
+})
+
+test_that("everything over the limit is not kept, and the problem suggests settings only", {
+  limits <- upload_limits()
+  limits$saved_mb <- 0.001
+  file <- withr::local_tempfile(fileext = ".zip")
+  expect_error(
+    write_saved_work(fixture_saved_work("everything"), file, data_files = fixture_data_files(), limits = limits),
+    "Please save settings only", class = "roiprot_problem"
+  )
+  expect_false(file.exists(file))
+  expect_error(
+    write_saved_work(fixture_saved_work("everything"), file, data_files = list()),
+    "please upload the image and the ROI file first", class = "roiprot_problem"
+  )
+})
+
+test_that("saved work over its limit is stopped with a message saying what to do", {
+  file <- withr::local_tempfile(fileext = ".zip")
+  write_saved_work(fixture_saved_work("everything"), file, data_files = fixture_data_files())
+  limits <- upload_limits()
+  limits$saved_mb <- 0.001
+  expect_error(read_saved_work(file, limits), "Please open the settings-only file instead", class = "roiprot_problem")
+})
+
+test_that("an older format version is upgraded, one step at a time", {
+  json <- jsonlite::fromJSON(saved_work_json(fixture_saved_work()), simplifyVector = FALSE)
+  # a made-up format version 1, in which the figure width was "width"
+  old <- json
+  old$style$width <- old$style$width_mm
+  old$style$width_mm <- NULL
+  steps <- list(function(x) {
+    x$style$width_mm <- x$style$width
+    x$style$width <- NULL
+    x
+  })
+  upgraded <- check_saved_work(old, steps = steps)
+  expect_identical(upgraded$about$format_version, 2L)
+  expect_identical(upgraded$style$width_mm, 120)
+  expect_identical(settings_part(upgraded), changed_settings())
+
+  # without the step, the old name is not known
+  expect_error(check_saved_work(old), "style$width", fixed = TRUE, class = "roiprot_problem")
+  # a version from a newer app
+  newer <- json
+  newer$about$format_version <- 2
+  expect_error(check_saved_work(newer), "saved with a newer version of the app", class = "roiprot_problem")
+})
+
+test_that("bad values in a saved file are reported together", {
+  json <- jsonlite::fromJSON(saved_work_json(fixture_saved_work()), simplifyVector = FALSE)
+  json$style$width_mm <- -5
+  json$view$feature <- 3
+  json$style$colour <- "red"
+  json$input_files$files$table$md5 <- "not a checksum"
+  json$app$screen_px <- "123"
+  json$extra <- 1
+  err <- tryCatch(check_saved_work(json), roiprot_problem = function(e) conditionMessage(e))
+  expect_match(err, "^This saved work could not be opened")
+  for (part in c("style$width_mm", "view$feature", "style$colour", "input_files$files$table", "app$screen_px", "\"extra\"")) {
+    expect_match(err, part, fixed = TRUE)
+  }
+})
+
+test_that("a broken or wrong file gives a calm problem, not a crash", {
+  json_file <- function(text) {
+    file <- withr::local_tempfile(fileext = ".json", .local_envir = parent.frame(2))
+    writeLines(text, file)
+    file
+  }
+  content <- fixture_saved_work()
+  settings_json <- function(type) {
+    x <- content
+    x$about$save_type <- type
+    as.character(saved_work_json(x))
+  }
+  zip_of <- function(files, root) {
+    file <- withr::local_tempfile(fileext = ".zip", .local_envir = parent.frame(2))
+    zip::zip(file, files, root = root, mode = "mirror")
+    file
+  }
+  folder <- withr::local_tempdir()
+  writeLines(settings_json("everything"), file.path(folder, "settings.json"))
+  writeLines("a note", file.path(folder, "notes.txt"))
+  dir.create(file.path(folder, "inner"))
+  file.copy(test_path("fixtures", "image.png"), file.path(folder, "inner", "image.png"))
+  file.copy(test_path("fixtures", "image.png"), file.path(folder, "image.png"))
+  file.copy(test_path("fixtures", "rois.geojson"), file.path(folder, "rois.geojson"))
+  settings_folder <- withr::local_tempdir()
+  writeLines(settings_json("settings"), file.path(settings_folder, "settings.json"))
+  empty <- withr::local_tempfile(fileext = ".json")
+  file.create(empty)
+
+  cases <- list(
+    "a table" = list(test_path("fixtures", "features.csv"), "not saved work from the ROI Protein Browser"),
+    "an empty file" = list(empty, "is empty"),
+    "other JSON" = list(json_file("{\"a\": 1}"), "not saved work from the ROI Protein Browser"),
+    "a JSON list" = list(json_file("[1, 2]"), "not saved work from the ROI Protein Browser"),
+    "cut-off JSON" = list(json_file(substr(settings_json("settings"), 1, 200)), "not saved work"),
+    "an unknown save type" = list(json_file(settings_json("pictures")), "not saved work"),
+    "everything without its zip" = list(json_file(settings_json("everything")), "zip file is not saved work"),
+    "a zip with another file" = list(
+      zip_of(c("settings.json", "image.png", "rois.geojson", "notes.txt"), folder), "zip file is not saved work"
+    ),
+    "a zip with a folder" = list(
+      zip_of(c("settings.json", "inner/image.png", "rois.geojson"), folder), "zip file is not saved work"
+    ),
+    "a zip without settings" = list(zip_of(c("image.png", "rois.geojson"), folder), "zip file is not saved work"),
+    "a zip with a settings-only file" = list(zip_of("settings.json", settings_folder), "zip file is not saved work"),
+    "a zip without the table" = list(
+      zip_of(c("settings.json", "image.png", "rois.geojson"), folder), "should hold the table"
+    )
+  )
+  for (name in names(cases)) {
+    result <- read_safely(read_saved_work(cases[[name]][[1]]))
+    expect_identical(result$messages$level, "problem", label = name)
+    expect_match(result$messages$text, cases[[name]][[2]], label = name)
+    expect_false(grepl("Details", result$messages$text), label = name)
+  }
+})
+
+test_that("with the same files everything is back, also when a file was renamed", {
+  content <- reopened(fixture_saved_work())
+  files <- fixture_files()
+  files$table$name <- "features_renamed.csv"
+  fit <- fit_saved_work(content, fixture_parts(), files)
+  expect_identical(fit$messages$level, "note")
+  expect_identical(fit$content, content)
+})
+
+test_that("a changed table gives a warning, and what does not fit is listed and left out", {
+  content <- reopened(fixture_saved_work())
+  content$labels$texts$roi_99 <- "Gone"
+  # a new version of the table, without Vim
+  table <- utils::read.csv(test_path("fixtures", "features.csv"), check.names = FALSE)
+  table$Vim <- NULL
+  path <- withr::local_tempfile(fileext = ".csv")
+  utils::write.csv(table, path, row.names = FALSE, na = "")
+  parts <- fixture_parts()
+  parts$table <- read_feature_table(path)
+  files <- fixture_files()
+  files$table <- file_fingerprint(path, "features.csv")
+
+  fit <- fit_saved_work(content, parts, files)
+  expect_identical(fit$messages$level, c("warning", "warning"))
+  expect_identical(fit$messages$text[1], paste(
+    "Some files are not the same as when the work was saved: the table \"features.csv\" has changed.",
+    "Everything that still fits them was put back."
+  ))
+  expect_identical(fit$messages$text[2], paste(
+    "Not put back, because it does not fit the files now: the feature shown (\"Vim\");",
+    "the color range for \"Vim\"; the label text for ROI \"roi_99\"; the features for several figures \"Vim\"."
+  ))
+  expect_true(is.na(fit$content$view$feature))
+  expect_identical(fit$content$view$crop, content$view$crop)
+  expect_named(fit$content$color_range, "Actb")
+  expect_named(fit$content$labels$texts, c("roi_1", "roi_2"))
+  expect_identical(fit$content$batch$features, "Grade")
+  expect_identical(fit$content$input_files$column_types, list(Actb = "category"))
+  expect_identical(fit$content$style, content$style)
+})
+
+test_that("missing, new and renamed files are named in the warning", {
+  content <- reopened(fixture_saved_work())
+  parts <- fixture_parts()
+  parts$project <- NULL
+  files <- fixture_files()
+  files$project <- NULL
+  files$image <- file_fingerprint(test_path("fixtures", "image.jpg"))
+  fit <- fit_saved_work(content, parts, files)
+  expect_match(fit$messages$text[1], "the image is now \"image.jpg\" (saved with \"image.png\")", fixed = TRUE)
+  expect_match(fit$messages$text[1], "no QuPath project file now (saved with \"project.qpproj\")", fixed = TRUE)
+
+  saved <- reopened(saved_work("settings", figure_settings(), inputs = list(files = fixture_files()[c("image", "rois")])))
+  fit <- fit_saved_work(saved, fixture_parts(), fixture_files())
+  expect_match(fit$messages$text, "the table \"features.csv\" was not used when saving", fixed = TRUE)
+})
+
+test_that("hand choices, switches and a crop that do not fit are left out", {
+  content <- reopened(fixture_saved_work())
+  content$input_files$choices$image_name <- "another slide"
+  content$input_files$column_types$Lost <- "category"
+  parts <- fixture_parts()
+  names(parts$table$table)[names(parts$table$table) == "ROI"] <- "Sample"
+  # a smaller image: the crop reaches past it
+  parts$image <- fake_image(100, 100)
+  fit <- fit_saved_work(content, parts, fixture_files())
+  # the files are the same (only the parts changed here), so one warning
+  expect_identical(fit$messages$level, "warning")
+  left <- fit$messages$text
+  expect_match(left, "the table column for the ROI ID (\"ROI\")", fixed = TRUE)
+  expect_match(left, "the image in the QuPath project (\"another slide\")", fixed = TRUE)
+  expect_match(left, "number or category for \"Lost\"", fixed = TRUE)
+  expect_match(left, "the crop (it does not fit inside the image)", fixed = TRUE)
+  expect_true(is.na(fit$content$input_files$choices$id_column))
+  expect_null(fit$content$view$crop)
+  expect_identical(fit$content$input_files$column_types, list(Actb = "category"))
+})
+
+test_that("a long list of left-out items is shortened", {
+  expect_identical(quoted_examples(c("a", "b")), "\"a\", \"b\"")
+  expect_identical(quoted_examples(letters[1:7]), "\"a\", \"b\", \"c\", \"d\", \"e\" and 2 more")
+})

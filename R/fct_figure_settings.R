@@ -101,25 +101,9 @@ check_figure_settings <- function(settings) {
   out <- list()
 
   for (group in names(specs)) {
-    given <- settings[[group]]
-    if (is.null(given)) given <- list()
-    if (!is.list(given)) {
-      problems <- c(problems, text_setting_group_bad(group))
-      given <- list()
-    }
-    unknown <- setdiff(names(given), names(specs[[group]]))
-    problems <- c(problems, vapply(sprintf("%s$%s", group, unknown), text_setting_unknown, "", USE.NAMES = FALSE))
-    out[[group]] <- list()
-    for (name in names(specs[[group]])) {
-      spec <- specs[[group]][[name]]
-      value <- if (name %in% names(given)) spec$tidy(given[[name]]) else spec$default
-      if (!spec$ok(value)) {
-        problems <- c(problems, text_setting_bad(spec$label, paste0(group, "$", name), spec$rule))
-        value <- spec$default
-      }
-      # `[<-` keeps a NULL value (e.g. no crop), `[[<-` would drop it
-      out[[group]][name] <- list(value)
-    }
+    checked <- check_group(settings[[group]], specs[[group]], group)
+    problems <- c(problems, checked$problems)
+    out[[group]] <- checked$value
   }
 
   range <- check_color_range(settings$color_range)
@@ -128,6 +112,37 @@ check_figure_settings <- function(settings) {
 
   if (length(problems) > 0) stop_problem(paste(problems, collapse = "\n"))
   out
+}
+
+#' Check one group of settings against its specs
+#'
+#' @param given The values given: a named list, or `NULL`.
+#' @param specs The specs of the group (see `setting_specs()`).
+#' @param group The group's name, for messages.
+#' @return A list: `value` (every setting in the specs' order; the default
+#'   for a missing or bad value) and `problems` (texts).
+#' @noRd
+check_group <- function(given, specs, group) {
+  problems <- character()
+  if (is.null(given)) given <- list()
+  if (!is.list(given) || (length(given) > 0 && is.null(names(given)))) {
+    problems <- text_setting_group_bad(group)
+    given <- list()
+  }
+  unknown <- setdiff(names(given), names(specs))
+  problems <- c(problems, vapply(sprintf("%s$%s", group, unknown), text_setting_unknown, "", USE.NAMES = FALSE))
+  value <- list()
+  for (name in names(specs)) {
+    spec <- specs[[name]]
+    v <- if (name %in% names(given)) spec$tidy(given[[name]]) else spec$default
+    if (!spec$ok(v)) {
+      problems <- c(problems, text_setting_bad(spec$label, paste0(group, "$", name), spec$rule))
+      v <- spec$default
+    }
+    # `[<-` keeps a NULL value (e.g. no crop), `[[<-` would drop it
+    value[name] <- list(v)
+  }
+  list(value = value, problems = problems)
 }
 
 #' Every setting with its default and its check
@@ -225,12 +240,12 @@ spec_flag <- function(label, default) {
   )
 }
 
-spec_choice <- function(label, default, choices) {
+spec_choice <- function(label, default, choices, na_ok = FALSE) {
   list(
     label = label, default = default,
-    rule = paste("one of:", paste0("\"", choices, "\"", collapse = ", ")),
-    tidy = identity,
-    ok = function(x) is_one(x) && is.character(x) && x %in% choices
+    rule = paste0("one of: ", paste0("\"", choices, "\"", collapse = ", "), if (na_ok) ", or NA for none"),
+    tidy = if (na_ok) function(x) tidy_missing(x, NA_character_) else identity,
+    ok = function(x) is_one(x) && is.character(x) && (x %in% choices || (na_ok && is.na(x)))
   )
 }
 

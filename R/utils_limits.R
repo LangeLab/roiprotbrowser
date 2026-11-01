@@ -3,7 +3,9 @@
 #' All upload limits, in one place. Sizes are in MB (1 MB = 1024 x 1024
 #' bytes); the image also has a pixel limit, because pixels decide memory use.
 #' `export_pixels` limits the pixels of an exported PNG or TIFF file, for
-#' the same reason.
+#' the same reason. `saved_mb` is for saved work ("Everything", a zip with
+#' the files); `settings_mb` for a settings or style file (JSON), also
+#' inside such a zip.
 #'
 #' @return A named list.
 #' @noRd
@@ -14,18 +16,21 @@ upload_limits <- function() {
     geojson_mb = 50,
     qpproj_mb = 10,
     table_mb = 200,
-    export_pixels = 100e6
+    export_pixels = 100e6,
+    saved_mb = 500,
+    settings_mb = 10
   )
 }
 
-#' The four kinds of upload
+#' The kinds of upload
 #'
 #' For each kind: the name of its size limit in `upload_limits()`, what it
 #' is called in messages, and what to do when it is too large. The readers
 #' and the app's upload check (which stops a file before it is sent) use
 #' the same texts.
 #'
-#' @return A named list: `image`, `rois`, `project`, `table`.
+#' @return A named list: `image`, `rois`, `project`, `table` (the four
+#'   files) and `saved` (saved work, see `read_saved_work()`).
 #' @noRd
 upload_kinds <- function() {
   list(
@@ -44,6 +49,10 @@ upload_kinds <- function() {
     table = list(
       limit = "table_mb", what = "This table",
       advice = "Please remove the columns you do not need and try again."
+    ),
+    saved = list(
+      limit = "saved_mb", what = "This saved work",
+      advice = "Please open the settings-only file instead, and upload your files with it."
     )
   )
 }
@@ -51,7 +60,8 @@ upload_kinds <- function() {
 #' Stop if an upload is over its size limit
 #'
 #' @param path File to check.
-#' @param kind "image", "rois", "project" or "table" (see `upload_kinds()`).
+#' @param kind "image", "rois", "project", "table" or "saved" (see
+#'   `upload_kinds()`).
 #' @param limits From `upload_limits()`.
 #' @noRd
 check_upload_size <- function(path, kind, limits) {

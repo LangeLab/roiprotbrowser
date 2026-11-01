@@ -37,8 +37,9 @@ expression in order for the match to be considered successful.}
   * `upload_limits`: a list that changes some of the upload limits, e.g.
     `list(image_pixels = 50e6, table_mb = 100)`. The names are
     `image_pixels`, `image_mb`, `geojson_mb`, `qpproj_mb` and
-    `table_mb` (sizes in MB), and `export_pixels` (the most pixels of
-    an exported PNG or TIFF file).
+    `table_mb` (sizes in MB), `export_pixels` (the most pixels of
+    an exported PNG or TIFF file), `saved_mb` (saved work with the
+    files, a zip) and `settings_mb` (a saved settings or style file).
 
 See `?golem::get_golem_options` for more details.}
 }

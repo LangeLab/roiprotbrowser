@@ -27,6 +27,7 @@ Imports:
     shiny,
     svglite,
     systemfonts,
+    tools,
     viridisLite,
     zip
 Encoding: UTF-8
