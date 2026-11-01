@@ -129,3 +129,15 @@ open_section <- function(app, title) {
     title
   ))
 }
+
+# Wait until the figure's settings pass a check, e.g.
+# wait_for_settings(app, function(s) s$style$height_mm == 120). Typed values
+# reach the settings after a short pause.
+wait_for_settings <- function(app, check, timeout = 10) {
+  end <- Sys.time() + timeout
+  repeat {
+    if (isTRUE(check(app$get_value(export = "figure-settings")))) return(invisible(TRUE))
+    if (Sys.time() > end) stop("timeout reached when waiting for the figure settings")
+    Sys.sleep(0.2)
+  }
+}

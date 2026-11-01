@@ -76,7 +76,7 @@ mod_figure_style_ui <- function(id) {
         numericInput(ns("width_mm"), "Width (mm)", value = style$width_mm, min = 10, max = 1000),
         numericInput(ns("height_mm"), "Height (mm)", value = style$height_mm, min = 10, max = 1000)
       ),
-      actionButton(ns("fit_height"), "Fit the height to the image", class = "btn-sm"),
+      checkboxInput(ns("height_auto"), "Height follows the image's shape", TRUE),
       helpText(text_size_help())
     ),
     bslib::accordion_panel(

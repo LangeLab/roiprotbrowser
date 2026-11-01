@@ -132,27 +132,48 @@ test_that("\"Crop to this view\" after zooming shows only that area, drawn again
   expect_equal(figure_image_size(app), c(200, 200))
 })
 
-test_that("a typed crop is used, and the height can be fitted to it", {
+test_that("the height follows the image's shape until a height is typed", {
   app <- start_app()
   upload_all_fixtures(app)
+  open_section(app, "Text and size")
+  expect_true(app$get_value(input = "figure-height_auto"))
+  feature <- app$get_value(input = "figure-feature")
+  fitted <- function(crop = NULL) fit_height_mm(fixture_dataset(), settings_for(feature, view = list(crop = crop)))
+  height_shown <- function() app$get_value(export = "figure-settings")$style$height_mm
+  # from the start: the square image and the legend
+  app$wait_for_js(sprintf("document.getElementById('figure-height_mm').value === '%d'", fitted()))
+  expect_identical(height_shown(), fitted())
+
+  # a typed crop, twice as tall as wide: the height follows
   app$set_inputs(`figure-crop_left` = 0, `figure-crop_right` = 50, `figure-crop_bottom` = 0, `figure-crop_top` = 100)
   app$click("figure-crop_apply")
   crop <- list(x_min = 0, x_max = 50, y_min = 0, y_max = 100)
   expect_identical(app$get_value(export = "figure-settings")$view$crop, crop)
   expect_equal(figure_image_size(app), c(50, 100))
+  app$wait_for_js(sprintf("document.getElementById('figure-height_mm').value === '%d'", fitted(crop)))
+  expect_gt(fitted(crop), 150)
+  expect_identical(height_shown(), fitted(crop))
+  expect_true(app$get_value(input = "figure-height_auto"))
 
-  app$click("figure-fit_height")
-  app$wait_for_js("document.getElementById('figure-height_mm').value !== '150'")
-  settings <- app$get_value(export = "figure-settings")
-  expected <- fit_height_mm(fixture_dataset(), settings_for(settings$view$feature, view = list(crop = crop)))
-  expect_gt(expected, 150) # a tall crop
-  expect_identical(app$get_value(input = "figure-height_mm"), as.integer(expected))
+  # a typed height is kept, and the height no longer follows
+  app$set_inputs(`figure-height_mm` = 120)
+  app$wait_for_value(input = "figure-height_auto", ignore = list(NULL, TRUE))
+  wait_for_settings(app, function(s) identical(s$style$height_mm, 120))
+  expect_identical(height_shown(), 120)
+  app$click("figure-crop_reset")
+  expect_identical(app$get_value(input = "figure-height_mm"), 120L)
+  expect_identical(height_shown(), 120)
+
+  # following again
+  app$set_inputs(`figure-height_auto` = TRUE)
+  app$wait_for_js(sprintf("document.getElementById('figure-height_mm').value === '%d'", fitted()))
+  expect_identical(height_shown(), fitted())
 
   # edges that cannot be used: a problem message, and the crop stays
   app$set_inputs(`figure-crop_left` = 80, `figure-crop_right` = 20)
   app$click("figure-crop_apply")
   expect_match(app$get_text("#figure-messages"), "The crop needs left below right", fixed = TRUE)
-  expect_identical(app$get_value(export = "figure-settings")$view$crop, crop)
+  expect_null(app$get_value(export = "figure-settings")$view$crop)
 })
 
 test_that("a typed value that cannot be used is a problem message, and the figure stays", {

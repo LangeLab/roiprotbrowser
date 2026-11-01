@@ -240,9 +240,45 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # ---- the settings ----
     typed <- debounce(reactive(list(
       outline_width_pt = input$outline_width_pt, scale_bar_um = input$scale_bar_um,
-      font_size_pt = input$font_size_pt, width_mm = input$width_mm, height_mm = input$height_mm,
+      font_size_pt = input$font_size_pt, width_mm = input$width_mm,
       label_font_size_pt = input$label_font_size_pt, label_seed = input$label_seed
     )), 600)
+
+    # ---- the figure height: follows the image's shape until one is typed ----
+    typed_height <- debounce(reactive(input$height_mm), 600)
+    # only what changes the layout: the image's shape, the width, the legend
+    fitted_height <- reactive({
+      d <- dataset()
+      req(d)
+      f <- feature()
+      ranges <- color_range()
+      s <- app_settings(
+        view = list(feature = f, crop = crop()),
+        style = list(
+          legend = input$legend, font = input$font, font_size_pt = typed()$font_size_pt, width_mm = typed()$width_mm
+        ),
+        color_range = if (is.na(f)) list() else ranges[intersect(f, names(ranges))]
+      )$settings
+      fit_height_mm(d, s)
+    })
+    sent_heights <- numeric() # heights the app wrote into the field
+    observe({
+      req(isTRUE(input$height_auto))
+      height <- fitted_height()
+      sent_heights <<- c(sent_heights, height)
+      if (length(sent_heights) > 10) sent_heights <<- sent_heights[-1]
+      updateNumericInput(session, "height_mm", value = height)
+    })
+    # a height typed by the user: it no longer follows the image
+    observeEvent(input$height_mm, {
+      if (isTRUE(input$height_auto) && !isTRUE(input$height_mm %in% sent_heights)) {
+        updateCheckboxInput(session, "height_auto", value = FALSE)
+      }
+    }, ignoreInit = TRUE)
+    height <- reactive({
+      if (isTRUE(input$height_auto) && !is.null(dataset())) fitted_height() else typed_height()
+    })
+
     built <- reactive({
       t <- typed()
       app_settings(
@@ -257,7 +293,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
           category_palette = input$category_palette, missing_color = input$missing_color,
           legend = input$legend, scale_bar = input$scale_bar, scale_bar_um = t$scale_bar_um,
           scale_bar_position = input$scale_bar_position, scale_bar_color = input$scale_bar_color,
-          font = input$font, font_size_pt = t$font_size_pt, width_mm = t$width_mm, height_mm = t$height_mm
+          font = input$font, font_size_pt = t$font_size_pt, width_mm = t$width_mm, height_mm = height()
         ),
         color_range = color_range(),
         labels = list(
@@ -273,12 +309,6 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       s <- settings()
       if (!is.null(input$image_opacity)) s$style$image_opacity <- as.numeric(input$image_opacity)
       s
-    })
-
-    observeEvent(input$fit_height, {
-      d <- dataset()
-      req(d)
-      updateNumericInput(session, "height_mm", value = fit_height_mm(d, settings()))
     })
 
     # ---- the screen copy and the figure ----

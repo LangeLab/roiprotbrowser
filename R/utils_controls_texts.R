@@ -52,7 +52,10 @@ text_scale_bar_help <- function() {
 }
 
 text_size_help <- function() {
-  "The print size of the figure. Fonts and lines are in points at this size; the screen shows a scaled copy."
+  paste(
+    "The print size of the figure. Fonts and lines are in points at this size; the screen shows a scaled copy.",
+    "The height fits the image (or the crop) and the legend, until you type a height."
+  )
 }
 
 text_label_text_help <- function() {
