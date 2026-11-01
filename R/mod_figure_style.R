@@ -174,3 +174,68 @@ crop_view_button <- function(id, figure_id) {
     "Crop to this view"
   )
 }
+
+#' The controls that show each style setting
+#'
+#' For putting saved work back: for each setting in `style` and `labels`,
+#' the control's ID and kind ("slider", "color", "checkbox", "number" or
+#' "select"). The height, the label outline and the edited label texts are
+#' put back by `mod_figure_server()` itself; the dpi and the file format
+#' by `mod_export_server()`.
+#' @noRd
+style_controls <- function() {
+  list(
+    style = list(
+      image_opacity = "slider", background_color = "color", invert = "checkbox", grayscale = "checkbox",
+      roi_opacity = "slider", outline_color = "color", outline_width_pt = "number", show_no_id = "checkbox",
+      number_palette = "select", reverse_palette = "checkbox", category_palette = "select",
+      missing_color = "color", legend = "checkbox", scale_bar = "checkbox", scale_bar_um = "number",
+      scale_bar_position = "select", scale_bar_color = "color", font = "select", font_size_pt = "number",
+      width_mm = "number"
+    ),
+    labels = list(
+      show = c("labels_show", "select"), seed = c("label_seed", "number"), font = c("label_font", "select"),
+      font_size_pt = c("label_font_size_pt", "number"), color = c("label_color", "color")
+    )
+  )
+}
+
+#' The controls to set for saved work
+#'
+#' @param content Saved work (see `saved_work`); a style file has only
+#'   some label settings.
+#' @return A list of `list(id, kind, value)`.
+#' @noRd
+saved_controls <- function(content) {
+  controls <- style_controls()
+  out <- list()
+  for (name in intersect(names(controls$style), names(content$style))) {
+    out <- c(out, list(list(id = name, kind = controls$style[[name]], value = content$style[[name]])))
+  }
+  for (name in intersect(names(controls$labels), names(content$labels))) {
+    control <- controls$labels[[name]]
+    out <- c(out, list(list(id = control[1], kind = control[2], value = content$labels[[name]])))
+  }
+  if ("halo_color" %in% names(content$labels)) {
+    halo <- content$labels$halo_color
+    out <- c(out, list(list(id = "label_halo", kind = "checkbox", value = !is.na(halo))))
+    if (!is.na(halo)) out <- c(out, list(list(id = "label_halo_color", kind = "color", value = halo)))
+  }
+  out
+}
+
+#' Set a control to a value from saved work
+#'
+#' @param control From `saved_controls()`.
+#' @noRd
+update_control <- function(session, control) {
+  id <- control$id
+  value <- control$value
+  switch(control$kind,
+    slider = updateSliderInput(session, id, value = value),
+    color = colourpicker::updateColourInput(session, id, value = value),
+    checkbox = updateCheckboxInput(session, id, value = value),
+    number = updateNumericInput(session, id, value = value),
+    select = updateSelectInput(session, id, selected = value)
+  )
+}

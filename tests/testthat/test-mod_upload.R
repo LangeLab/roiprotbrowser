@@ -52,3 +52,41 @@ test_that("only folders inside R's temporary folder are deleted", {
   expect_false(remove_upload(test_path("fixtures")))
   expect_true(dir.exists(test_path("fixtures")))
 })
+
+test_that("the name and checksum of each file in use are kept", {
+  testServer(mod_upload_server, {
+    session$setInputs(image = fake_upload("image.png"), table = fake_upload("features.csv"))
+    files <- session$returned$files()
+    expect_identical(files$image[c("name", "md5")], fixture_files()$image)
+    expect_identical(files$table[c("name", "md5")], fixture_files()$table)
+    expect_true(file.exists(files$image$path))
+    # a file that cannot be used has no fingerprint
+    session$setInputs(rois = fake_upload("features.csv"))
+    expect_null(session$returned$files()$rois)
+  })
+})
+
+test_that("files from saved work are read like uploads, with a note next to their field", {
+  copy <- function(fixture) fake_upload(fixture)$datapath
+  saved <- list(
+    image = list(path = copy("image.png"), name = "image.png"),
+    rois = list(path = copy("rois.geojson"), name = "rois.geojson")
+  )
+  project <- list(part = fixture_parts()$project, fingerprint = fixture_files()$project)
+  table <- fake_upload("features.csv")
+  testServer(mod_upload_server, {
+    session$setInputs(table = table)
+    session$returned$use_saved(saved, project)
+    session$flushReact()
+    expect_identical(session$returned$image()$width, 200L)
+    expect_identical(session$returned$files()$rois[c("name", "md5")], fixture_files()$rois)
+    expect_match(as.character(output$image_status$html), "From your saved work: \"image.png\"", fixed = TRUE)
+    # the project: what the app read from it, without a file
+    expect_identical(session$returned$project()$images, fixture_parts()$project$images)
+    expect_identical(session$returned$files()$project, fixture_files()$project)
+    # the saved work had no table: the uploaded one is gone
+    expect_null(session$returned$table())
+    expect_null(session$returned$files()$table)
+    expect_false(dir.exists(dirname(table$datapath)))
+  })
+})

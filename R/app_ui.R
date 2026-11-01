@@ -19,13 +19,16 @@ app_ui <- function(request) {
 				width = 360,
 				h5("Your files"),
 				mod_upload_ui("upload", app_upload_limits()),
+				mod_save_open_ui("save", app_upload_limits()),
 				mod_dataset_ui("dataset"),
 				h5("View"),
 				mod_figure_controls_ui("figure"),
 				h5("Style"),
 				mod_figure_style_ui("figure"),
 				h5("Export"),
-				mod_export_ui("export")
+				mod_export_ui("export"),
+				h5("Save your work"),
+				mod_save_ui("save", app_upload_limits())
 			),
 			mod_figure_ui("figure")
 		)

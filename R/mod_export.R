@@ -16,6 +16,9 @@
 #' @param settings The settings reactive from `mod_figure_server()`
 #'   (with the current image opacity).
 #' @param limits From `upload_limits()`.
+#' @param restore A reactive with saved work to put back (see
+#'   `mod_save_server()`): the file format, the dpi and the features for
+#'   several figures.
 #'
 #' @return The server returns a reactive with the settings, including the
 #'   dpi, the file format and the features for several figures.
@@ -44,7 +47,7 @@ mod_export_ui <- function(id) {
 
 #' @rdname mod_export_ui
 #' @noRd
-mod_export_server <- function(id, dataset, settings, limits = upload_limits()) {
+mod_export_server <- function(id, dataset, settings, limits = upload_limits(), restore = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     # the feature names, sent again only when they change; chosen features
     # that are still there stay chosen
@@ -57,6 +60,18 @@ mod_export_server <- function(id, dataset, settings, limits = upload_limits()) {
       updateSelectizeInput(session, "batch_features", choices = features, selected = chosen, server = TRUE)
       sent <<- features
     })
+
+    # saved work: after the feature list is sent (see mod_figure_server())
+    observeEvent(restore(), {
+      content <- restore()$content
+      updateSelectInput(session, "export_format", selected = content$style$export_format)
+      updateNumericInput(session, "dpi", value = content$style$dpi)
+      if (is.null(content$batch)) return()
+      d <- dataset()
+      features <- if (is.null(d)) character() else names(d$features)
+      chosen <- intersect(content$batch$features, features)
+      updateSelectizeInput(session, "batch_features", choices = features, selected = chosen, server = TRUE)
+    }, priority = -5)
 
     typed_dpi <- debounce(reactive(input$dpi), 600)
     checked <- reactive(app_settings(style = list(dpi = typed_dpi(), export_format = input$export_format)))

@@ -157,12 +157,12 @@ saved_time_text <- function(saved) {
 
 # ---- help next to the controls ----------------------------------------------------
 
-text_save_help <- function() {
-  paste(
+text_save_help <- function(limit_mb) {
+  sprintf(paste(
     "Settings only: a small file; to continue, open it under \"Your files\" and upload the same files.",
-    "Everything: one zip with your files too (up to 500 MB). Style only: the look, for other data.",
+    "Everything: one zip with your files too (up to %s MB). Style only: the look, for other data.",
     "Nothing is kept on the server."
-  )
+  ), format_count(limit_mb))
 }
 
 text_open_help <- function() {

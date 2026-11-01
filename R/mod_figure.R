@@ -32,9 +32,15 @@
 #'   number and category (shared with `mod_dataset_server()`, which builds
 #'   the dataset with them).
 #' @param by_link `TRUE` to send the image by link (see `image_by_link()`).
+#' @param restore A reactive with saved work to put back (see
+#'   `mod_save_server()`): the feature, the style and label controls, the
+#'   color ranges, edited label texts, the crop, the screen size, the
+#'   height and the open sections. It is put back after the dataset has
+#'   the saved choices, and after a new image has dropped its crop.
 #'
-#' @return The server returns a reactive with the current settings
-#'   (including the image opacity).
+#' @return The server returns a list of reactives: `settings` (the current
+#'   settings, including the image opacity) and `app` (the app's own
+#'   settings: `screen_px`, `height_follows_image`, `open_sections`).
 #' @noRd
 mod_figure_controls_ui <- function(id) {
   ns <- NS(id)
@@ -75,7 +81,8 @@ mod_figure_ui <- function(id) {
 
 #' @rdname mod_figure_controls_ui
 #' @noRd
-mod_figure_server <- function(id, dataset, messages, image, column_types = reactiveVal(list()), by_link = TRUE) {
+mod_figure_server <- function(id, dataset, messages, image, column_types = reactiveVal(list()), by_link = TRUE,
+                              restore = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     # the feature names, sent again only when they change; a feature the
     # user picked stays, otherwise the first one is shown
@@ -261,9 +268,13 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       )$settings
       fit_height_mm(d, s)
     })
+    # the box "Height follows the image's shape", as the server has it: saved
+    # work sets it at once, before the browser's box has changed
+    height_auto <- reactiveVal(TRUE)
+    observeEvent(input$height_auto, height_auto(isTRUE(input$height_auto)))
     sent_heights <- numeric() # heights the app wrote into the field
     observe({
-      req(isTRUE(input$height_auto))
+      req(height_auto())
       height <- fitted_height()
       sent_heights <<- c(sent_heights, height)
       if (length(sent_heights) > 10) sent_heights <<- sent_heights[-1]
@@ -271,12 +282,13 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     })
     # a height typed by the user: it no longer follows the image
     observeEvent(input$height_mm, {
-      if (isTRUE(input$height_auto) && !isTRUE(input$height_mm %in% sent_heights)) {
+      if (height_auto() && !isTRUE(input$height_mm %in% sent_heights)) {
+        height_auto(FALSE)
         updateCheckboxInput(session, "height_auto", value = FALSE)
       }
     }, ignoreInit = TRUE)
     height <- reactive({
-      if (isTRUE(input$height_auto) && !is.null(dataset())) fitted_height() else typed_height()
+      if (height_auto() && !is.null(dataset())) fitted_height() else typed_height()
     })
 
     built <- reactive({
@@ -310,6 +322,45 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       if (!is.null(input$image_opacity)) s$style$image_opacity <- as.numeric(input$image_opacity)
       s
     })
+
+    # ---- saved work put back ----
+    # after the dataset has the saved choices (priority 20) and the feature
+    # list is sent (priority 0), so the saved feature is the last one chosen
+    observeEvent(restore(), {
+      content <- restore()$content
+      for (control in saved_controls(content)) update_control(session, control)
+      # the box first, so the height written next is not taken for a typed
+      # one, and a fitted height is not written over it
+      follows <- content$app$height_follows_image
+      height_auto(follows)
+      updateCheckboxInput(session, "height_auto", value = follows)
+      if (!follows) updateNumericInput(session, "height_mm", value = content$style$height_mm)
+      if (content$about$save_type == "style") return()
+
+      d <- dataset()
+      features <- if (is.null(d)) character() else names(d$features)
+      f <- content$view$feature
+      if (isTRUE(f %in% features)) {
+        updateSelectizeInput(session, "feature", choices = features, selected = f, server = TRUE)
+      } else {
+        f <- feature()
+      }
+      color_range(content$color_range)
+      range <- if (!is.na(f)) content$color_range[[f]]
+      updateNumericInput(session, "color_min", value = if (is.null(range)) NA else range$min)
+      updateNumericInput(session, "color_max", value = if (is.null(range)) NA else range$max)
+      label_edits(content$labels$texts)
+      refill_label(refill_label() + 1)
+      crop(content$view$crop)
+      crop_message(NULL)
+      updateSelectInput(session, "screen_px", selected = content$app$screen_px)
+      sections <- content$app$open_sections
+      if (length(sections) > 0) {
+        bslib::accordion_panel_set("sections", sections)
+      } else {
+        bslib::accordion_panel_close("sections", TRUE)
+      }
+    }, priority = -5)
 
     # ---- the screen copy and the figure ----
     # the screen copy: made again only when the image, the screen size,
@@ -367,7 +418,13 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       settings = current_settings()
     )
 
-    current_settings
+    list(
+      settings = current_settings,
+      app = reactive(list(
+        screen_px = input$screen_px, height_follows_image = height_auto(),
+        open_sections = as.character(input$sections)
+      ))
+    )
   })
 }
 

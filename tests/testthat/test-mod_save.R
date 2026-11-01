@@ -1,0 +1,46 @@
+test_that("every saved style and label setting has a control in the page to put it back", {
+  page <- as.character(htmltools::renderTags(htmltools::tagList(
+    mod_figure_style_ui("figure"), mod_figure_controls_ui("figure"), mod_export_ui("export")
+  ))$html)
+  has_input <- function(id) grepl(sprintf("id=\"%s\"", id), page, fixed = TRUE)
+
+  content <- fixture_saved_work("settings")
+  controls <- saved_controls(content)
+  ids <- vapply(controls, `[[`, "", "id")
+  for (id in ids) expect_true(has_input(paste0("figure-", id)), label = id)
+  # the style settings put back elsewhere: the height (with its box), and
+  # the dpi and file format by the export
+  by_export <- c("dpi", "export_format")
+  expect_setequal(c(names(style_controls()$style), "height_mm", by_export), names(figure_settings()$style))
+  for (id in by_export) expect_true(has_input(paste0("export-", id)), label = id)
+  expect_true(has_input("figure-height_auto"))
+  # labels: all but the edited texts (put back as data)
+  expect_setequal(
+    c(names(style_controls()$labels), "halo_color", "texts"), names(figure_settings()$labels)
+  )
+
+  values <- stats::setNames(lapply(controls, `[[`, "value"), ids)
+  expect_identical(values$number_palette, "magma")
+  expect_identical(values$label_font, "Liberation Serif")
+  expect_true(values$label_halo)
+  expect_identical(values$label_halo_color, "black")
+  expect_identical(values$label_seed, 7)
+})
+
+test_that("a style file sets only the look", {
+  ids <- vapply(saved_controls(fixture_saved_work("style")), `[[`, "", "id")
+  expect_false(any(c("labels_show", "label_seed") %in% ids))
+  expect_true(all(c("label_font", "label_font_size_pt", "label_color", "label_halo", "number_palette") %in% ids))
+  # no outline around the letters: the box is turned off, its color kept
+  s <- figure_settings(labels = list(halo_color = NA))
+  ids <- vapply(saved_controls(list(labels = s$labels)), `[[`, "", "id")
+  expect_true("label_halo" %in% ids)
+  expect_false("label_halo_color" %in% ids)
+})
+
+test_that("saved files are named by what they hold and the day", {
+  day <- as.Date("2026-11-01")
+  expect_identical(saved_file_name("settings", day), "roiprot-settings-2026-11-01.json")
+  expect_identical(saved_file_name("style", day), "roiprot-style-2026-11-01.json")
+  expect_identical(saved_file_name("everything", day), "roiprot-work-2026-11-01.zip")
+})

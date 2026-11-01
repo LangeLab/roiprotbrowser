@@ -10,11 +10,20 @@
 #' Uploads stay in Shiny's temporary folder; each one is deleted when it is
 #' replaced and when the session ends.
 #'
+#' The name and checksum of each file in use are kept for saved work (see
+#' `mod_save_server()`). Files from saved work ("Everything") are read the
+#' same way, with a note next to their field.
+#'
 #' @param id Module ID.
 #' @param limits From `upload_limits()`.
 #'
-#' @return The server returns a list of reactives, one per file: `image`,
-#'   `rois`, `project`, `table` (the reader's result, or `NULL`).
+#' @return The server returns a list: one reactive per file, `image`,
+#'   `rois`, `project`, `table` (the reader's result, or `NULL`); `files`, a
+#'   reactive with each file's `name`, `md5` and `path` (`NULL` if none, or
+#'   if it could not be read; a project from saved work has no path); and
+#'   `use_saved(files, project)`, which takes the files of saved work: the
+#'   `image`, `rois` and `table` as `list(path, name)` (`NULL` clears that
+#'   file), and the `project` as `list(part, fingerprint)` or `NULL`.
 #' @noRd
 mod_upload_ui <- function(id, limits = upload_limits()) {
   ns <- NS(id)
@@ -39,38 +48,71 @@ mod_upload_server <- function(id, limits = upload_limits()) {
   moduleServer(id, function(input, output, session) {
     readers <- list(image = read_image, rois = read_rois, project = read_qupath_project, table = read_feature_table)
     parts <- reactiveValues()
-    problems <- reactiveValues()
+    files <- reactiveValues() # name, checksum and path of each file in use
+    status <- reactiveValues() # shown next to each field
     folders <- new.env(parent = emptyenv()) # the upload folder of each file
     session$onSessionEnded(function() {
       for (folder in as.list(folders)) remove_upload(folder)
     })
 
+    # reads a file once, and keeps its folder until it is replaced
+    take_file <- function(kind, path, name, note = NULL) {
+      remove_upload(folders[[kind]])
+      folders[[kind]] <- dirname(path)
+      result <- withProgress(
+        message = text_reading(kind),
+        read_safely(readers[[kind]](path, limits = limits))
+      )
+      problem <- result$messages$level == "problem"
+      ok <- !any(problem)
+      parts[[kind]] <- if (ok) result else NULL
+      files[[kind]] <- if (ok) c(file_fingerprint(path, name), list(path = path))
+      status[[kind]] <- if (ok && !is.null(note)) new_messages("note", note) else result$messages[problem, ]
+    }
+    clear_file <- function(kind) {
+      remove_upload(folders[[kind]])
+      folders[[kind]] <- NULL
+      parts[[kind]] <- NULL
+      files[[kind]] <- NULL
+      status[[kind]] <- NULL
+    }
+
     lapply(names(readers), function(kind) {
       observeEvent(input[[kind]], {
         file <- input[[kind]]
-        remove_upload(folders[[kind]])
-        folders[[kind]] <- dirname(file$datapath)
-        result <- withProgress(
-          message = text_reading(kind),
-          read_safely(readers[[kind]](file$datapath, limits = limits))
-        )
-        problem <- result$messages$level == "problem"
-        parts[[kind]] <- if (any(problem)) NULL else result
-        problems[[kind]] <- result$messages[problem, ]
+        take_file(kind, file$datapath, file$name)
       })
 
       # stopped in the browser: nothing was sent, the last good file stays
       observeEvent(input[[paste0(kind, "_too_large")]], {
         k <- upload_kinds()[[kind]]
         size_mb <- input[[paste0(kind, "_too_large")]]$size / 1024^2
-        problems[[kind]] <- new_messages("problem", text_too_large(k$what, size_mb, limits[[k$limit]], k$advice))
+        status[[kind]] <- new_messages("problem", text_too_large(k$what, size_mb, limits[[k$limit]], k$advice))
       })
 
-      output[[paste0(kind, "_status")]] <- renderUI(messages_ui(problems[[kind]]))
+      output[[paste0(kind, "_status")]] <- renderUI(messages_ui(status[[kind]]))
     })
 
+    # the files of saved work, read as if uploaded; the project file is not
+    # in saved work, only what the app read from it
+    use_saved <- function(saved, project) {
+      for (kind in c("image", "rois", "table")) {
+        f <- saved[[kind]]
+        if (is.null(f)) clear_file(kind) else take_file(kind, f$path, f$name, text_from_saved_work(f$name))
+      }
+      clear_file("project")
+      if (!is.null(project)) {
+        parts$project <- project$part
+        files$project <- project$fingerprint
+        status$project <- new_messages("note", text_from_saved_work(project$fingerprint$name))
+      }
+    }
+
     exportTestValues(folders = as.list(folders))
-    sapply(names(readers), function(kind) reactive(parts[[kind]]), simplify = FALSE)
+    c(
+      sapply(names(readers), function(kind) reactive(parts[[kind]]), simplify = FALSE),
+      list(files = reactive(reactiveValuesToList(files)), use_saved = use_saved)
+    )
   })
 }
 

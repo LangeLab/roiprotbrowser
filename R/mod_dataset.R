@@ -18,9 +18,14 @@
 #' @param column_types A reactive with the features switched between
 #'   number and category (see `app_dataset()`).
 #' @param limits From `upload_limits()`.
+#' @param restore A reactive with saved work to put back (see
+#'   `mod_save_server()`): its choices made by hand.
 #'
 #' @return The server returns a list: `dataset` (a reactive with the
-#'   dataset or `NULL`) and `messages` (a reactive with its messages).
+#'   dataset or `NULL`), `messages` (a reactive with its messages) and
+#'   `choices` (a reactive with the choices made by hand: `id_source`,
+#'   `id_column`, `image_name`, `downscale`, `pixel_size_um`; `NULL` where
+#'   the app chose).
 #' @noRd
 mod_dataset_ui <- function(id) {
   ns <- NS(id)
@@ -54,7 +59,8 @@ mod_dataset_ui <- function(id) {
 
 #' @rdname mod_dataset_ui
 #' @noRd
-mod_dataset_server <- function(id, upload, column_types = reactive(list()), limits = upload_limits()) {
+mod_dataset_server <- function(id, upload, column_types = reactive(list()), limits = upload_limits(),
+                               restore = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     choices <- reactiveValues(id_source = NULL, id_column = NULL, image_name = NULL)
     # a new ROI file or table: the app chooses the ROI ID again
@@ -68,6 +74,17 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       downscale = typed_number(input$downscale),
       pixel_size_um = typed_number(input$pixel_size_um)
     )), 600)
+
+    # saved work: its hand choices, before the other modules put back theirs
+    observeEvent(restore(), {
+      saved <- restore()$content$input_files$choices
+      if (is.null(saved)) return()
+      for (name in c("id_source", "id_column", "image_name")) {
+        choices[[name]] <- if (is.na(saved[[name]])) NULL else saved[[name]]
+      }
+      updateNumericInput(session, "downscale", value = saved$downscale)
+      updateNumericInput(session, "pixel_size_um", value = saved$pixel_size_um)
+    }, priority = 20)
 
     built <- reactive({
       parts <- list(image = upload$image(), rois = upload$rois(), project = upload$project(), table = upload$table())
@@ -129,7 +146,10 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       outputOptions(output, name, suspendWhenHidden = FALSE)
     }
 
-    list(dataset = dataset, messages = reactive(built()$messages))
+    list(
+      dataset = dataset, messages = reactive(built()$messages),
+      choices = reactive(c(reactiveValuesToList(choices), typed()))
+    )
   })
 }
 

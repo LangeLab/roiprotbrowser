@@ -1,0 +1,169 @@
+# Saving and reopening work in a headless browser, with the made-up files.
+# No screenshots or recorded values are kept: each test saves work in one
+# session, opens it in a new one, and checks what the page shows.
+
+# Change something in every part, as a user does.
+change_everything <- function(app) {
+  app$set_inputs(`figure-feature` = "Actb")
+  app$set_inputs(`figure-feature_type` = "category")
+  app$set_inputs(`figure-feature` = "Vim")
+  open_section(app, "Colors")
+  app$set_inputs(`figure-number_palette` = "magma", `figure-roi_opacity` = 0.5, `figure-screen_px` = "1000")
+  app$set_inputs(`figure-color_min` = 0, `figure-color_max` = 10)
+  open_section(app, "Labels")
+  app$set_inputs(`figure-labels_show` = "id", `figure-label_font` = "Liberation Serif")
+  app$set_inputs(`figure-label_roi` = "roi_2")
+  app$wait_for_js("document.getElementById('figure-label_text').value === 'roi_2'")
+  app$set_inputs(`figure-label_text` = "Tumor A")
+  app$set_inputs(`figure-crop_left` = 20, `figure-crop_right` = 150, `figure-crop_bottom` = 10, `figure-crop_top` = 180)
+  app$click("figure-crop_apply")
+  app$set_inputs(`figure-height_mm` = 90)
+  app$wait_for_value(input = "figure-height_auto", ignore = list(NULL, TRUE))
+  app$set_inputs(`figure-image_opacity` = 0.4)
+  app$set_inputs(`export-dpi` = 150, `export-export_format` = "tiff", `export-batch_features` = c("Vim", "Grade"))
+  wait_for_export_settings(app, function(s) {
+    identical(s$labels$texts, list(roi_2 = "Tumor A")) && isTRUE(all.equal(s$color_range$Vim, list(min = 0, max = 10))) &&
+      s$style$height_mm == 90 && s$style$dpi == 150 && length(s$batch$features) == 2 && !is.null(s$view$crop)
+  })
+  app$get_value(export = "export-export_settings")
+}
+
+# The things that are not in the settings, as the page shows them.
+expect_app_state_back <- function(app) {
+  expect_identical(app$get_value(input = "figure-screen_px"), "1000")
+  expect_false(app$get_value(input = "figure-height_auto"))
+  expect_identical(app$get_value(input = "figure-height_mm"), 90L)
+  expect_identical(figure_image_opacity(app), "0.4")
+  expect_equal(figure_image_size(app), c(130, 170))
+  expect_true(is_shown(app, "figure-label_font"))
+  expect_true(is_shown(app, "figure-number_palette"))
+  expect_false(is_shown(app, "figure-crop_left"))
+  app$set_inputs(`figure-feature` = "Actb")
+  expect_identical(app$get_value(input = "figure-feature_type"), "category")
+}
+
+test_that("settings saved in one session come back in a new one, with the files uploaded after", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  saved <- change_everything(app)
+  file <- app$get_download("save-save")
+  expect_match(basename(file), "^roiprot-settings-\\d{4}-\\d{2}-\\d{2}\\.json$")
+  app$stop()
+
+  app <- start_app()
+  app$upload_file(`save-open` = file)
+  expect_match(app$get_text("#save-open_status"), "Please upload the files it was saved with", fixed = TRUE)
+  for (name in c("image.png", "rois.geojson", "project.qpproj", "features.csv")) {
+    expect_match(app$get_text("#save-open_status"), name, fixed = TRUE)
+  }
+  upload_all_fixtures(app)
+  wait_for_export_settings(app, function(s) identical(s, saved))
+  expect_match(app$get_text("#figure-messages"), "Your saved work is back", fixed = TRUE)
+  expect_identical(app$get_text("#save-open_status"), "")
+  expect_identical(app$get_value(input = "figure-feature"), "Vim")
+  wait_for_figure_text(app, "Tumor A")
+  expect_identical(app$get_value(input = "figure-color_min"), 0L)
+  expect_app_state_back(app)
+})
+
+test_that("everything comes back in a new session from the zip alone", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  saved <- change_everything(app)
+  app$set_inputs(`save-type` = "everything")
+  file <- app$get_download("save-save")
+  expect_match(basename(file), "^roiprot-work-\\d{4}-\\d{2}-\\d{2}\\.zip$")
+  expect_setequal(zip::zip_list(file)$filename, c("settings.json", "image.png", "rois.geojson", "table.csv"))
+  app$stop()
+
+  app <- start_app()
+  app$upload_file(`save-open` = file)
+  wait_for_export_settings(app, function(s) identical(s, saved))
+  expect_match(app$get_text("#figure-messages"), "Your saved work is back", fixed = TRUE)
+  expect_gt(figure_roi_count(app), 0)
+  for (field in c("image", "rois", "project", "table")) {
+    expect_match(app$get_text(sprintf("#upload-%s_status", field)), "From your saved work", fixed = TRUE)
+  }
+  expect_app_state_back(app)
+
+  # saved again from this session: the same files and settings
+  app$set_inputs(`save-type` = "everything")
+  again <- app$get_download("save-save")
+  data_files <- function(zip_file) {
+    entries <- zip::zip_list(zip_file)
+    entries <- entries[entries$filename != "settings.json", ]
+    sort(paste(entries$filename, entries$crc32))
+  }
+  expect_identical(data_files(again), data_files(file))
+})
+
+test_that("a style file changes only the look", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-number_palette` = "magma", `figure-font` = "Liberation Serif", `figure-width_mm` = 120)
+  app$set_inputs(`figure-label_font_size_pt` = 9, `figure-labels_show` = "id")
+  wait_for_settings(app, function(s) s$style$width_mm == 120 && s$labels$font_size_pt == 9)
+  app$set_inputs(`save-type` = "style")
+  file <- app$get_download("save-save")
+  expect_match(basename(file), "^roiprot-style-")
+  app$stop()
+
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Actb")
+  app$upload_file(`save-open` = file)
+  wait_for_settings(app, function(s) {
+    s$style$number_palette == "magma" && s$style$font == "Liberation Serif" && s$style$width_mm == 120 &&
+      s$labels$font_size_pt == 9
+  })
+  expect_match(app$get_text("#save-open_status"), "The style is applied", fixed = TRUE)
+  s <- app$get_value(export = "figure-settings")
+  expect_identical(s$view$feature, "Actb")
+  expect_identical(s$labels$show, "none")
+})
+
+test_that("a changed table gives a warning, and what does not fit is listed", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  wait_for_settings(app, function(s) identical(s$view$feature, "Vim"))
+  file <- app$get_download("save-save")
+  app$stop()
+
+  # a new version of the table, without Vim, under the same name
+  table <- utils::read.csv(test_path("fixtures", "features.csv"), check.names = FALSE)
+  table$Vim <- NULL
+  folder <- withr::local_tempdir()
+  utils::write.csv(table, file.path(folder, "features.csv"), row.names = FALSE, na = "")
+
+  app <- start_app()
+  app$upload_file(`save-open` = file)
+  upload_fixtures(app, image = "image.png", rois = "rois.geojson", project = "project.qpproj")
+  app$upload_file(`upload-table` = file.path(folder, "features.csv"))
+  app$wait_for_js("document.getElementById('figure-messages').innerText.includes('Not put back')")
+  messages <- app$get_text("#figure-messages")
+  expect_match(messages, "the table \"features.csv\" has changed", fixed = TRUE)
+  expect_match(messages, "the feature shown (\"Vim\")", fixed = TRUE)
+  expect_identical(app$get_value(input = "figure-feature"), "Gls")
+})
+
+test_that("a file that is not saved work gives a calm problem next to the field", {
+  app <- start_app(function() {
+    library(roiprotbrowser)
+    run_app(upload_limits = list(saved_mb = 0.0001))
+  })
+  app$upload_file(`save-open` = test_path("fixtures", "rois.geojson"), wait_ = FALSE)
+  app$wait_for_js("document.getElementById('save-open_status').innerText.includes('limit')")
+  expect_match(
+    app$get_text("#save-open_status"),
+    "This saved work is 1 MB; the limit is 0.0001 MB. Please open the settings-only file instead",
+    fixed = TRUE
+  )
+  expect_null(app$get_value(input = "save-open"))
+  app$stop()
+
+  app <- start_app()
+  app$upload_file(`save-open` = test_path("fixtures", "features.csv"))
+  expect_match(app$get_text("#save-open_status"), "Problem", fixed = TRUE)
+  expect_match(app$get_text("#save-open_status"), "not saved work from the ROI Protein Browser", fixed = TRUE)
+})

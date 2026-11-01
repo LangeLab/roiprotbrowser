@@ -14,8 +14,14 @@ app_server <- function(input, output, session) {
 	# figure, used when the dataset is built
 	column_types <- reactiveVal(list())
 
+	# saved work to put back: set by mod_save_server(), watched by the others
+	restore <- reactiveVal(NULL)
+
 	upload <- mod_upload_server("upload", limits)
-	found <- mod_dataset_server("dataset", upload, column_types, limits)
-	settings <- mod_figure_server("figure", found$dataset, found$messages, upload$image, column_types, by_link)
-	mod_export_server("export", found$dataset, settings, limits)
+	found <- mod_dataset_server("dataset", upload, column_types, limits, restore)
+	# the dataset's messages, and those about saved work put back
+	messages <- reactive(rbind(found$messages(), restored_messages()))
+	figure <- mod_figure_server("figure", found$dataset, messages, upload$image, column_types, by_link, restore)
+	settings <- mod_export_server("export", found$dataset, figure$settings, limits, restore)
+	restored_messages <- mod_save_server("save", upload, found, settings, figure$app, column_types, restore, limits)
 }

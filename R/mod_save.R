@@ -1,0 +1,195 @@
+#' Save and reopen work
+#'
+#' Two parts of the page that share one module ID: the field to open saved
+#' work, under the uploads (`mod_save_open_ui()`), and the choice of what
+#' to save with its button, at the end of the sidebar (`mod_save_ui()`).
+#' Saved work is downloaded and opened again later; nothing is kept on the
+#' server (see `saved_work` for what a file holds).
+#'
+#' Opening:
+#' * a style file is applied at once;
+#' * a settings file waits until the files it was saved with are uploaded
+#'   (in any order, before or after opening it), then the settings are put
+#'   back as far as they fit the files (see `fit_saved_work()`);
+#' * an "Everything" zip brings its files with it (see
+#'   `mod_upload_server()`), so the settings are put back at once.
+#'
+#' Putting back means writing the saved state into the modules: the number
+#' or category switches here, then the reading choices
+#' (`mod_dataset_server()`, priority 20), then the figure and export
+#' controls (`mod_figure_server()` and `mod_export_server()`, priority -5).
+#'
+#' @param id Module ID.
+#' @param limits From `upload_limits()`.
+#' @param upload The list returned by `mod_upload_server()`.
+#' @param found The list returned by `mod_dataset_server()`.
+#' @param settings The settings reactive from `mod_export_server()`.
+#' @param app The app's own settings, from `mod_figure_server()`.
+#' @param column_types The `reactiveVal` with the number or category
+#'   switches (see `app_server()`).
+#' @param restore A `reactiveVal` that gets the saved work to put back,
+#'   as `list(content, n)` (`n` counts, so the same work can be put back
+#'   twice); the other modules watch it.
+#'
+#' @return The server returns a reactive with the messages about the work
+#'   put back (for "What the app found").
+#' @noRd
+mod_save_open_ui <- function(id, limits = upload_limits()) {
+  ns <- NS(id)
+  tagList(
+    upload_input(ns("open"), "Continue saved work (optional)", c(".json", ".zip"), limits$saved_mb),
+    div(class = "roiprot-upload-status", uiOutput(ns("open_status"))),
+    helpText(text_open_help())
+  )
+}
+
+#' @rdname mod_save_open_ui
+#' @noRd
+mod_save_ui <- function(id, limits = upload_limits()) {
+  ns <- NS(id)
+  tagList(
+    radioButtons(ns("type"), "What to save", choices = save_type_choices()),
+    downloadButton(ns("save"), "Save", class = "btn-sm"),
+    helpText(text_save_help(limits$saved_mb)),
+    uiOutput(ns("messages"))
+  )
+}
+
+#' @rdname mod_save_open_ui
+#' @noRd
+mod_save_server <- function(id, upload, found, settings, app, column_types, restore, limits = upload_limits()) {
+  moduleServer(id, function(input, output, session) {
+    fingerprints <- reactive(lapply(upload$files(), function(f) f[c("name", "md5")]))
+
+    # ---- saving ----
+    save_messages <- reactiveVal(new_messages())
+    output$messages <- renderUI(messages_ui(save_messages()))
+    output$save <- downloadHandler(
+      filename = function() saved_file_name(input$type),
+      content = function(file) {
+        type <- input$type
+        result <- tryCatch(
+          {
+            content <- saved_work(type, settings(), app = app(), inputs = list(
+              files = fingerprints(), choices = found$choices(), column_types = column_types(),
+              project_images = upload$project()$images
+            ), dataset = found$dataset())
+            if (type == "everything") {
+              files <- upload$files()
+              data_files <- lapply(c(image = "image", rois = "rois", table = "table"), function(k) files[[k]]$path)
+              withProgress(message = "Saving your work", {
+                write_saved_work(content, file, data_files, upload$image()$format, limits)
+              })
+            } else {
+              write_saved_work(content, file)
+            }
+          },
+          error = function(e) e
+        )
+        if (inherits(result, "error")) {
+          text <- if (inherits(result, "roiprot_problem")) conditionMessage(result) else text_save_failed(conditionMessage(result))
+          save_messages(new_messages("problem", text))
+          stop(text, call. = FALSE)
+        }
+        save_messages(new_messages())
+      }
+    )
+
+    # ---- opening ----
+    open_status <- reactiveVal(NULL)
+    output$open_status <- renderUI(messages_ui(open_status()))
+    pending <- reactiveVal(NULL) # settings waiting for their files
+    restored <- 0L
+    put_back <- function(content) {
+      restored <<- restored + 1L
+      if (!is.null(content$input_files)) column_types(content$input_files$column_types)
+      restore(list(content = content, n = restored))
+    }
+    restore_messages <- reactiveVal(new_messages())
+
+    observeEvent(input$open, {
+      file <- input$open
+      result <- withProgress(
+        message = "Opening your saved work",
+        read_safely(read_saved_work(file$datapath, limits))
+      )
+      remove_upload(dirname(file$datapath))
+      pending(NULL)
+      if (is.null(result$content)) {
+        open_status(result$messages)
+        return()
+      }
+      content <- result$content
+      if (content$about$save_type == "style") {
+        open_status(new_messages("note", text_style_applied()))
+        put_back(content)
+        return()
+      }
+      open_status(NULL)
+      if (content$about$save_type == "everything") {
+        project <- saved_project_part(content)
+        upload$use_saved(
+          result$files,
+          if (!is.null(project)) list(part = project, fingerprint = content$input_files$files$project)
+        )
+      }
+      pending(content)
+    })
+
+    observeEvent(input$open_too_large, {
+      k <- upload_kinds()$saved
+      size_mb <- input$open_too_large$size / 1024^2
+      open_status(new_messages("problem", text_too_large(k$what, size_mb, limits[[k$limit]], k$advice)))
+    })
+
+    # a new file after the work was put back: its messages are out of date
+    observeEvent(fingerprints(), {
+      if (is.null(pending())) restore_messages(new_messages())
+    }, ignoreInit = TRUE)
+
+    # put the settings back once the files they were saved with are in;
+    # after a new image has dropped its crop (priority 10) and new files
+    # have reset the reading choices (priority 0)
+    observe({
+      content <- pending()
+      req(content)
+      saved <- Filter(Negate(is.null), content$input_files$files)
+      now <- fingerprints()
+      waiting <- setdiff(names(saved), names(Filter(Negate(is.null), now)))
+      if (length(waiting) > 0) {
+        open_status(new_messages("note", text_saved_waiting(saved[waiting])))
+        return()
+      }
+      parts <- list(image = upload$image(), rois = upload$rois(), project = upload$project(), table = upload$table())
+      fit <- fit_saved_work(content, parts, now, limits)
+      pending(NULL)
+      open_status(NULL)
+      restore_messages(fit$messages)
+      put_back(fit$content)
+    }, priority = -10)
+
+    exportTestValues(waiting = !is.null(pending()))
+
+    restore_messages
+  })
+}
+
+#' The choices for "What to save"
+#' @noRd
+save_type_choices <- function() {
+  c(
+    "Settings only" = "settings",
+    "Everything (with your files, as one zip)" = "everything",
+    "Style only (to use with other data)" = "style"
+  )
+}
+
+#' The name of a saved file, e.g. "roiprot-settings-2026-11-01.json"
+#'
+#' @param type "settings", "style" or "everything".
+#' @param date The day of saving.
+#' @noRd
+saved_file_name <- function(type, date = Sys.Date()) {
+  name <- c(settings = "settings", style = "style", everything = "work")[[type]]
+  sprintf("roiprot-%s-%s.%s", name, format(date, "%Y-%m-%d"), if (type == "everything") "zip" else "json")
+}
