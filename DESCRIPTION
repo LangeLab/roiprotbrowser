@@ -7,6 +7,7 @@ Description: A Shiny app that shows per-ROI data on a tissue image and exports p
 License: MIT + file LICENSE
 Imports: 
     bslib,
+    colourpicker,
     config,
     data.table,
     gdtools,
