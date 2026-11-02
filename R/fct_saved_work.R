@@ -630,3 +630,45 @@ saved_project_part <- function(content) {
   if (is.null(content$input_files$files$project)) return(NULL)
   list(images = content$scale$project_images, messages = new_messages())
 }
+
+# ---- unsaved work --------------------------------------------------------------
+
+#' The work, to tell whether it has changed since it was saved
+#'
+#' What a settings file would save, as JSON text, without what is not work:
+#' the date, the files (they stay on the user's computer), the scale (it
+#' comes from the files), the screen image size and the open sections (how
+#' the screen looks, not the figure), and a height that follows the image
+#' (it comes from the other settings). Colors are compared by their code,
+#' so "white" and "#FFFFFF" (from a color picker) are the same.
+#'
+#' @param settings Complete settings, as from [figure_settings()].
+#' @param app The app's own settings, as in `saved_work()`.
+#' @param choices,column_types As `inputs$choices` and
+#'   `inputs$column_types` in `saved_work()`.
+#' @return One string; the same work gives the same string.
+#' @noRd
+work_state <- function(settings, app = list(), choices = list(), column_types = list()) {
+  content <- saved_work("settings", settings, app = app, inputs = list(choices = choices, column_types = column_types))
+  content <- content[c("input_files", "view", "style", "color_range", "labels", "batch", "app")]
+  content$input_files$files <- NULL
+  content$app <- content$app["height_follows_image"]
+  if (content$app$height_follows_image) content$style$height_mm <- NULL
+  specs <- setting_specs()
+  for (group in c("style", "labels")) {
+    for (name in names(specs[[group]])) {
+      if (isTRUE(specs[[group]][[name]]$color)) content[[group]][[name]] <- color_code(content[[group]][[name]])
+    }
+  }
+  as.character(saved_work_json(content))
+}
+
+#' The work in saved work (settings or everything), as `work_state()`
+#' gives it
+#' @noRd
+saved_work_state <- function(content) {
+  work_state(
+    content[c("view", "style", "color_range", "labels", "batch")], content$app,
+    content$input_files$choices, content$input_files$column_types
+  )
+}

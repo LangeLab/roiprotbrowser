@@ -319,3 +319,69 @@ test_that("a long list of left-out items is shortened", {
   expect_identical(quoted_examples(c("a", "b")), "\"a\", \"b\"")
   expect_identical(quoted_examples(letters[1:7]), "\"a\", \"b\", \"c\", \"d\", \"e\" and 2 more")
 })
+
+# ---- unsaved work --------------------------------------------------------------
+
+test_that("work_state() is the same for the same work, also after it is saved and opened again", {
+  content <- fixture_saved_work("settings")
+  state <- work_state(changed_settings(), changed_app(), list(id_source = "name", id_column = "ROI"), list(Actb = "category"))
+  expect_type(state, "character")
+  expect_length(state, 1)
+  expect_identical(saved_work_state(content), state)
+  expect_identical(saved_work_state(reopened(content)), state)
+  everything <- fixture_saved_work("everything")
+  expect_identical(saved_work_state(reopened(everything)), state)
+})
+
+test_that("work_state() counts the settings, the choices and the switches", {
+  base <- work_state(changed_settings(), changed_app())
+  other <- changed_settings()
+  other$style$number_palette <- "viridis"
+  expect_false(identical(work_state(other, changed_app()), base))
+  other <- changed_settings()
+  other$labels$texts$roi_1 <- "Tumor B"
+  expect_false(identical(work_state(other, changed_app()), base))
+  expect_false(identical(work_state(changed_settings(), changed_app(), choices = list(id_column = "ROI")), base))
+  expect_false(identical(work_state(changed_settings(), changed_app(), column_types = list(Gls = "category")), base))
+  # a choice the app made on its own (NA) is not work
+  expect_identical(work_state(changed_settings(), changed_app(), choices = list(id_column = NA_character_)), base)
+})
+
+test_that("work_state() leaves out the date, the files, the screen and a height that follows the image", {
+  content <- fixture_saved_work("settings")
+  later <- content
+  later$about$saved <- "2030-01-01T00:00:00Z"
+  later$input_files$files <- list(image = NULL, rois = NULL, project = NULL, table = NULL)
+  later$scale <- NULL
+  later$app$screen_px <- "4000"
+  later$app$open_sections <- character()
+  expect_identical(saved_work_state(later), saved_work_state(content))
+
+  follows <- function(height) {
+    s <- figure_settings(style = list(height_mm = height))
+    work_state(s, list(height_follows_image = TRUE))
+  }
+  expect_identical(follows(90), follows(120))
+  typed <- function(height) {
+    s <- figure_settings(style = list(height_mm = height))
+    work_state(s, list(height_follows_image = FALSE))
+  }
+  expect_false(identical(typed(90), typed(120)))
+  expect_false(identical(typed(90), follows(90)))
+})
+
+test_that("whole numbers from the browser give the same state as the defaults", {
+  s <- figure_settings()
+  typed <- s
+  typed$style$dpi <- as.integer(s$style$dpi)
+  typed$style$width_mm <- as.integer(s$style$width_mm)
+  expect_identical(work_state(typed), work_state(s))
+})
+
+test_that("work_state() compares colors by their code", {
+  named <- figure_settings(style = list(background_color = "black", missing_color = "grey60"), labels = list(color = "white"))
+  coded <- figure_settings(style = list(background_color = "#000000", missing_color = "#999999"), labels = list(color = "#FFFFFF"))
+  expect_identical(work_state(coded), work_state(named))
+  expect_false(identical(work_state(figure_settings(style = list(background_color = "#00000080"))), work_state(named)))
+  expect_identical(color_code(NA_character_), NA_character_)
+})

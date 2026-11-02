@@ -19,6 +19,12 @@
 #' (`mod_dataset_server()`, priority 20), then the figure and export
 #' controls (`mod_figure_server()` and `mod_export_server()`, priority -5).
 #'
+#' Unsaved work: the browser warns before the tab is closed while the work
+#' differs both from what the app shows on its own for the files and from
+#' what was last saved or opened (see `work_state()`). A settings or
+#' "Everything" file counts as saved; a style file does not, since it does
+#' not keep the work with the data.
+#'
 #' @param id Module ID.
 #' @param limits From `upload_limits()`.
 #' @param upload The list returned by `mod_upload_server()`.
@@ -61,6 +67,25 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
   moduleServer(id, function(input, output, session) {
     fingerprints <- reactive(lapply(upload$files(), function(f) f[c("name", "md5")]))
 
+    # ---- unsaved work ----
+    work <- reactive(work_state(settings(), app(), found$choices(), column_types()))
+    # what the app shows on its own for these files: the first feature,
+    # every setting as it starts
+    untouched <- reactive({
+      d <- found$dataset()
+      first <- if (is.null(d) || length(d$features) == 0) NA_character_ else names(d$features)[1]
+      work_state(figure_settings(view = list(feature = first)))
+    })
+    last_saved <- reactiveVal(NULL)
+    unsaved <- reactive(!work() %in% c(untouched(), last_saved()))
+    sent_unsaved <- NULL
+    observe({
+      now <- unsaved()
+      if (identical(now, sent_unsaved)) return()
+      session$sendCustomMessage("roiprot_unsaved_work", now)
+      sent_unsaved <<- now
+    })
+
     # ---- saving ----
     save_messages <- reactiveVal(new_messages())
     output$messages <- renderUI(messages_ui(save_messages()))
@@ -92,6 +117,7 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
           stop(text, call. = FALSE)
         }
         save_messages(new_messages())
+        if (type != "style") last_saved(work())
       }
     )
 
@@ -102,6 +128,9 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
     restored <- 0L
     put_back <- function(content) {
       restored <<- restored + 1L
+      # the work as it will be once every part is back (that takes a few
+      # steps, and replies from the browser)
+      if (content$about$save_type != "style") last_saved(saved_work_state(content))
       if (!is.null(content$input_files)) column_types(content$input_files$column_types)
       restore(list(content = content, n = restored))
     }
@@ -168,7 +197,7 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
       put_back(fit$content)
     }, priority = -10)
 
-    exportTestValues(waiting = !is.null(pending()))
+    exportTestValues(waiting = !is.null(pending()), unsaved = unsaved())
 
     restore_messages
   })

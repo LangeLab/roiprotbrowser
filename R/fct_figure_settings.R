@@ -150,7 +150,7 @@ check_group <- function(given, specs, group) {
 #' Each spec has a `label` (plain name for messages), a `default`, a
 #' `rule` (what the value must be, for messages), `tidy` (makes values
 #' read back from JSON the right type) and `ok` (`TRUE` if the value is
-#' fine).
+#' fine); colors also have `color = TRUE`.
 #' @noRd
 setting_specs <- function() {
   fonts <- names(shipped_fonts())
@@ -251,7 +251,7 @@ spec_choice <- function(label, default, choices, na_ok = FALSE) {
 
 spec_color <- function(label, default, na_ok = FALSE) {
   list(
-    label = label, default = default,
+    label = label, default = default, color = TRUE,
     rule = paste0(
       "a color name (e.g. \"white\") or code (e.g. \"#FF0000\")", if (na_ok) ", or NA for none" else ""
     ),
@@ -337,6 +337,14 @@ is_color <- function(x) {
     },
     error = function(e) FALSE
   )
+}
+
+#' A color as its code, e.g. "#FFFFFF" for "white"; `NA` stays `NA`
+#' @noRd
+color_code <- function(x) {
+  if (is.na(x)) return(x)
+  v <- grDevices::col2rgb(x, alpha = TRUE)[, 1]
+  if (v[4] == 255) grDevices::rgb(v[1], v[2], v[3], maxColorValue = 255) else grDevices::rgb(v[1], v[2], v[3], v[4], maxColorValue = 255)
 }
 
 #' Check the color range: min and max per feature

@@ -84,6 +84,9 @@ test_that("everything comes back in a new session from the zip alone", {
   for (field in c("image", "rois", "project", "table")) {
     expect_match(app$get_text(sprintf("#upload-%s_status", field)), "From your saved work", fixed = TRUE)
   }
+  # nothing changed since it was saved: no warning before closing the tab
+  app$wait_for_idle()
+  expect_false(app$get_js("window.roiprotUnsavedWork"))
   expect_app_state_back(app)
 
   # saved again from this session: the same files and settings
@@ -166,4 +169,41 @@ test_that("a file that is not saved work gives a calm problem next to the field"
   app$upload_file(`save-open` = test_path("fixtures", "features.csv"))
   expect_match(app$get_text("#save-open_status"), "Problem", fixed = TRUE)
   expect_match(app$get_text("#save-open_status"), "not saved work from the ROI Protein Browser", fixed = TRUE)
+})
+
+test_that("the warning before closing the tab is on after a change and off after saving", {
+  app <- start_app()
+  expect_false(wait_for_unsaved(app, FALSE))
+  # files alone are not unsaved work: they are still on the user's computer
+  upload_all_fixtures(app)
+  expect_false(app$get_js("window.roiprotUnsavedWork"))
+
+  app$set_inputs(`figure-number_palette` = "magma")
+  expect_true(wait_for_unsaved(app, TRUE))
+  # a style file does not keep the work with the data
+  app$set_inputs(`save-type` = "style")
+  app$get_download("save-save")
+  app$wait_for_idle()
+  expect_true(app$get_js("window.roiprotUnsavedWork"))
+  app$set_inputs(`save-type` = "settings")
+  file <- app$get_download("save-save")
+  expect_false(wait_for_unsaved(app, FALSE))
+
+  # changed, then changed back to what was saved
+  app$set_inputs(`figure-feature` = "Vim")
+  expect_true(wait_for_unsaved(app, TRUE))
+  app$set_inputs(`figure-feature` = "Gls")
+  expect_false(wait_for_unsaved(app, FALSE))
+  app$stop()
+
+  # work opened again, with nothing changed since: no warning
+  app <- start_app()
+  app$upload_file(`save-open` = file)
+  upload_all_fixtures(app)
+  wait_for_settings(app, function(s) s$style$number_palette == "magma")
+  app$wait_for_idle()
+  expect_false(app$get_js("window.roiprotUnsavedWork"))
+  expect_false(app$get_value(export = "save-unsaved"))
+  app$set_inputs(`figure-roi_opacity` = 0.5)
+  expect_true(wait_for_unsaved(app, TRUE))
 })

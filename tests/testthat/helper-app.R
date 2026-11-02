@@ -151,3 +151,11 @@ wait_for_export_settings <- function(app, check, timeout = 10) {
     Sys.sleep(0.2)
   }
 }
+
+# Wait until the browser's flag for the warning before the tab is closed
+# (unsaved work) is `on` (TRUE or FALSE), and return it. shinytest2 cannot
+# see the browser's own warning, so the tests read the flag it uses.
+wait_for_unsaved <- function(app, on) {
+  app$wait_for_js(sprintf("window.roiprotUnsavedWork === %s", if (on) "true" else "false"))
+  app$get_js("window.roiprotUnsavedWork")
+}
