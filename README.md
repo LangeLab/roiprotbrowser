@@ -26,6 +26,54 @@ pkgload::load_all()
 run_app()
 ```
 
+The app opens in your browser. The "Prepare your files" tab shows how to
+export the files from QuPath.
+
+## Share the app on the lab network
+
+Lab members on the same network can use the app running on your computer,
+in their own browser, without installing anything.
+
+1. **Set a password** (recommended). Create a file called `.Renviron` in the
+   `roiprotbrowser` folder with one line:
+
+   ```
+   APP_PASSWORD=choose-a-password
+   ```
+
+   The `.Renviron` file is never sent to GitHub (git ignores it). Restart R
+   after creating or changing it. Without `APP_PASSWORD` (or with an empty
+   one), the app opens without a login, as on your own computer.
+
+2. **Start the app for the network:**
+
+   ```r
+   pkgload::load_all()
+   run_app(options = list(host = "0.0.0.0", port = 3838, launch.browser = FALSE))
+   ```
+
+3. **Find your computer's address.** On Windows: run `ipconfig` and look for
+   "IPv4 Address", e.g. `10.0.0.12`. On macOS: System Settings › Wi-Fi (or
+   Network) › Details, "IP address". On Linux: run `hostname -I`.
+
+4. **Send lab members the link** `http://10.0.0.12:3838` (with your address),
+   the user name `lab` and the password. You can open it yourself the same
+   way, or at `http://localhost:3838`.
+
+Good to know:
+
+- **The password is a lock against casual visitors, not strong security.**
+  Over plain `http` on the network it is sent unencrypted. Do not reuse a
+  password from another account.
+- **The app works only while your computer is on**, awake and running R.
+  Each person's uploads stay in their own session and are deleted when they
+  close the tab; the browser warns before a tab with unsaved work is closed.
+- **UBC's network may block it**, e.g. between Wi-Fi and wired computers, or
+  your computer's firewall may ask whether R may accept connections (allow
+  it). If others cannot open the link, testers can run their own copy
+  instead (see Install and run).
+- To stop the app, press Esc (or Ctrl+C) in R.
+
 ## Details
 
 - Built with [golem](https://thinkr-open.github.io/golem/).
