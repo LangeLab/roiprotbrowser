@@ -575,14 +575,16 @@ test_that("smoke: work saved from the real files opens again the same", {
   message(sprintf("smoke saved work: checksums of the files in %.2f s", fingerprint_s))
 })
 
-test_that("smoke: in the app, everything and settings only come back in a new session", {
+test_that("smoke: the main path in the app; everything and settings only come back in a new session", {
   skip_if_not(dir.exists(local_data), "local-data/ is missing")
   images <- real_files("\\.(png|jpe?g|tiff?)$")
   rois_files <- real_files("\\.geojson$")
   projects <- real_files("\\.qpproj$")
   tables <- real_files("\\.(csv|tsv|txt)$")
   skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
+  features <- if (length(tables) > 0) names(read_feature_table(tables[1])$table)[-1]
   i <- which.max(file.size(images))
+  size <- image_header(images[i])[c("width", "height")]
   folder <- withr::local_tempdir(tmpdir = tempdir())
 
   upload_real <- function(app) {
@@ -600,13 +602,32 @@ test_that("smoke: in the app, everything and settings only come back in a new se
       if (figure_roi_count(app) > 0) break
     }
   }
+  unsaved_after_upload <- app$get_js("window.roiprotUnsavedWork")
+  expect_false(unsaved_after_upload)
+  # the main path: a feature, the style, labels, the middle quarter as crop
+  if (length(features) >= 2) app$set_inputs(`figure-feature` = features[2], timeout_ = 60000)
   app$set_inputs(`figure-number_palette` = "magma", `figure-labels_show` = "id", `export-dpi` = 150, timeout_ = 60000)
-  wait_for_export_settings(app, function(s) s$style$dpi == 150 && s$labels$show == "id", timeout = 30)
+  app$set_inputs(
+    `figure-crop_left` = round(size$width / 4), `figure-crop_right` = round(size$width * 3 / 4),
+    `figure-crop_bottom` = round(size$height / 4), `figure-crop_top` = round(size$height * 3 / 4)
+  )
+  crop_s <- system.time({
+    app$click("figure-crop_apply", timeout_ = 60000)
+    wait_for_export_settings(app, function(s) {
+      s$style$dpi == 150 && s$labels$show == "id" && !is.null(s$view$crop)
+    }, timeout = 60)
+  })[["elapsed"]]
+  unsaved_after_change <- wait_for_unsaved(app, TRUE)
   saved <- app$get_value(export = "export-export_settings")
+  export_s <- system.time(
+    exported <- app$get_download("export-download", filename = file.path(folder, "figure.png"))
+  )[["elapsed"]]
   app$set_inputs(`save-type` = "everything")
   zip_s <- system.time(
     zip_file <- app$get_download("save-save", filename = file.path(folder, "work.zip"))
   )[["elapsed"]]
+  unsaved_after_save <- wait_for_unsaved(app, FALSE)
+  expect_false(unsaved_after_save)
   settings_file <- {
     app$set_inputs(`save-type` = "settings")
     app$get_download("save-save", filename = file.path(folder, "settings.json"))
@@ -622,6 +643,12 @@ test_that("smoke: in the app, everything and settings only come back in a new se
   expect_true(back_zip)
   rois_zip <- figure_roi_count(app)
   expect_gt(rois_zip, 0)
+  app$wait_for_idle(timeout = 60000)
+  unsaved_reopened <- app$get_js("window.roiprotUnsavedWork")
+  expect_false(unsaved_reopened)
+  again <- app$get_download("export-download", filename = file.path(folder, "again.png"))
+  same_export <- identical(unname(tools::md5sum(again)), unname(tools::md5sum(exported)))
+  expect_true(same_export)
   app$stop()
 
   app <- start_app()
@@ -637,9 +664,17 @@ test_that("smoke: in the app, everything and settings only come back in a new se
   app$stop()
   message(sprintf(
     paste(
-      "smoke app saved work: everything %.0f MB saved in %.1f s, opened and back in %.1f s (%s, %d ROIs drawn);",
-      "settings only: files uploaded and back in %.1f s (%s); %d problems shown"
+      "smoke app main path: crop in %.1f s, PNG exported in %.1f s; unsaved warning after upload %s,",
+      "after a change %s, after saving %s"
     ),
-    file.size(zip_file) / 1024^2, zip_s, open_s, back_zip, rois_zip, settings_s, back_settings, problems
+    crop_s, export_s, unsaved_after_upload, unsaved_after_change, unsaved_after_save
+  ))
+  message(sprintf(
+    paste(
+      "smoke app saved work: everything %.0f MB saved in %.1f s, opened and back in %.1f s (%s, %d ROIs drawn,",
+      "unsaved warning %s, same export %s); settings only: files uploaded and back in %.1f s (%s); %d problems shown"
+    ),
+    file.size(zip_file) / 1024^2, zip_s, open_s, back_zip, rois_zip, unsaved_reopened, same_export, settings_s,
+    back_settings, problems
   ))
 })
