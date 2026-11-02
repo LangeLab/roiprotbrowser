@@ -43,7 +43,7 @@ read_image <- function(path, limits = upload_limits()) {
         "larger than the one you used, so the image is about %s\u00d7 smaller."
       ),
       format_count(header$width), format_count(header$height),
-      format_count(round(pixels / 1e6, 1)), format_count(limits$image_pixels / 1e6),
+      format_count(signif(pixels / 1e6, 3)), format_count(limits$image_pixels / 1e6),
       ceiling(sqrt(pixels / limits$image_pixels)), ceiling(sqrt(pixels / limits$image_pixels))
     ))
   }

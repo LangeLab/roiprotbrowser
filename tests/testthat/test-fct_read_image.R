@@ -46,7 +46,7 @@ test_that("read_image() checks the pixel limit before loading the image", {
     read_image(test_path("fixtures", "image.png"), limits = lim),
     roiprot_problem = conditionMessage
   )
-  expect_match(msg, "200 \u00d7 200 pixels", fixed = TRUE)
+  expect_match(msg, "200 \u00d7 200 pixels (0.04 million)", fixed = TRUE)
   expect_match(msg, "about 2\u00d7 smaller", fixed = TRUE)
 })
 
