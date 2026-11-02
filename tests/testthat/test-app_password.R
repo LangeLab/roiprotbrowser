@@ -1,0 +1,59 @@
+# The optional shared password, in a headless browser, with a made-up
+# password. Without a password the app opens directly; every other app
+# test shows that.
+
+# Has the page loaded anything from another server (e.g. fonts)?
+outside_resources <- function(app) {
+  unlist(app$get_js(
+    "performance.getEntriesByType('resource').map(e => e.name).filter(n => !n.startsWith(location.origin))"
+  ))
+}
+
+# shinymanager opens the app by loading the page again, and shinytest2's
+# own script (which it adds once, after opening the page) is then gone.
+# Once the app's page is there and connected, the script is added again,
+# as shinytest2 does.
+wait_for_app_page <- function(app) {
+  app$wait_for_js(
+    "document.getElementById('upload-image') !== null && window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected()",
+    timeout = 30000
+  )
+  script <- paste(readLines(system.file("internal", "js", "shiny-tracer.js", package = "shinytest2")), collapse = "\n")
+  app$get_chromote_session()$Runtime$evaluate(script)
+  app$wait_for_js("window.shinytest2 && window.shinytest2.ready === true", timeout = 30000)
+  app$wait_for_idle()
+}
+
+has_element <- function(app, id) {
+  app$get_js(sprintf("document.getElementById('%s') !== null", id))
+}
+
+test_that("with a password, the login comes first: a wrong password is refused, the right one opens the app", {
+  password <- "made-up-password-for-tests"
+  app <- start_app(password = password)
+  expect_true(has_element(app, "auth-user_pwd"))
+  expect_false(has_element(app, "upload-image"))
+  expect_match(app$get_text("#auth-auth-mod"), "The user name is \"lab\"", fixed = TRUE)
+  expect_length(outside_resources(app), 0)
+
+  app$set_inputs(`auth-user_id` = "lab", `auth-user_pwd` = "not-the-password")
+  app$click("auth-go_auth")
+  app$wait_for_js("document.getElementById('auth-result_auth').innerText.trim() !== ''")
+  expect_false(has_element(app, "upload-image"))
+
+  app$set_inputs(`auth-user_id` = "lab", `auth-user_pwd` = password)
+  app$click("auth-go_auth", wait_ = FALSE)
+  wait_for_app_page(app)
+  expect_false(has_element(app, "auth-user_pwd"))
+  expect_length(outside_resources(app), 0)
+
+  upload_all_fixtures(app)
+  app$wait_for_js("document.querySelectorAll('#figure-figure svg [data-id]').length > 0")
+  expect_gt(figure_roi_count(app), 0)
+})
+
+test_that("without a password, the app loads nothing from other servers either", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  expect_length(outside_resources(app), 0)
+})

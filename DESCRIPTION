@@ -25,6 +25,7 @@ Imports:
     RColorBrewer,
     sf,
     shiny,
+    shinymanager,
     svglite,
     systemfonts,
     tools,

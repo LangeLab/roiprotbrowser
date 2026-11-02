@@ -3,16 +3,24 @@
 # Start the app in a headless browser. `app_fn` starts it; it must call
 # library(roiprotbrowser) itself (shinytest2 loads the package under
 # development there). The app stops when the test ends.
+#
+# `password` is the app's APP_PASSWORD (none by default). It is set in the
+# app's own R process, because that process reads a .Renviron file when it
+# starts, which would win over a value set here.
 start_app <- function(app_fn = function() {
                         library(roiprotbrowser)
                         run_app()
                       },
-                      env = parent.frame()) {
+                      env = parent.frame(), password = "") {
   skip_on_cran()
   skip_if_not_installed("shinytest2")
   skip_if(is.null(chromote::find_chrome()), "no Chrome to run the app in")
+  with_password <- eval(bquote(function() {
+    Sys.setenv(APP_PASSWORD = .(password))
+    (.(app_fn))()
+  }), globalenv())
   app <- shinytest2::AppDriver$new(
-    app_fn,
+    with_password,
     name = "app", load_timeout = 60000, timeout = 20000, width = 1300, height = 1000
   )
   withr::defer(app$stop(), envir = env)

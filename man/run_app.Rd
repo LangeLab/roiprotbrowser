@@ -47,3 +47,8 @@ See `?golem::get_golem_options` for more details.}
 Opens the app in the browser. Uploads stay in the R session only and
 are deleted when the browser tab is closed.
 }
+\details{
+When the setting `APP_PASSWORD` is set (e.g. in a `.Renviron` file), the
+app asks for it first, with the user name "lab". Without it, the app
+opens directly.
+}

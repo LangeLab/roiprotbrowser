@@ -48,6 +48,19 @@ text_screen_size_help <- function() {
   )
 }
 
+# ---- the login (when the app has a password) ------------------------------------
+
+text_login_title <- function() {
+  "ROI Protein Browser"
+}
+
+text_login_help <- function() {
+  paste(
+    "This app is shared with a password. The user name is \"lab\"; the person who",
+    "runs the app can tell you the password."
+  )
+}
+
 # ---- the log (for the person running the app) ------------------------------------
 
 text_link_check_passed <- function(version) {

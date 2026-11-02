@@ -3,6 +3,10 @@
 #' Opens the app in the browser. Uploads stay in the R session only and
 #' are deleted when the browser tab is closed.
 #'
+#' When the setting `APP_PASSWORD` is set (e.g. in a `.Renviron` file), the
+#' app asks for it first, with the user name "lab". Without it, the app
+#' opens directly.
+#'
 #' @param ... Options for the app:
 #'   * `upload_limits`: a list that changes some of the upload limits, e.g.
 #'     `list(image_pixels = 50e6, table_mb = 100)`. The names are
@@ -24,10 +28,12 @@ run_app <- function(
 	uiPattern = "/",
 	...
 ) {
+	# read once, when the app starts; never printed or logged
+	password <- app_password()
 	with_golem_options(
 		app = shinyApp(
-			ui = app_ui,
-			server = app_server,
+			ui = locked_ui(app_ui, password),
+			server = locked_server(app_server, password),
 			onStart = onStart,
 			options = options,
 			enableBookmarking = enableBookmarking,
