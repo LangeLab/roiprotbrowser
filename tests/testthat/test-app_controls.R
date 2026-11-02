@@ -132,6 +132,20 @@ test_that("\"Crop to this view\" after zooming shows only that area, drawn again
   expect_equal(figure_image_size(app), c(200, 200))
 })
 
+test_that("a height typed while the fitted height changes is kept", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  open_section(app, "Text and size")
+  wait_for_settings(app, function(s) s$style$height_mm > 100)
+  # both arrive together: the legend's change makes a new fitted height
+  app$set_inputs(`figure-legend` = FALSE, `figure-height_mm` = 90)
+  wait_for_settings(app, function(s) isFALSE(s$style$legend))
+  app$wait_for_idle()
+  expect_identical(app$get_value(export = "figure-settings")$style$height_mm, 90)
+  expect_identical(app$get_value(input = "figure-height_mm"), 90L)
+  expect_false(app$get_value(input = "figure-height_auto"))
+})
+
 test_that("the height follows the image's shape until a height is typed", {
   app <- start_app()
   upload_all_fixtures(app)

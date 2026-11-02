@@ -272,21 +272,43 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # work sets it at once, before the browser's box has changed
     height_auto <- reactiveVal(TRUE)
     observeEvent(input$height_auto, height_auto(isTRUE(input$height_auto)))
-    sent_heights <- numeric() # heights the app wrote into the field
+    # heights the app wrote into the field, with the time: the browser sends
+    # each one back within moments
+    sent_heights <- list()
     observe({
       req(height_auto())
       height <- fitted_height()
-      sent_heights <<- c(sent_heights, height)
+      sent_heights <<- c(sent_heights, list(list(value = height, time = Sys.time())))
       if (length(sent_heights) > 10) sent_heights <<- sent_heights[-1]
       updateNumericInput(session, "height_mm", value = height)
     })
-    # a height typed by the user: it no longer follows the image
+    own_height <- function(value) {
+      any(vapply(sent_heights, function(h) {
+        isTRUE(h$value == value) && difftime(Sys.time(), h$time, units = "secs") < 5
+      }, logical(1)))
+    }
+    # the last height typed by the user (or put back from saved work)
+    kept_height <- reactiveVal(NULL)
+    # a height typed by the user: it no longer follows the image. Before the
+    # fitted height is written (priority), so a new fitted height at the same
+    # moment (e.g. after a typed color range) does not replace it. A fitted
+    # height that reaches the browser just after the user typed one is the
+    # app's own: the typed height is put back
     observeEvent(input$height_mm, {
-      if (height_auto() && !isTRUE(input$height_mm %in% sent_heights)) {
+      value <- input$height_mm
+      if (own_height(value)) {
+        kept <- kept_height()
+        if (!height_auto() && !is.null(kept) && !isTRUE(kept == value)) {
+          updateNumericInput(session, "height_mm", value = kept)
+        }
+        return()
+      }
+      kept_height(value)
+      if (height_auto()) {
         height_auto(FALSE)
         updateCheckboxInput(session, "height_auto", value = FALSE)
       }
-    }, ignoreInit = TRUE)
+    }, ignoreInit = TRUE, priority = 1)
     height <- reactive({
       if (height_auto() && !is.null(dataset())) fitted_height() else typed_height()
     })
@@ -334,7 +356,10 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       follows <- content$app$height_follows_image
       height_auto(follows)
       updateCheckboxInput(session, "height_auto", value = follows)
-      if (!follows) updateNumericInput(session, "height_mm", value = content$style$height_mm)
+      if (!follows) {
+        kept_height(content$style$height_mm)
+        updateNumericInput(session, "height_mm", value = content$style$height_mm)
+      }
       if (content$about$save_type == "style") return()
 
       d <- dataset()
