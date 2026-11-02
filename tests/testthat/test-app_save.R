@@ -2,46 +2,6 @@
 # No screenshots or recorded values are kept: each test saves work in one
 # session, opens it in a new one, and checks what the page shows.
 
-# Change something in every part, as a user does.
-change_everything <- function(app) {
-  app$set_inputs(`figure-feature` = "Actb")
-  app$set_inputs(`figure-feature_type` = "category")
-  app$set_inputs(`figure-feature` = "Vim")
-  open_section(app, "Colors")
-  app$set_inputs(`figure-number_palette` = "magma", `figure-roi_opacity` = 0.5, `figure-screen_px` = "1000")
-  app$set_inputs(`figure-color_min` = 0, `figure-color_max` = 10)
-  open_section(app, "Labels")
-  app$set_inputs(`figure-labels_show` = "id", `figure-label_font` = "Liberation Serif")
-  app$set_inputs(`figure-label_roi` = "roi_2")
-  app$wait_for_js("document.getElementById('figure-label_text').value === 'roi_2'")
-  app$set_inputs(`figure-label_text` = "Tumor A")
-  app$set_inputs(`figure-crop_left` = 20, `figure-crop_right` = 150, `figure-crop_bottom` = 10, `figure-crop_top` = 180)
-  app$click("figure-crop_apply")
-  app$set_inputs(`figure-height_mm` = 90)
-  app$wait_for_value(input = "figure-height_auto", ignore = list(NULL, TRUE))
-  app$set_inputs(`figure-image_opacity` = 0.4)
-  app$set_inputs(`export-dpi` = 150, `export-export_format` = "tiff", `export-batch_features` = c("Vim", "Grade"))
-  wait_for_export_settings(app, function(s) {
-    identical(s$labels$texts, list(roi_2 = "Tumor A")) && isTRUE(all.equal(s$color_range$Vim, list(min = 0, max = 10))) &&
-      s$style$height_mm == 90 && s$style$dpi == 150 && length(s$batch$features) == 2 && !is.null(s$view$crop)
-  })
-  app$get_value(export = "export-export_settings")
-}
-
-# The things that are not in the settings, as the page shows them.
-expect_app_state_back <- function(app) {
-  expect_identical(app$get_value(input = "figure-screen_px"), "1000")
-  expect_false(app$get_value(input = "figure-height_auto"))
-  expect_identical(app$get_value(input = "figure-height_mm"), 90L)
-  expect_identical(figure_image_opacity(app), "0.4")
-  expect_equal(figure_image_size(app), c(130, 170))
-  expect_true(is_shown(app, "figure-label_font"))
-  expect_true(is_shown(app, "figure-number_palette"))
-  expect_false(is_shown(app, "figure-crop_left"))
-  app$set_inputs(`figure-feature` = "Actb")
-  expect_identical(app$get_value(input = "figure-feature_type"), "category")
-}
-
 test_that("settings saved in one session come back in a new one, with the files uploaded after", {
   app <- start_app()
   upload_all_fixtures(app)
