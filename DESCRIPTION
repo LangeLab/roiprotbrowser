@@ -20,6 +20,7 @@ Imports:
     htmltools,
     jsonlite,
     magick,
+    markdown,
     png,
     ragg,
     RColorBrewer,

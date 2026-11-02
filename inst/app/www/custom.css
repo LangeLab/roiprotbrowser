@@ -58,3 +58,39 @@
   align-self: end;
   margin-bottom: 1rem;
 }
+
+/* The "Prepare your files" tab: text at a width that is easy to read. */
+.roiprot-help {
+  max-width: 50rem;
+  padding: 1.5rem 1.5rem 3rem;
+}
+.roiprot-help h2 {
+  margin-top: 2rem;
+}
+.roiprot-help table {
+  margin-bottom: 1rem;
+}
+.roiprot-help th,
+.roiprot-help td {
+  border-bottom: 1px solid #dee2e6;
+  padding: 0.3rem 0.8rem 0.3rem 0;
+  vertical-align: top;
+}
+.roiprot-help img {
+  max-width: 100%;
+  border: 1px solid #dee2e6;
+  margin: 0.5rem 0 1rem;
+}
+/* A screenshot still to add (see the note at the top of prepare_files.md). */
+.roiprot-screenshot-placeholder {
+  border: 2px dashed #8a96a3;
+  border-radius: 4px;
+  background: #f4f6f8;
+  color: #5b6570;
+  padding: 1.5rem 1rem;
+  margin: 0.5rem 0 1rem;
+}
+.roiprot-help-link {
+  font-size: 0.9rem;
+  margin-top: -0.3rem;
+}

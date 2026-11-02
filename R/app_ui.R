@@ -1,36 +1,57 @@
 #' The application User-Interface
 #'
-#' The files and choices in the sidebar, the figure and its messages in the
-#' main area.
+#' Two tabs. "Figure": the files and choices in the sidebar, the figure and
+#' its messages in the main area. "Prepare your files": how to export the
+#' files from QuPath (see `help_page()`).
 #'
 #' @param request Internal parameter for `{shiny}`.
 #'     DO NOT REMOVE.
 #' @import shiny
 #' @noRd
 app_ui <- function(request) {
+	limits <- app_upload_limits()
 	tagList(
 		# Leave this function for adding external resources
 		golem_add_external_resources(),
-		bslib::page_sidebar(
+		bslib::page_navbar(
 			title = "ROI Protein Browser",
-			# cards grow with the figure and the messages; the page scrolls
-			fillable = FALSE,
-			sidebar = bslib::sidebar(
-				width = 360,
-				h5("Your files"),
-				mod_upload_ui("upload", app_upload_limits()),
-				mod_save_open_ui("save", app_upload_limits()),
-				mod_dataset_ui("dataset"),
-				h5("View"),
-				mod_figure_controls_ui("figure"),
-				h5("Style"),
-				mod_figure_style_ui("figure"),
-				h5("Export"),
-				mod_export_ui("export"),
-				h5("Save your work"),
-				mod_save_ui("save", app_upload_limits())
+			id = "page",
+			# the figure tab fills the window, so the sidebar and the main
+			# area scroll on their own; the help tab is a page that scrolls
+			fillable = "figure",
+			padding = 0,
+			bslib::nav_panel(
+				"Figure",
+				value = "figure",
+				bslib::layout_sidebar(
+					# cards grow with the figure and the messages; the main area scrolls
+					fillable = FALSE,
+					border = FALSE,
+					border_radius = FALSE,
+					sidebar = bslib::sidebar(
+						width = 360,
+						h5("Your files"),
+						p(class = "roiprot-help-link", actionLink("open_help", text_help_link())),
+						mod_upload_ui("upload", limits),
+						mod_save_open_ui("save", limits),
+						mod_dataset_ui("dataset"),
+						h5("View"),
+						mod_figure_controls_ui("figure"),
+						h5("Style"),
+						mod_figure_style_ui("figure"),
+						h5("Export"),
+						mod_export_ui("export"),
+						h5("Save your work"),
+						mod_save_ui("save", limits)
+					),
+					mod_figure_ui("figure")
+				)
 			),
-			mod_figure_ui("figure")
+			bslib::nav_panel(
+				"Prepare your files",
+				value = "help",
+				div(class = "roiprot-help", help_page(limits))
+			)
 		)
 	)
 }

@@ -140,3 +140,21 @@ test_that("a feature the user picked stays when the table arrives", {
   expect_identical(app$get_value(input = "figure-feature"), "Cells inside (QuPath)")
   expect_match(app$get_text("#figure-figure"), "Cells inside", fixed = TRUE)
 })
+
+test_that("the help tab shows how to prepare the files, and the figure works after it", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$click("open_help")
+  app$wait_for_js("document.querySelector('.roiprot-help').offsetParent !== null")
+  expect_identical(app$get_value(input = "page"), "help")
+  help <- app$get_text(".roiprot-help")
+  expect_match(help, "Rendered RGB (with overlays)", fixed = TRUE)
+  expect_match(help, "100 million pixels", fixed = TRUE)
+  expect_identical(app$get_js("document.querySelectorAll('.roiprot-help .roiprot-screenshot-placeholder').length"), 4L)
+  expect_false(is_shown(app, "figure-feature"))
+
+  app$set_inputs(page = "figure")
+  app$set_inputs(`figure-feature` = "Vim")
+  wait_for_figure_text(app, "Vim")
+  expect_gt(figure_roi_count(app), 0)
+})

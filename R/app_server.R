@@ -10,6 +10,8 @@ app_server <- function(input, output, session) {
 	options(shiny.maxRequestSize = max_request_bytes(limits))
 	by_link <- image_by_link()
 
+	observeEvent(input$open_help, bslib::nav_select("page", "help"))
+
 	# features switched between number and category: chosen next to the
 	# figure, used when the dataset is built
 	column_types <- reactiveVal(list())

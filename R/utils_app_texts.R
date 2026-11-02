@@ -11,6 +11,10 @@ NULL
 
 # ---- uploads -------------------------------------------------------------------
 
+text_help_link <- function() {
+  "How to export your files from QuPath"
+}
+
 text_upload_needed <- function() {
   "Upload the image and the ROI file (GeoJSON) to see the figure."
 }
