@@ -1,3 +1,6 @@
+/* Colors come from Bootstrap's variables, so they follow the light/dark
+   switch. */
+
 /* Messages: calm for notes, a soft yellow for warnings, red only for
    problems (see messages_ui() in R/utils_ui.R). */
 .roiprot-messages {
@@ -17,16 +20,16 @@
   margin-right: 0.4rem;
 }
 .roiprot-note {
-  border-color: #8a96a3;
-  background: #f4f6f8;
+  border-color: var(--bs-secondary);
+  background: var(--bs-tertiary-bg);
 }
 .roiprot-warning {
-  border-color: #d39e00;
-  background: #fff7e0;
+  border-color: var(--bs-warning);
+  background: var(--bs-warning-bg-subtle);
 }
 .roiprot-problem {
-  border-color: #b3261e;
-  background: #fdecea;
+  border-color: var(--bs-danger);
+  background: var(--bs-danger-bg-subtle);
 }
 
 /* A file input's own message sits close to it. */
@@ -37,11 +40,11 @@
 
 .roiprot-figure-note {
   font-size: 0.85rem;
-  color: #5b6570;
+  color: var(--bs-secondary-color);
   margin: 0.5rem 0 0;
 }
 .roiprot-placeholder {
-  color: #5b6570;
+  color: var(--bs-secondary-color);
   padding: 3rem 1rem;
   text-align: center;
 }
@@ -72,25 +75,31 @@
 }
 .roiprot-help th,
 .roiprot-help td {
-  border-bottom: 1px solid #dee2e6;
+  border-bottom: 1px solid var(--bs-border-color);
   padding: 0.3rem 0.8rem 0.3rem 0;
   vertical-align: top;
 }
 .roiprot-help img {
   max-width: 100%;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--bs-border-color);
   margin: 0.5rem 0 1rem;
 }
 /* A screenshot still to add (see the note at the top of prepare_files.md). */
 .roiprot-screenshot-placeholder {
-  border: 2px dashed #8a96a3;
+  border: 2px dashed var(--bs-secondary);
   border-radius: 4px;
-  background: #f4f6f8;
-  color: #5b6570;
+  background: var(--bs-tertiary-bg);
+  color: var(--bs-secondary-color);
   padding: 1.5rem 1rem;
   margin: 0.5rem 0 1rem;
 }
 .roiprot-help-link {
   font-size: 0.9rem;
   margin-top: -0.3rem;
+}
+
+/* The color picker's panel (colourpicker has a fixed white frame). */
+.colourpicker-panel {
+  background: var(--bs-body-bg);
+  border-color: var(--bs-border-color);
 }

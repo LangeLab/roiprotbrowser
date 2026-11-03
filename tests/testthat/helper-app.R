@@ -207,3 +207,16 @@ expect_app_state_back <- function(app) {
   app$set_inputs(`figure-feature` = "Actb")
   expect_identical(app$get_value(input = "figure-feature_type"), "category")
 }
+
+# The page's light or dark mode, as Bootstrap has it ("light" or "dark").
+page_mode <- function(app) {
+  app$get_js("document.documentElement.getAttribute('data-bs-theme')")
+}
+
+# Click the light/dark switch in the top bar, as a user does, and wait until
+# the page has changed to `mode`.
+click_dark_mode <- function(app, mode) {
+  app$run_js("document.querySelector('bslib-input-dark-mode').shadowRoot.querySelector('button').click()")
+  app$wait_for_js(sprintf("document.documentElement.getAttribute('data-bs-theme') === '%s'", mode))
+  app$wait_for_value(input = "dark_mode", ignore = list(NULL, setdiff(c("light", "dark"), mode)))
+}

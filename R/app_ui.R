@@ -4,6 +4,10 @@
 #' its messages in the main area. "Prepare your files": how to export the
 #' files from QuPath (see `help_page()`).
 #'
+#' Plain Bootstrap 5, dark at the start, with a light/dark switch in the top
+#' bar. The figure keeps its own colors in both, so the screen matches the
+#' export.
+#'
 #' @param request Internal parameter for `{shiny}`.
 #'     DO NOT REMOVE.
 #' @import shiny
@@ -16,6 +20,7 @@ app_ui <- function(request) {
 		bslib::page_navbar(
 			title = "ROI Protein Browser",
 			id = "page",
+			theme = bslib::bs_theme(version = 5),
 			# the figure tab fills the window, so the sidebar and the main
 			# area scroll on their own; the help tab is a page that scrolls
 			fillable = "figure",
@@ -51,7 +56,9 @@ app_ui <- function(request) {
 				"Prepare your files",
 				value = "help",
 				div(class = "roiprot-help", help_page(limits))
-			)
+			),
+			bslib::nav_spacer(),
+			bslib::nav_item(bslib::input_dark_mode(id = "dark_mode", mode = "dark"))
 		)
 	)
 }
