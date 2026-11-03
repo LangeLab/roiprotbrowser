@@ -48,7 +48,7 @@ Opens the app in the browser. Uploads stay in the R session only and
 are deleted when the browser tab is closed.
 }
 \details{
-When the setting `APP_PASSWORD` is set (e.g. in a `.Renviron` file), the
-app asks for it first, with the user name "lab". Without it, the app
+When the settings `APP_USER` and `APP_PASSWORD` are both set (e.g. in a
+`.Renviron` file), the app asks for them first. Without both, the app
 opens directly.
 }

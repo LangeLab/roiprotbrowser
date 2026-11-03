@@ -1,6 +1,6 @@
-# The optional shared password, in a headless browser, with a made-up
-# password. Without a password the app opens directly; every other app
-# test shows that.
+# The optional shared login, in a headless browser, with a made-up user
+# name and password. Without a login the app opens directly; every other
+# app test shows that.
 
 # Has the page loaded anything from another server (e.g. fonts)?
 outside_resources <- function(app) {
@@ -28,20 +28,23 @@ has_element <- function(app, id) {
   app$get_js(sprintf("document.getElementById('%s') !== null", id))
 }
 
-test_that("with a password, the login comes first: a wrong password is refused, the right one opens the app", {
+test_that("with a login, it comes first: a wrong password is refused, the right one opens the app", {
+  user <- "made-up-user-for-tests"
   password <- "made-up-password-for-tests"
-  app <- start_app(password = password)
+  app <- start_app(user = user, password = password)
   expect_true(has_element(app, "auth-user_pwd"))
   expect_false(has_element(app, "upload-image"))
-  expect_match(app$get_text("#auth-auth-mod"), "The user name is \"lab\"", fixed = TRUE)
+  # the app's theme, always dark, not shinymanager's own
+  expect_identical(app$get_js("document.documentElement.getAttribute('data-bs-theme')"), "dark")
+  expect_false(app$get_js("document.querySelector('link[href*=\"readable\"]') !== null"))
   expect_length(outside_resources(app), 0)
 
-  app$set_inputs(`auth-user_id` = "lab", `auth-user_pwd` = "not-the-password")
+  app$set_inputs(`auth-user_id` = user, `auth-user_pwd` = "not-the-password")
   app$click("auth-go_auth")
   app$wait_for_js("document.getElementById('auth-result_auth').innerText.trim() !== ''")
   expect_false(has_element(app, "upload-image"))
 
-  app$set_inputs(`auth-user_id` = "lab", `auth-user_pwd` = password)
+  app$set_inputs(`auth-user_id` = user, `auth-user_pwd` = password)
   app$click("auth-go_auth", wait_ = FALSE)
   wait_for_app_page(app)
   expect_false(has_element(app, "auth-user_pwd"))
@@ -52,7 +55,7 @@ test_that("with a password, the login comes first: a wrong password is refused, 
   expect_gt(figure_roi_count(app), 0)
 })
 
-test_that("without a password, the app loads nothing from other servers either", {
+test_that("without a login, the app loads nothing from other servers either", {
   app <- start_app()
   upload_all_fixtures(app)
   expect_length(outside_resources(app), 0)

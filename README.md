@@ -34,16 +34,18 @@ export the files from QuPath.
 Lab members on the same network can use the app running on your computer,
 in their own browser, without installing anything.
 
-1. **Set a password** (recommended). Create a file called `.Renviron` in the
-   `roiprotbrowser` folder with one line:
+1. **Set a user name and password** (recommended). Create a file called
+   `.Renviron` in the `roiprotbrowser` folder with two lines:
 
    ```
+   APP_USER=choose-a-user-name
    APP_PASSWORD=choose-a-password
    ```
 
    The `.Renviron` file is never sent to GitHub (git ignores it). Restart R
-   after creating or changing it. Without `APP_PASSWORD` (or with an empty
-   one), the app opens without a login, as on your own computer.
+   after creating or changing it. Without both `APP_USER` and `APP_PASSWORD`
+   (one missing or empty), the app opens without a login, as on your own
+   computer.
 
 2. **Start the app for the network:**
 
@@ -57,7 +59,7 @@ in their own browser, without installing anything.
    Network) › Details, "IP address". On Linux: run `hostname -I`.
 
 4. **Send lab members the link** `http://10.0.0.12:3838` (with your address),
-   the user name `lab` and the password. You can open it yourself the same
+   the user name and the password. You can open it yourself the same
    way, or at `http://localhost:3838`.
 
 Good to know:
