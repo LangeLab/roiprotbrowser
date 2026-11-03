@@ -25,7 +25,7 @@ text_export_too_large <- function(size, limit) {
 text_export_few_pixels <- function(has) {
   sprintf(paste(
     "Good to know: the image (or the crop) has %s pixels across, fewer than this size and dpi could show.",
-    "All of them are used; they show as small squares when zoomed in."
+    "All available pixels are used."
   ), format_count(has))
 }
 
