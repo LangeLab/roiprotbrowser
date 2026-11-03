@@ -31,3 +31,21 @@ test_that("the figure and the exported file are the same in light and dark", {
   png_light <- readBin(app$get_download("export-download"), "raw", 1e7)
   expect_identical(png_light, png_dark)
 })
+
+test_that("the upload bar and the glow over a file input are purple in both modes", {
+  app <- start_app()
+  upload_fixtures(app, image = "image.png")
+  # the glow Shiny gives the input a file is held over (a drag cannot be
+  # made in the headless browser)
+  app$run_js("document.querySelector('#upload-rois').closest('.input-group').classList.add('shiny-file-input-over')")
+  bar <- "getComputedStyle(document.querySelector('#upload-image_progress .progress-bar')).backgroundColor"
+  glow <- "getComputedStyle(document.querySelector('#upload-rois').closest('.input-group')).boxShadow"
+  purple <- "rgb(116, 20, 156)"
+  for (mode in c("dark", "light")) {
+    if (mode == "light") click_dark_mode(app, "light")
+    expect_identical(app$get_js(bar), purple)
+    # Shiny's own glow is green: rgba(76, 174, 76, 0.6)
+    expect_no_match(app$get_js(glow), "76, 174, 76")
+    expect_match(app$get_js(glow), "0px 0px 8px")
+  }
+})
