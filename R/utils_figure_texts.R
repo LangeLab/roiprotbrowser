@@ -60,7 +60,13 @@ text_colors_repeat <- function(feature, n_categories, palette, n_colors) {
   ), feature, paste(format_count(n_categories), "categories"), palette, count_text(n_colors, "color"))
 }
 
-text_feature_no_values <- function(feature) {
+text_feature_no_values <- function(feature, hidden = FALSE) {
+  if (hidden) {
+    return(sprintf(paste(
+      "The feature \"%s\" has no values for these ROIs, so all of them are hidden.",
+      "Untick \"Hide ROIs without a value\" to see them."
+    ), feature))
+  }
   sprintf("The feature \"%s\" has no values for these ROIs, so all of them are drawn in the missing-value color.", feature)
 }
 

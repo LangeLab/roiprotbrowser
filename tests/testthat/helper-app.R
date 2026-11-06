@@ -270,6 +270,7 @@ change_everything <- function(app) {
   app$set_inputs(`figure-feature` = "Vim")
   open_section(app, "Colors")
   app$set_inputs(`figure-number_palette` = "magma", `figure-roi_opacity` = 0.5, `figure-screen_px` = "1000")
+  app$set_inputs(`figure-hide_missing` = TRUE)
   app$set_inputs(`figure-color_min` = 0, `figure-color_max` = 10)
   open_section(app, "Labels")
   app$set_inputs(`figure-labels_show` = "id", `figure-label_font` = "Liberation Serif")
@@ -284,6 +285,7 @@ change_everything <- function(app) {
   app$set_inputs(`export-dpi` = 150, `export-export_format` = "tiff", `export-batch_features` = c("Vim", "Grade"))
   wait_for_export_settings(app, function(s) {
     identical(s$labels$texts, list(roi_2 = "Tumor A")) && isTRUE(all.equal(s$color_range$Vim, list(min = 0, max = 10))) &&
+      isTRUE(s$style$hide_missing) &&
       s$style$height_mm == 90 && s$style$dpi == 150 && length(s$batch$features) == 2 && !is.null(s$view$crop)
   })
   app$get_value(export = "export-export_settings")
@@ -299,6 +301,7 @@ expect_app_state_back <- function(app) {
   expect_true(is_shown(app, "figure-label_font"))
   expect_true(is_shown(app, "figure-number_palette"))
   expect_false(is_shown(app, "figure-crop_left"))
+  expect_false(is_shown(app, "figure-missing_color"))
   app$set_inputs(`figure-feature` = "Actb")
   expect_identical(app$get_value(input = "figure-feature_type"), "category")
 }

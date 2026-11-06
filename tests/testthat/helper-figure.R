@@ -59,6 +59,13 @@ roi_data <- function(plot) {
   ggplot2::layer_data(plot, 2)
 }
 
+# The layer data of the labels, or NULL when there are none.
+label_data <- function(plot) {
+  i <- which(vapply(plot$layers, function(l) inherits(l$geom, "GeomTextRepel"), logical(1)))
+  if (length(i) == 0) return(NULL)
+  ggplot2::layer_data(plot, i)
+}
+
 # Draw the figure with ggiraph's SVG device, as the screen does. (R's basic
 # pdf device, which ggplotGrob() uses in tests, does not know the shipped
 # fonts.)

@@ -33,7 +33,11 @@ mod_figure_style_ui <- function(id) {
         "output.feature_type == 'category'", ns = ns,
         selectInput(ns("category_palette"), "Palette", choices = names(category_palettes()), selected = style$category_palette)
       ),
-      color_input(ns("missing_color"), "ROIs without a value", style$missing_color)
+      conditionalPanel(
+        "!input.hide_missing", ns = ns,
+        color_input(ns("missing_color"), "ROIs without a value", style$missing_color)
+      ),
+      checkboxInput(ns("hide_missing"), "Hide ROIs without a value", style$hide_missing)
     ),
     bslib::accordion_panel(
       "ROIs",
@@ -189,7 +193,7 @@ style_controls <- function() {
       image_opacity = "slider", background_color = "color", invert = "checkbox", grayscale = "checkbox",
       roi_opacity = "slider", outline_color = "color", outline_width_pt = "number", show_no_id = "checkbox",
       number_palette = "select", reverse_palette = "checkbox", category_palette = "select",
-      missing_color = "color", legend = "checkbox", scale_bar = "checkbox", scale_bar_um = "number",
+      missing_color = "color", hide_missing = "checkbox", legend = "checkbox", scale_bar = "checkbox", scale_bar_um = "number",
       scale_bar_position = "select", scale_bar_color = "color", font = "select", font_size_pt = "number",
       width_mm = "number"
     ),

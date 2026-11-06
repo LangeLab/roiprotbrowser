@@ -341,6 +341,9 @@ test_that("work_state() counts the settings, the choices and the switches", {
   other <- changed_settings()
   other$labels$texts$roi_1 <- "Tumor B"
   expect_false(identical(work_state(other, changed_app()), base))
+  other <- changed_settings()
+  other$style$hide_missing <- FALSE
+  expect_false(identical(work_state(other, changed_app()), base))
   expect_false(identical(work_state(changed_settings(), changed_app(), choices = list(id_column = "ROI")), base))
   expect_false(identical(work_state(changed_settings(), changed_app(), column_types = list(Gls = "category")), base))
   # a choice the app made on its own (NA) is not work

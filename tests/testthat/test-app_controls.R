@@ -32,6 +32,26 @@ test_that("the palette and the color range change the figure; the range is kept 
   expect_identical(image_downloads(app), 1L)
 })
 
+test_that("ROIs without a value can be hidden, and the missing-value color is then hidden too", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim") # no value for roi_3; roi_6 has no table row
+  open_section(app, "Colors")
+  app$wait_for_js("document.querySelectorAll('#figure-figure svg [data-id]').length === 6")
+  expect_true(is_shown(app, "figure-missing_color"))
+
+  app$set_inputs(`figure-hide_missing` = TRUE)
+  app$wait_for_js("document.querySelectorAll('#figure-figure svg [data-id]').length === 4")
+  ids <- app$get_js("Array.from(document.querySelectorAll('#figure-figure svg [data-id]')).map(e => e.getAttribute('data-id'))")
+  expect_setequal(unlist(ids), paste0("roi_", c(1, 2, 4, 5)))
+  expect_false(is_shown(app, "figure-missing_color"))
+  expect_true(app$get_value(export = "figure-settings")$style$hide_missing)
+
+  app$set_inputs(`figure-hide_missing` = FALSE)
+  app$wait_for_js("document.querySelectorAll('#figure-figure svg [data-id]').length === 6")
+  expect_true(is_shown(app, "figure-missing_color"))
+})
+
 test_that("moving the image opacity slider sends nothing again, and a redraw keeps it", {
   app <- start_app()
   upload_all_fixtures(app)

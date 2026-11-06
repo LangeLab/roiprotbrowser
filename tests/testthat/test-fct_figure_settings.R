@@ -1,6 +1,7 @@
 test_that("figure_settings() gives every setting a default, grouped like the saved file", {
   s <- figure_settings()
   expect_identical(names(s), c("view", "style", "color_range", "labels", "batch"))
+  expect_false(s$style$hide_missing)
   expect_identical(names(s$view), c("feature", "crop"))
   expect_true(is.na(s$view$feature))
   expect_null(s$view$crop)
@@ -103,6 +104,7 @@ test_that("bad values are rejected with a message saying what is allowed", {
   bad(color_range = list(Vim = list(min = 5, max = 1)), message = "\"Vim\".*min smaller than max")
   bad(color_range = list(Vim = list(min = "low", max = 1)), message = "\"Vim\"")
   bad(color_range = list(list(min = 0, max = 1)), message = "one entry per feature")
+  bad(style = list(hide_missing = "yes"), message = "style\\$hide_missing")
   bad(style = list(dpi = 72.5), message = "dpi \\(style\\$dpi\\) must be a whole number from 50 to 2,400")
   bad(style = list(dpi = 10000), message = "style\\$dpi")
   bad(style = list(export_format = "jpeg"), message = "one of: \"png\", \"tiff\", \"pdf\", \"svg\"")

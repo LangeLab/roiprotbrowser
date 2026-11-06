@@ -147,7 +147,9 @@ figure_messages <- function(dataset, settings) {
   feature <- settings$view$feature
   if (is.na(feature) || !feature %in% names(dataset$features)) return(messages)
   values <- dataset$features[[feature]]
-  if (all(is.na(values))) messages <- add_message(messages, "note", text_feature_no_values(feature))
+  if (all(is.na(values))) {
+    messages <- add_message(messages, "note", text_feature_no_values(feature, settings$style$hide_missing))
+  }
   palette <- settings$style$category_palette
   colors <- category_palettes()[[palette]]
   n <- length(category_levels(values))
@@ -186,7 +188,8 @@ roi_layers <- function(dataset, settings) {
   values <- if (is.na(feature)) rep(NA, nrow(rois)) else dataset$features[[feature]]
   rois$value <- values
   rois$tooltip <- roi_tooltips(rois$id, feature, values)
-  if (!style$show_no_id) rois <- rois[!seq_len(nrow(rois)) %in% dataset$matching$no_id, ]
+  no_id <- seq_len(nrow(rois)) %in% dataset$matching$no_id
+  rois <- rois[!(no_id & !style$show_no_id) & !hidden_rois(dataset, settings), ]
 
   outline <- list(
     colour = if (style$outline_width_pt > 0) style$outline_color else NA,
@@ -204,6 +207,23 @@ roi_layers <- function(dataset, settings) {
     do.call(ggiraph::geom_sf_interactive, c(list(data = rois, mapping = mapping, inherit.aes = FALSE), outline)),
     fill_scale(dataset, settings, values)
   )
+}
+
+#' The ROIs hidden because they have no value
+#'
+#' With `style$hide_missing` on and a feature chosen, the ROIs with an ID
+#' and no value for it. Annotations without an ID are not counted: they
+#' follow `style$show_no_id`.
+#'
+#' @inheritParams make_figure
+#' @return `TRUE` or `FALSE` for each row of `dataset$rois`.
+#' @noRd
+hidden_rois <- function(dataset, settings) {
+  feature <- settings$view$feature
+  n <- nrow(dataset$rois)
+  if (!settings$style$hide_missing || is.na(feature)) return(rep(FALSE, n))
+  no_id <- seq_len(n) %in% dataset$matching$no_id
+  is.na(dataset$features[[feature]]) & !no_id
 }
 
 #' The color scale: a smooth range for numbers, one color per category
@@ -237,7 +257,8 @@ fill_scale <- function(dataset, settings, values) {
 #' line to their ROI when they end up further away; this uses chance, and
 #' the seed makes it the same every time (labels that do not overlap are
 #' not moved, whatever the seed). Only ROIs with an ID get a label, and
-#' only those whose top edge is inside the crop. ggiraph's interactive
+#' only those whose top edge is inside the crop; hidden ROIs (see
+#' `hidden_rois()`) get none. ggiraph's interactive
 #' labels are drawn by ggrepel, which ggiraph only suggests, so this
 #' package imports ggrepel itself.
 #' @noRd
@@ -252,7 +273,8 @@ label_layer <- function(dataset, settings, area) {
   boxes <- t(vapply(sf::st_geometry(rois)[has_id], function(g) as.numeric(sf::st_bbox(g)), numeric(4)))
   places <- data.frame(id = rois$id[has_id], text = unname(text), x = (boxes[, 1] + boxes[, 3]) / 2, y = boxes[, 4])
   inside <- places$x >= area$x_min & places$x <= area$x_max & places$y >= area$y_min & places$y <= area$y_max
-  places <- places[inside & places$text != "", ]
+  shown <- !hidden_rois(dataset, settings)[has_id]
+  places <- places[inside & shown & places$text != "", ]
   if (nrow(places) == 0) return(NULL)
 
   ggiraph::geom_text_repel_interactive(

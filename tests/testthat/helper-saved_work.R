@@ -14,7 +14,7 @@ changed_settings <- function() {
     view = list(feature = "Vim", crop = list(x_min = 20, x_max = 150, y_min = 10, y_max = 180)),
     style = list(
       number_palette = "magma", image_opacity = 0.4, background_color = "#0000FF", width_mm = 120,
-      height_mm = 90, dpi = 600, export_format = "tiff"
+      height_mm = 90, dpi = 600, export_format = "tiff", hide_missing = TRUE
     ),
     color_range = list(Vim = list(min = 0, max = 10), Actb = list(min = NA, max = 5)),
     labels = list(

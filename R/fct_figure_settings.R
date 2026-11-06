@@ -30,6 +30,9 @@
 #' * `category_palette`: for category features: "Okabe-Ito", "Set1",
 #'   "Set2", "Dark2", "Paired", "Set3" or "Hues" (any number of colors).
 #' * `missing_color`: for ROIs without a value (default "grey60").
+#'   `hide_missing`: `TRUE` hides the ROIs without a value for the feature,
+#'   and their labels (default `FALSE`). It applies only when a feature is
+#'   chosen; annotations without an ID follow `show_no_id`.
 #' * `legend`, `scale_bar`: `TRUE` or `FALSE`. The scale bar is drawn
 #'   only when the pixel size is known. `scale_bar_um`: its length in
 #'   \eqn{\mu}m, or `NA` to choose one that fits; `scale_bar_position`
@@ -172,6 +175,7 @@ setting_specs <- function() {
       reverse_palette = spec_flag("setting for reversing the palette for numbers", FALSE),
       category_palette = spec_choice("palette for categories", "Okabe-Ito", names(category_palettes())),
       missing_color = spec_color("missing-value color", "grey60"),
+      hide_missing = spec_flag("setting for hiding ROIs without a value", FALSE),
       legend = spec_flag("legend", TRUE),
       scale_bar = spec_flag("scale bar", TRUE),
       scale_bar_um = spec_number(

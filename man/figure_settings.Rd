@@ -54,6 +54,9 @@ that names the setting and what it must be.
 * `category_palette`: for category features: "Okabe-Ito", "Set1",
   "Set2", "Dark2", "Paired", "Set3" or "Hues" (any number of colors).
 * `missing_color`: for ROIs without a value (default "grey60").
+  `hide_missing`: `TRUE` hides the ROIs without a value for the feature,
+  and their labels (default `FALSE`). It applies only when a feature is
+  chosen; annotations without an ID follow `show_no_id`.
 * `legend`, `scale_bar`: `TRUE` or `FALSE`. The scale bar is drawn
   only when the pixel size is known. `scale_bar_um`: its length in
   \eqn{\mu}m, or `NA` to choose one that fits; `scale_bar_position`

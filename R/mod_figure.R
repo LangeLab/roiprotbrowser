@@ -335,7 +335,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
           outline_width_pt = t$outline_width_pt, show_no_id = input$show_no_id,
           number_palette = input$number_palette, reverse_palette = input$reverse_palette,
           category_palette = input$category_palette, missing_color = input$missing_color,
-          legend = input$legend, scale_bar = input$scale_bar, scale_bar_um = t$scale_bar_um,
+          hide_missing = input$hide_missing, legend = input$legend, scale_bar = input$scale_bar, scale_bar_um = t$scale_bar_um,
           scale_bar_position = input$scale_bar_position, scale_bar_color = input$scale_bar_color,
           font = input$font, font_size_pt = t$font_size_pt, width_mm = t$width_mm, height_mm = height()
         ),

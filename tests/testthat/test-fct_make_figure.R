@@ -144,6 +144,40 @@ test_that("annotations without an ID are drawn or hidden by a setting", {
   expect_identical(nrow(hidden), nrow(shown) - 1L)
 })
 
+test_that("ROIs without a value can be hidden, with their labels", {
+  d <- fixture_dataset() # Vim: no value for roi_3 and roi_6
+  s <- settings_for("Vim", style = list(hide_missing = TRUE), labels = list(show = "id"))
+  p <- make_figure(d, s)
+  kept <- paste0("roi_", c(1, 2, 4, 5))
+  expect_identical(roi_data(p)$data_id, kept)
+  expect_false(any(roi_data(p)$fill == "grey60"))
+  expect_identical(label_data(p)$label, kept)
+  expect_no_error(draw_figure(p))
+  # the colors of the others do not change
+  shown <- roi_data(make_figure(d, settings_for("Vim")))
+  expect_identical(shown$fill[shown$data_id %in% kept], roi_data(p)$fill)
+  # off by default
+  expect_identical(nrow(shown), 6L)
+  # without a feature, every ROI is still drawn in the missing-value color
+  none <- roi_data(make_figure(d, figure_settings(style = list(hide_missing = TRUE))))
+  expect_identical(nrow(none), 6L)
+  expect_identical(unique(none$fill), "grey60")
+})
+
+test_that("hiding ROIs without a value leaves annotations without an ID to their own setting", {
+  p <- fixture_parts()
+  d <- build_dataset(p$image, read_rois(test_path("fixtures", "rois_extra.geojson")), p$project)
+  feature <- "Area µm^2 (QuPath)"
+  d$features[[feature]] <- NA_real_ # roi_8 has no value now; the annotation without an ID has none either
+  hidden <- roi_data(make_figure(d, settings_for(feature, style = list(hide_missing = TRUE))))
+  expect_identical(nrow(hidden), 1L)
+  expect_true(is.na(hidden$data_id))
+  # both hidden: nothing is left, and the figure still draws
+  p <- make_figure(d, settings_for(feature, style = list(hide_missing = TRUE, show_no_id = FALSE)))
+  expect_identical(nrow(roi_data(p)), 0L)
+  expect_no_error(draw_figure(p))
+})
+
 test_that("unknown features are a problem", {
   d <- fixture_dataset()
   expect_error(make_figure(d, settings_for("Nope")), "no feature called \"Nope\"", class = "roiprot_problem")
@@ -161,12 +195,6 @@ test_that("tooltips show the ROI ID and value, made safe for HTML", {
 })
 
 # ---- labels ---------------------------------------------------------------------
-
-label_data <- function(plot) {
-  i <- which(vapply(plot$layers, function(l) inherits(l$geom, "GeomTextRepel"), logical(1)))
-  if (length(i) == 0) return(NULL)
-  ggplot2::layer_data(plot, i)
-}
 
 test_that("labels are off by default", {
   d <- fixture_dataset()
@@ -290,7 +318,10 @@ test_that("figure_messages() notes a feature without values", {
   d <- fixture_dataset()
   expect_identical(nrow(figure_messages(d, settings_for("Vim"))), 0L)
   d$features$Vim <- NA_real_
-  expect_match(figure_messages(d, settings_for("Vim"))$text, "no values")
+  expect_match(figure_messages(d, settings_for("Vim"))$text, "drawn in the missing-value color")
+  hidden <- figure_messages(d, settings_for("Vim", style = list(hide_missing = TRUE)))$text
+  expect_match(hidden, "no values for these ROIs, so all of them are hidden")
+  expect_match(hidden, "Hide ROIs without a value", fixed = TRUE)
 })
 
 test_that("figure_messages() notes when the scale bar cannot be drawn", {
