@@ -53,6 +53,16 @@ test_that("a style file holds only the look, and opens again the same", {
   expect_identical(content$app, list(height_follows_image = FALSE))
 })
 
+test_that("a file saved before legend titles and hiding ROIs without a value opens with their defaults", {
+  content <- fixture_saved_work()
+  content$legend_titles <- NULL
+  content$style$hide_missing <- NULL
+  opened <- reopened(content)
+  expect_identical(opened$legend_titles, list())
+  expect_false(opened$style$hide_missing)
+  expect_identical(opened$style$number_palette, "magma")
+})
+
 test_that("everything is one zip with the files, and opens again with them", {
   file <- withr::local_tempfile(fileext = ".zip")
   write_saved_work(fixture_saved_work("everything"), file, data_files = fixture_data_files(), image_format = "png")
@@ -267,11 +277,13 @@ test_that("a changed table gives a warning, and what does not fit is listed and 
   ))
   expect_identical(fit$messages$text[2], paste(
     "Not put back, because it does not fit the files now: the feature shown (\"Vim\");",
-    "the color range for \"Vim\"; the label text for ROI \"roi_99\"; the features for several figures \"Vim\"."
+    "the color range for \"Vim\"; the legend title for \"Vim\"; the label text for ROI \"roi_99\";",
+    "the features for several figures \"Vim\"."
   ))
   expect_true(is.na(fit$content$view$feature))
   expect_identical(fit$content$view$crop, content$view$crop)
   expect_named(fit$content$color_range, "Actb")
+  expect_identical(fit$content$legend_titles, list(Actb = "Actin"))
   expect_named(fit$content$labels$texts, c("roi_1", "roi_2"))
   expect_identical(fit$content$batch$features, "Grade")
   expect_identical(fit$content$input_files$column_types, list(Actb = "category"))
@@ -340,6 +352,9 @@ test_that("work_state() counts the settings, the choices and the switches", {
   expect_false(identical(work_state(other, changed_app()), base))
   other <- changed_settings()
   other$labels$texts$roi_1 <- "Tumor B"
+  expect_false(identical(work_state(other, changed_app()), base))
+  other <- changed_settings()
+  other$legend_titles$Vim <- "Vimentin"
   expect_false(identical(work_state(other, changed_app()), base))
   other <- changed_settings()
   other$style$hide_missing <- FALSE

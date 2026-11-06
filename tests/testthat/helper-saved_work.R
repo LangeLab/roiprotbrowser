@@ -17,6 +17,7 @@ changed_settings <- function() {
       height_mm = 90, dpi = 600, export_format = "tiff", hide_missing = TRUE
     ),
     color_range = list(Vim = list(min = 0, max = 10), Actb = list(min = NA, max = 5)),
+    legend_titles = list(Vim = "Vimentin (a.u.)", Actb = "Actin"),
     labels = list(
       show = "id", texts = list(roi_1 = "Tumor A", roi_2 = ""), seed = 7, font = "Liberation Serif",
       halo_color = "black"
@@ -51,7 +52,7 @@ reopened <- function(content) {
 
 # The settings groups of saved work.
 settings_part <- function(content) {
-  content[c("view", "style", "color_range", "labels", "batch")]
+  content[settings_groups()]
 }
 
 # The made-up files for an "everything" zip.

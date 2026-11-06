@@ -5,15 +5,16 @@
 #' above the max) is left out, the figure uses the default for it, and a
 #' problem message says so. So a typing slip never hides the figure.
 #'
-#' @param view,style,color_range,labels As for [figure_settings()]: the
-#'   settings the controls set. In `style` and `labels`, a `NULL` value (a
-#'   control not in the page yet) keeps its default; in `view`, a `NULL`
-#'   crop means the whole image.
+#' @param view,style,color_range,legend_titles,labels As for
+#'   [figure_settings()]: the settings the controls set. In `style` and
+#'   `labels`, a `NULL` value (a control not in the page yet) keeps its
+#'   default; in `view`, a `NULL` crop means the whole image.
 #'
 #' @return A list: `settings` (complete, as from [figure_settings()]) and
 #'   `messages` (see `new_messages()`).
 #' @noRd
-app_settings <- function(view = list(), style = list(), color_range = list(), labels = list()) {
+app_settings <- function(view = list(), style = list(), color_range = list(), legend_titles = list(),
+                         labels = list()) {
   specs <- setting_specs()
   messages <- new_messages()
   given <- list(
@@ -44,7 +45,16 @@ app_settings <- function(view = list(), style = list(), color_range = list(), la
     }
   }
 
-  settings <- figure_settings(view = given$view, style = given$style, color_range = range, labels = given$labels)
+  titles <- spec_legend_titles()
+  legend_titles <- titles$tidy(legend_titles)
+  if (!titles$ok(legend_titles)) {
+    messages <- add_message(messages, "problem", text_control_not_used(titles$label, titles$rule))
+    legend_titles <- titles$default
+  }
+
+  settings <- figure_settings(
+    view = given$view, style = given$style, color_range = range, legend_titles = legend_titles, labels = given$labels
+  )
   list(settings = settings, messages = messages)
 }
 

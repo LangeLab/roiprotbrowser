@@ -59,6 +59,8 @@ mod_figure_style_ui <- function(id) {
     bslib::accordion_panel(
       "Legend and scale bar",
       checkboxInput(ns("legend"), "Legend", style$legend),
+      textInput(ns("legend_title"), "Legend title"),
+      helpText(text_legend_title_help()),
       checkboxInput(ns("scale_bar"), "Scale bar", style$scale_bar),
       two(
         numericInput(ns("scale_bar_um"), "Length (\u00b5m)", value = style$scale_bar_um, min = 0),
@@ -183,9 +185,9 @@ crop_view_button <- function(id, figure_id) {
 #'
 #' For putting saved work back: for each setting in `style` and `labels`,
 #' the control's ID and kind ("slider", "color", "checkbox", "number" or
-#' "select"). The height, the label outline and the edited label texts are
-#' put back by `mod_figure_server()` itself; the dpi and the file format
-#' by `mod_export_server()`.
+#' "select"). The height, the label outline, the edited label texts and
+#' the legend titles are put back by `mod_figure_server()` itself; the dpi
+#' and the file format by `mod_export_server()`.
 #' @noRd
 style_controls <- function() {
   list(

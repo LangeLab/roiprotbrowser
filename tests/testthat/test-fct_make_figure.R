@@ -178,6 +178,17 @@ test_that("hiding ROIs without a value leaves annotations without an ID to their
   expect_no_error(draw_figure(p))
 })
 
+test_that("the legend title is the feature's name unless it is edited, per feature", {
+  d <- fixture_dataset()
+  titles <- list(Vim = "Vimentin (a.u.)", Grade = "Tumor grade", Actb = "")
+  title <- function(feature) make_figure(d, settings_for(feature, legend_titles = titles))$scales$get_scales("fill")$name
+  expect_identical(title("Vim"), "Vimentin (a.u.)")
+  expect_identical(title("Grade"), "Tumor grade")
+  expect_identical(title("Actb"), "Actb") # empty: the feature's name
+  expect_identical(title("Gls"), "Gls") # not edited
+  expect_no_error(draw_figure(make_figure(d, settings_for("Vim", legend_titles = titles))))
+})
+
 test_that("unknown features are a problem", {
   d <- fixture_dataset()
   expect_error(make_figure(d, settings_for("Nope")), "no feature called \"Nope\"", class = "roiprot_problem")

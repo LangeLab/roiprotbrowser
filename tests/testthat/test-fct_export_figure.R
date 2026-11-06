@@ -284,6 +284,24 @@ test_that("several features give a zip with one file each", {
   expect_identical(png::readPNG(file.path(folder, "Gls.png")), png::readPNG(one))
 })
 
+test_that("several features: each figure has its own legend title", {
+  d <- fixture_dataset()
+  s <- settings_for(
+    "Vim",
+    style = list(width_mm = 60, height_mm = 50, export_format = "svg"),
+    legend_titles = list(Vim = "Vimentin (a.u.)"),
+    batch = list(features = c("Vim", "Gls"))
+  )
+  zip_file <- withr::local_tempfile(fileext = ".zip")
+  export_figures(d, s, zip_file)
+  folder <- withr::local_tempdir()
+  zip::unzip(zip_file, exdir = folder)
+  svg_text <- function(name) paste(readLines(file.path(folder, name), warn = FALSE), collapse = "\n")
+  expect_match(svg_text("Vim.svg"), ">Vimentin (a.u.)<", fixed = TRUE)
+  expect_match(svg_text("Gls.svg"), ">Gls<", fixed = TRUE)
+  expect_false(grepl("Vimentin", svg_text("Gls.svg"), fixed = TRUE))
+})
+
 test_that("several features: unknown names are left out, with a warning", {
   d <- fixture_dataset()
   s <- settings_for("Vim", style = list(width_mm = 60, height_mm = 50, dpi = 100, export_format = "svg"))

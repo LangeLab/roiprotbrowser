@@ -54,6 +54,11 @@
 #' colors. A feature that is not listed, or `NA` for min or max, uses the
 #' range of its values.
 #'
+#' @section `legend_titles`:
+#' Edited legend titles, per feature: `list(Gls = "Gls (log2)")`. A
+#' feature that is not listed, or has an empty text, gets its own name as
+#' the title.
+#'
 #' @section `labels`:
 #' * `show`: "none" (default), "id", "value" or "id and value".
 #' * `texts`: edited label texts that replace the default, per ROI ID:
@@ -70,21 +75,29 @@
 #' Colors are R color names (e.g. "white", "grey60") or codes such as
 #' "#FF0000".
 #'
-#' @param view,style,color_range,labels,batch Named lists of the settings
-#'   to change (see the sections below).
+#' @param view,style,color_range,legend_titles,labels,batch Named lists of
+#'   the settings to change (see the sections below).
 #'
 #' @return A named list with the groups `view`, `style`, `color_range`,
-#'   `labels` and `batch`, every setting filled in.
+#'   `legend_titles`, `labels` and `batch`, every setting filled in.
 #' @export
 #' @examples
 #' figure_settings(
 #'   view = list(feature = "Gls"),
 #'   style = list(number_palette = "magma", roi_opacity = 0.6),
+#'   legend_titles = list(Gls = "Gls (log2)"),
 #'   labels = list(show = "id")
 #' )
-figure_settings <- function(view = list(), style = list(), color_range = list(), labels = list(), batch = list()) {
-  check_figure_settings(list(view = view, style = style, color_range = color_range, labels = labels, batch = batch))
+figure_settings <- function(view = list(), style = list(), color_range = list(), legend_titles = list(),
+                            labels = list(), batch = list()) {
+  check_figure_settings(list(
+    view = view, style = style, color_range = color_range, legend_titles = legend_titles, labels = labels, batch = batch
+  ))
 }
+
+#' The groups of the settings, in order
+#' @noRd
+settings_groups <- function() c("view", "style", "color_range", "legend_titles", "labels", "batch")
 
 #' Check settings and fill in the defaults
 #'
@@ -99,8 +112,7 @@ figure_settings <- function(view = list(), style = list(), color_range = list(),
 check_figure_settings <- function(settings) {
   if (!is.list(settings)) stop_problem(text_settings_not_list())
   specs <- setting_specs()
-  groups <- c(names(specs), "color_range")
-  problems <- vapply(setdiff(names(settings), groups), text_setting_unknown, "", USE.NAMES = FALSE)
+  problems <- vapply(setdiff(names(settings), settings_groups()), text_setting_unknown, "", USE.NAMES = FALSE)
   out <- list()
 
   for (group in names(specs)) {
@@ -111,7 +123,16 @@ check_figure_settings <- function(settings) {
 
   range <- check_color_range(settings$color_range)
   problems <- c(problems, range$problems)
-  out <- c(out["view"], out["style"], list(color_range = range$value), out["labels"], out["batch"])
+  out$color_range <- range$value
+
+  titles <- spec_legend_titles()
+  value <- titles$tidy(settings$legend_titles)
+  if (!titles$ok(value)) {
+    problems <- c(problems, text_setting_bad(titles$label, "legend_titles", titles$rule))
+    value <- titles$default
+  }
+  out$legend_titles <- value
+  out <- out[settings_groups()]
 
   if (length(problems) > 0) stop_problem(paste(problems, collapse = "\n"))
   out
@@ -317,10 +338,10 @@ spec_features <- function() {
   )
 }
 
-spec_texts <- function() {
+spec_texts <- function(label = "edited label texts",
+                       rule = "a list of texts named by ROI ID, e.g. list(roi_1 = \"Tumor A\")") {
   list(
-    label = "edited label texts", default = list(),
-    rule = "a list of texts named by ROI ID, e.g. list(roi_1 = \"Tumor A\")",
+    label = label, default = list(), rule = rule,
     tidy = function(x) if (length(x) == 0) list() else as.list(x),
     ok = function(x) {
       length(x) == 0 || (
@@ -329,6 +350,17 @@ spec_texts <- function() {
       )
     }
   )
+}
+
+spec_legend_titles <- function() {
+  spec_texts("legend titles", "a list of texts named by feature, e.g. list(Gls = \"Gls (log2)\")")
+}
+
+#' The legend title for a feature: the edited one, or the feature's name
+#' @noRd
+legend_title <- function(settings, feature) {
+  title <- settings$legend_titles[[feature]]
+  if (is.null(title) || !nzchar(title)) feature else title
 }
 
 #' Is this a color R knows?

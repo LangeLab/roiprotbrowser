@@ -119,6 +119,10 @@ text_left_out_ranges <- function(features) {
   paste("the color range for", quoted_examples(features))
 }
 
+text_left_out_titles <- function(features) {
+  paste("the legend title for", quoted_examples(features))
+}
+
 text_left_out_labels <- function(ids) {
   paste("the label text for ROI", quoted_examples(ids))
 }

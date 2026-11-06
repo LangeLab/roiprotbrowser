@@ -32,6 +32,35 @@ test_that("the palette and the color range change the figure; the range is kept 
   expect_identical(image_downloads(app), 1L)
 })
 
+test_that("the legend title is edited per feature; empty gives the feature's name", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  open_section(app, "Legend and scale bar")
+  # empty, with the feature's name as the hint
+  app$wait_for_js("document.getElementById('figure-legend_title').placeholder === 'Vim'")
+  expect_identical(app$get_value(input = "figure-legend_title"), "")
+
+  app$set_inputs(`figure-legend_title` = "Vimentin (a.u.)")
+  wait_for_figure_text(app, "Vimentin (a.u.)")
+  expect_identical(app$get_value(export = "figure-settings")$legend_titles, list(Vim = "Vimentin (a.u.)"))
+
+  # another feature has its own title (its name); coming back brings the edited one
+  app$set_inputs(`figure-feature` = "Actb")
+  app$wait_for_js("document.getElementById('figure-legend_title').placeholder === 'Actb'")
+  expect_identical(app$get_value(input = "figure-legend_title"), "")
+  wait_for_figure_text(app, "Actb")
+  expect_false(grepl("Vimentin", app$get_text("#figure-figure"), fixed = TRUE))
+  app$set_inputs(`figure-feature` = "Vim")
+  app$wait_for_js("document.getElementById('figure-legend_title').value === 'Vimentin (a.u.)'")
+  wait_for_figure_text(app, "Vimentin (a.u.)")
+
+  # emptied: the feature's name again
+  app$set_inputs(`figure-legend_title` = "")
+  wait_for_settings(app, function(s) length(s$legend_titles) == 0)
+  app$wait_for_js("!document.getElementById('figure-figure').innerText.includes('Vimentin')")
+})
+
 test_that("ROIs without a value can be hidden, and the missing-value color is then hidden too", {
   app <- start_app()
   upload_all_fixtures(app)

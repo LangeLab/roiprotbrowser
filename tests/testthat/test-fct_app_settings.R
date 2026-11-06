@@ -3,9 +3,11 @@ test_that("the controls' values become settings", {
     view = list(feature = "Vim", crop = NULL),
     style = list(number_palette = "magma", roi_opacity = 0.5, width_mm = 120),
     color_range = list(Vim = list(min = 1, max = NA)),
+    legend_titles = list(Vim = "Vimentin (a.u.)"),
     labels = list(show = "id", texts = list(roi_2 = "Tumor A"), seed = 4)
   )
   expect_identical(built$messages, new_messages())
+  expect_identical(built$settings$legend_titles, list(Vim = "Vimentin (a.u.)"))
   s <- built$settings
   expect_identical(s$view$feature, "Vim")
   expect_null(s$view$crop)
@@ -13,6 +15,13 @@ test_that("the controls' values become settings", {
   expect_identical(s$color_range, list(Vim = list(min = 1, max = NA_real_)))
   expect_identical(s$labels$texts, list(roi_2 = "Tumor A"))
   expect_identical(s$labels$seed, 4)
+})
+
+test_that("legend titles that cannot be used are left out, with a problem message", {
+  built <- app_settings(legend_titles = list(Vim = 1))
+  expect_identical(built$settings$legend_titles, list())
+  expect_identical(built$messages$level, "problem")
+  expect_match(built$messages$text, "legend titles")
 })
 
 test_that("a control not in the page yet keeps its default", {

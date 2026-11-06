@@ -58,6 +58,10 @@ text_size_help <- function() {
   )
 }
 
+text_legend_title_help <- function() {
+  "Kept for each feature. Leave empty to use the feature's name."
+}
+
 text_label_text_help <- function() {
   "Type a new text for this label; leave it empty to hide the label."
 }

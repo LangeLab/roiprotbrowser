@@ -28,8 +28,8 @@
 #'   `pixel_height_um`) and `project_images`, what the app read from the
 #'   QuPath project file (`name`, `width`, `height`, `pixel_width_um`,
 #'   `pixel_height_um` per image; no folder paths).
-#' * `view`, `style`, `color_range`, `labels`, `batch`: the settings, as in
-#'   [figure_settings()].
+#' * `view`, `style`, `color_range`, `legend_titles`, `labels`, `batch`: the
+#'   settings, as in [figure_settings()].
 #' * `app`: `screen_px` (the screen image size), `height_follows_image`
 #'   and `open_sections` (the style sections that are open).
 #'
@@ -358,8 +358,8 @@ check_saved_work <- function(content, steps = saved_work_upgrades()) {
       app = keep(check_group(app, app_setting_specs()["height_follows_image"], "app"))
     )
   } else {
-    parts <- c("about", "input_files", "scale", "view", "style", "color_range", "labels", "batch", "app")
-    groups <- c("view", "style", "color_range", "labels", "batch")
+    parts <- c("about", "input_files", "scale", settings_groups(), "app")
+    groups <- settings_groups()
     settings <- tryCatch(
       check_figure_settings(content[intersect(groups, names(content))]),
       roiprot_problem = function(e) {
@@ -532,10 +532,10 @@ check_project_images_part <- function(rows) {
 #'
 #' Compares the files with the saved fingerprints, then keeps only what
 #' still fits the data: a hand choice for a table column or project image
-#' that is not there, a feature, color range, number or category switch,
-#' or batch feature that is not in the data, an edited label for an ROI ID
-#' that is not there, and a crop that is not inside the image are left
-#' out and listed. With the same files, everything fits.
+#' that is not there, a feature, color range, legend title, number or
+#' category switch, or batch feature that is not in the data, an edited
+#' label for an ROI ID that is not there, and a crop that is not inside
+#' the image are left out and listed. With the same files, everything fits.
 #'
 #' @param content Saved work of type "settings" or "everything", from
 #'   `check_saved_work()`.
@@ -594,6 +594,9 @@ fit_saved_work <- function(content, parts, files, limits = upload_limits()) {
   missing <- setdiff(names(content$color_range), features)
   if (length(missing) > 0) left_out <- c(left_out, text_left_out_ranges(missing))
   content$color_range <- content$color_range[intersect(names(content$color_range), features)]
+  missing <- setdiff(names(content$legend_titles), features)
+  if (length(missing) > 0) left_out <- c(left_out, text_left_out_titles(missing))
+  content$legend_titles <- content$legend_titles[intersect(names(content$legend_titles), features)]
   missing <- setdiff(names(content$labels$texts), ids)
   if (length(missing) > 0) left_out <- c(left_out, text_left_out_labels(missing))
   content$labels$texts <- content$labels$texts[intersect(names(content$labels$texts), ids)]
@@ -650,7 +653,7 @@ saved_project_part <- function(content) {
 #' @noRd
 work_state <- function(settings, app = list(), choices = list(), column_types = list()) {
   content <- saved_work("settings", settings, app = app, inputs = list(choices = choices, column_types = column_types))
-  content <- content[c("input_files", "view", "style", "color_range", "labels", "batch", "app")]
+  content <- content[c("input_files", settings_groups(), "app")]
   content$input_files$files <- NULL
   content$app <- content$app["height_follows_image"]
   if (content$app$height_follows_image) content$style$height_mm <- NULL
@@ -668,7 +671,7 @@ work_state <- function(settings, app = list(), choices = list(), column_types = 
 #' @noRd
 saved_work_state <- function(content) {
   work_state(
-    content[c("view", "style", "color_range", "labels", "batch")], content$app,
+    content[settings_groups()], content$app,
     content$input_files$choices, content$input_files$column_types
   )
 }

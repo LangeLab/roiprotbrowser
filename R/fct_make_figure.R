@@ -236,14 +236,14 @@ fill_scale <- function(dataset, settings, values) {
     colors <- category_colors(style$category_palette, length(levels))
     names(colors) <- levels
     return(ggplot2::scale_fill_manual(
-      name = feature, values = colors, breaks = levels, na.value = style$missing_color
+      name = legend_title(settings, feature), values = colors, breaks = levels, na.value = style$missing_color
     ))
   }
   colors <- number_palettes()[[style$number_palette]]
   if (style$reverse_palette) colors <- rev(colors)
   range <- settings$color_range[[feature]]
   ggplot2::scale_fill_gradientn(
-    name = feature, colours = colors,
+    name = legend_title(settings, feature), colours = colors,
     limits = if (is.null(range)) NULL else c(range$min, range$max),
     oob = squish, na.value = style$missing_color,
     guide = ggplot2::guide_colourbar(nbin = 300)

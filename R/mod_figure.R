@@ -34,9 +34,10 @@
 #' @param by_link `TRUE` to send the image by link (see `image_by_link()`).
 #' @param restore A reactive with saved work to put back (see
 #'   `mod_save_server()`): the feature, the style and label controls, the
-#'   color ranges, edited label texts, the crop, the screen size, the
-#'   height and the open sections. It is put back after the dataset has
-#'   the saved choices, and after a new image has dropped its crop.
+#'   color ranges, legend titles, edited label texts, the crop, the screen
+#'   size, the height and the open sections. It is put back after the
+#'   dataset has the saved choices, and after a new image has dropped its
+#'   crop.
 #'
 #' @return The server returns a list of reactives: `settings` (the current
 #'   settings, including the image opacity) and `app` (the app's own
@@ -167,6 +168,35 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       helpText(text_color_range_help(range))
     })
 
+    # ---- legend title, kept per feature ----
+    # the field shows the feature's edited title (empty, with the feature's
+    # name as a hint, when there is none) when the feature changes or saved
+    # work is put back; never in reply to typing, as for the label text. As
+    # for the color range, a typed title belongs to the feature the field
+    # was last filled for, and an echo of a title written for another
+    # feature is not typed
+    legend_titles <- reactiveVal(list())
+    refill_title <- reactiveVal(0)
+    title_feature <- NA_character_
+    title_fills <- feature_fills()
+    observe({
+      f <- feature()
+      refill_title()
+      title <- if (is.na(f)) "" else isolate(legend_titles())[[f]] %||% ""
+      title_feature <<- f
+      title_fills$add(f, title)
+      updateTextInput(session, "legend_title", value = title, placeholder = if (is.na(f)) "" else f)
+    })
+    typed_title <- debounce(reactive(input$legend_title), 600)
+    observeEvent(typed_title(), {
+      f <- title_feature
+      text <- typed_title()
+      titles <- legend_titles()
+      if (is.na(f) || identical(text, titles[[f]] %||% "") || title_fills$from_other(f, text)) return()
+      titles[[f]] <- if (nzchar(trimws(text))) text else NULL
+      legend_titles(titles)
+    }, ignoreInit = TRUE)
+
     # ---- labels: edited texts per ROI ID ----
     label_edits <- reactiveVal(list())
     observe({
@@ -274,7 +304,8 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
         style = list(
           legend = input$legend, font = input$font, font_size_pt = typed()$font_size_pt, width_mm = typed()$width_mm
         ),
-        color_range = if (is.na(f)) list() else ranges[intersect(f, names(ranges))]
+        color_range = if (is.na(f)) list() else ranges[intersect(f, names(ranges))],
+        legend_titles = if (is.na(f)) list() else legend_titles()[intersect(f, names(legend_titles()))]
       )$settings
       fit_height_mm(d, s)
     })
@@ -340,6 +371,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
           font = input$font, font_size_pt = t$font_size_pt, width_mm = t$width_mm, height_mm = height()
         ),
         color_range = color_range(),
+        legend_titles = legend_titles(),
         labels = list(
           show = input$labels_show, texts = label_edits(), seed = t$label_seed,
           font = input$label_font, font_size_pt = t$label_font_size_pt, color = input$label_color,
@@ -382,6 +414,8 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       }
       color_range(content$color_range)
       fill_range(f, if (!is.na(f)) content$color_range[[f]])
+      legend_titles(content$legend_titles)
+      refill_title(refill_title() + 1)
       label_edits(content$labels$texts)
       refill_label(refill_label() + 1)
       crop(content$view$crop)
