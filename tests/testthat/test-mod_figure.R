@@ -2,66 +2,59 @@
 # the made-up files. These tests send the browser's replies in an order a
 # slow computer can give, which the app tests can only meet by chance.
 
-figure_server_args <- function() {
+figure_server_args <- function(restore = reactive(NULL)) {
   parts <- fixture_parts()
   d <- fixture_dataset()
-  list(dataset = reactive(d), messages = reactive(new_messages()), image = reactive(parts$image))
+  list(dataset = reactive(d), messages = reactive(new_messages()), image = reactive(parts$image), restore = restore)
 }
 
-test_that("a color range the app wrote for another feature is not taken for a typed one", {
-  testServer(mod_figure_server, args = figure_server_args(), {
-    session$setInputs(feature = "Vim", color_min = NA, color_max = NA) # the page as it starts
+test_that("saved work fills the color range and legend title only once its feature is shown", {
+  saved <- reactiveVal(NULL)
+  testServer(mod_figure_server, args = figure_server_args(saved), {
+    # the page as it starts: the first feature, empty fields
+    session$setInputs(feature = "Gls", color_min = NA, color_max = NA, legend_title = "")
     session$elapse(700)
-    session$setInputs(color_min = 0, color_max = 10)
-    session$elapse(700)
-    expect_identical(color_range(), list(Vim = list(min = 0, max = 10)))
 
-    # the app fills the fields for Gls (empty), then for Vim (0 to 10); the
-    # browser's reply with Vim's range comes in after Gls is shown again
-    session$setInputs(feature = "Gls", color_min = NA, color_max = NA)
+    # saved work for Vim is put back while Gls is still shown: the fields
+    # stay Gls's, so the browser's reply cannot carry Vim's range or title
+    saved(list(content = reopened(fixture_saved_work())))
+    session$flushReact()
+    expect_identical(range_feature(), "Gls")
+    expect_identical(title_feature(), "Gls")
+    session$setInputs(color_min = NA, color_max = NA, legend_title = "")
     session$elapse(700)
+    expect_identical(color_range(), list(Vim = list(min = 0, max = 10), Actb = list(min = NA_real_, max = 5)))
+    expect_identical(legend_titles(), list(Vim = "Vimentin (a.u.)", Actb = "Actin"))
+
+    # Vim is shown: now its fields are filled, and the reply keeps them
     session$setInputs(feature = "Vim")
-    session$setInputs(feature = "Gls")
-    session$setInputs(color_min = 0L, color_max = 10L)
+    expect_identical(range_feature(), "Vim")
+    expect_identical(title_feature(), "Vim")
+    session$setInputs(color_min = 0L, color_max = 10L, legend_title = "Vimentin (a.u.)")
     session$elapse(700)
-    expect_identical(color_range(), list(Vim = list(min = 0, max = 10)))
-
-    # typed for Gls by the user: kept for Gls
-    session$setInputs(color_min = 1, color_max = 5)
-    session$elapse(700)
-    expect_identical(color_range()$Gls, list(min = 1, max = 5))
+    expect_identical(color_range()$Vim, list(min = 0, max = 10))
+    expect_null(color_range()$Gls)
+    expect_null(legend_titles()$Gls)
   })
 })
 
-test_that("a legend title the app wrote for another feature is not taken for a typed one", {
+test_that("a range or title cleared just after switching features is cleared", {
   testServer(mod_figure_server, args = figure_server_args(), {
-    session$setInputs(feature = "Vim", legend_title = "") # the page as it starts
+    session$setInputs(feature = "Vim", color_min = NA, color_max = NA, legend_title = "")
     session$elapse(700)
-    session$setInputs(legend_title = "Vimentin")
+    session$setInputs(color_min = 0, color_max = 10, legend_title = "Vimentin")
     session$elapse(700)
+    expect_identical(color_range(), list(Vim = list(min = 0, max = 10)))
     expect_identical(legend_titles(), list(Vim = "Vimentin"))
 
-    session$setInputs(feature = "Gls", legend_title = "")
+    # to Gls (empty fields) and back, then emptied at once
+    session$setInputs(feature = "Gls", color_min = NA, color_max = NA, legend_title = "")
     session$elapse(700)
-    session$setInputs(feature = "Vim")
-    session$setInputs(feature = "Gls")
-    session$setInputs(legend_title = "Vimentin")
+    session$setInputs(feature = "Vim", color_min = 0L, color_max = 10L, legend_title = "Vimentin")
     session$elapse(700)
-    expect_identical(legend_titles(), list(Vim = "Vimentin"))
-
-    session$setInputs(legend_title = "Glutaminase")
+    session$setInputs(color_min = NA, color_max = NA, legend_title = "")
     session$elapse(700)
-    expect_identical(legend_titles()$Gls, "Glutaminase")
+    expect_length(color_range(), 0)
+    expect_length(legend_titles(), 0)
   })
-})
-
-test_that("feature_fills() knows the values the app wrote for other features, for a few seconds", {
-  fills <- feature_fills(seconds = 60)
-  fills$add("Vim", list(min = 0, max = 10))
-  expect_true(fills$from_other("Gls", list(min = 0, max = 10)))
-  expect_false(fills$from_other("Vim", list(min = 0, max = 10)))
-  expect_false(fills$from_other("Gls", list(min = 1, max = 10)))
-  old <- feature_fills(seconds = 0)
-  old$add("Vim", "Vimentin")
-  expect_false(old$from_other("Gls", "Vimentin"))
 })

@@ -136,27 +136,26 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     }, ignoreInit = TRUE)
 
     # ---- color range, remembered per feature ----
-    # the app fills Min and Max for a feature when it is shown (and when
-    # saved work is put back, a moment before its feature is shown). A typed
-    # range belongs to the feature the fields were last filled for; the
-    # browser's echo of a range the app wrote for another feature is not
-    # typed (see `feature_fills()`)
+    # the app fills Min and Max with a feature's range only while that
+    # feature is shown, and a typed range belongs to the feature the fields
+    # were last filled for. Saved work does not fill them for its feature
+    # before it is shown: the browser sends back what the app writes a
+    # moment later, and that reply would come in while the other feature is
+    # still shown
     color_range <- reactiveVal(list())
-    range_feature <- NA_character_
-    range_fills <- feature_fills()
-    fill_range <- function(f, range) {
-      range <- as_range(range)
-      range_feature <<- f
-      range_fills$add(f, range)
+    range_feature <- reactiveVal(NA_character_)
+    fill_range <- function(f) {
+      range <- as_range(if (!is.na(f)) color_range()[[f]])
+      range_feature(f)
       updateNumericInput(session, "color_min", value = range$min)
       updateNumericInput(session, "color_max", value = range$max)
     }
-    observeEvent(feature(), fill_range(feature(), color_range()[[feature()]]))
+    observeEvent(feature(), fill_range(feature()))
     typed_range <- debounce(reactive(list(min = input$color_min, max = input$color_max)), 600)
     observeEvent(typed_range(), {
-      f <- range_feature
+      f <- range_feature()
       range <- as_range(typed_range())
-      if (is.na(f) || range_fills$from_other(f, range)) return()
+      if (is.na(f)) return()
       ranges <- color_range()
       ranges[[f]] <- if (all(is.na(unlist(range)))) NULL else range
       color_range(ranges)
@@ -172,27 +171,24 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # the field shows the feature's edited title (empty, with the feature's
     # name as a hint, when there is none) when the feature changes or saved
     # work is put back; never in reply to typing, as for the label text. As
-    # for the color range, a typed title belongs to the feature the field
-    # was last filled for, and an echo of a title written for another
-    # feature is not typed
+    # for the color range, it is filled only for the feature shown, and a
+    # typed title belongs to the feature the field was last filled for
     legend_titles <- reactiveVal(list())
     refill_title <- reactiveVal(0)
-    title_feature <- NA_character_
-    title_fills <- feature_fills()
+    title_feature <- reactiveVal(NA_character_)
     observe({
       f <- feature()
       refill_title()
+      title_feature(f)
       title <- if (is.na(f)) "" else isolate(legend_titles())[[f]] %||% ""
-      title_feature <<- f
-      title_fills$add(f, title)
       updateTextInput(session, "legend_title", value = title, placeholder = if (is.na(f)) "" else f)
     })
     typed_title <- debounce(reactive(input$legend_title), 600)
     observeEvent(typed_title(), {
-      f <- title_feature
+      f <- title_feature()
       text <- typed_title()
       titles <- legend_titles()
-      if (is.na(f) || identical(text, titles[[f]] %||% "") || title_fills$from_other(f, text)) return()
+      if (is.na(f) || identical(text, titles[[f]] %||% "")) return()
       titles[[f]] <- if (nzchar(trimws(text))) text else NULL
       legend_titles(titles)
     }, ignoreInit = TRUE)
@@ -412,8 +408,10 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       } else {
         f <- feature()
       }
+      # the fields show the range of the feature shown now; the saved
+      # feature's range comes in when it is shown
       color_range(content$color_range)
-      fill_range(f, if (!is.na(f)) content$color_range[[f]])
+      fill_range(feature())
       legend_titles(content$legend_titles)
       refill_title(refill_title() + 1)
       label_edits(content$labels$texts)
@@ -505,35 +503,6 @@ as_range <- function(range) {
   list(min = one(range$min), max = one(range$max))
 }
 
-#' What the app wrote into fields that belong to one feature
-#'
-#' The browser sends back each value the app writes into a field, a moment
-#' later; by then another feature may be shown (saved work fills the
-#' fields for its feature just before that feature is shown). So the app
-#' notes each value it writes, with its feature and the time: a value that
-#' comes back within `seconds` and was written for another feature is the
-#' app's own, not typed. Like the fitted height's check in
-#' `mod_figure_server()`.
-#'
-#' @param seconds How long a written value counts as the app's own.
-#' @return A list of two functions: `add(feature, value)` notes a value
-#'   written for a feature; `from_other(feature, value)` is `TRUE` when the
-#'   value was written for another feature within `seconds`.
-#' @noRd
-feature_fills <- function(seconds = 5) {
-  fills <- list()
-  list(
-    add = function(feature, value) {
-      fills <<- c(utils::tail(fills, 9), list(list(feature = feature, value = value, time = Sys.time())))
-    },
-    from_other = function(feature, value) {
-      any(vapply(fills, function(x) {
-        !identical(x$feature, feature) && identical(x$value, value) &&
-          difftime(Sys.time(), x$time, units = "secs") < seconds
-      }, logical(1)))
-    }
-  )
-}
 
 #' Widths for the screen copy of the image
 #'
