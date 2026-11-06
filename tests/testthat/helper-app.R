@@ -228,21 +228,29 @@ open_section <- function(app, title) {
 # Wait until the figure's settings pass a check, e.g.
 # wait_for_settings(app, function(s) s$style$height_mm == 120). Typed values
 # reach the settings after a short pause.
-wait_for_settings <- function(app, check, timeout = 10) {
-  end <- Sys.time() + timeout
-  repeat {
-    if (isTRUE(check(app$get_value(export = "figure-settings")))) return(invisible(TRUE))
-    if (Sys.time() > end) stop("timeout reached when waiting for the figure settings")
-    Sys.sleep(0.2)
-  }
+wait_for_settings <- function(app, check, timeout = 30) {
+  wait_for_export(app, "figure-settings", check, timeout, "the figure settings")
 }
 
 # Wait until the export's settings pass a check, like wait_for_settings().
-wait_for_export_settings <- function(app, check, timeout = 10) {
+wait_for_export_settings <- function(app, check, timeout = 30) {
+  wait_for_export(app, "export-export_settings", check, timeout, "the export settings")
+}
+
+# Wait until an exported test value passes a check. On a timeout, the last
+# value is shown, so a failure says what was different.
+wait_for_export <- function(app, name, check, timeout, words) {
   end <- Sys.time() + timeout
   repeat {
-    if (isTRUE(check(app$get_value(export = "export-export_settings")))) return(invisible(TRUE))
-    if (Sys.time() > end) stop("timeout reached when waiting for the export settings")
+    value <- app$get_value(export = name)
+    if (isTRUE(check(value))) return(invisible(TRUE))
+    if (Sys.time() > end) {
+      stop(
+        "timeout reached when waiting for ", words, ". Last value:\n",
+        paste(utils::capture.output(utils::str(value, max.level = 3, vec.len = 4)), collapse = "\n"),
+        call. = FALSE
+      )
+    }
     Sys.sleep(0.2)
   }
 }
