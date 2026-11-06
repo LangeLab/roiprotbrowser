@@ -1,5 +1,88 @@
 # Helpers for the app tests (shinytest2). Everything uses the made-up files.
 
+# The browser the app tests run in: the one in CHROMOTE_CHROME if set,
+# else Chrome (as chromote finds it, or installed for this user only on
+# Windows), else Microsoft Edge (on every Windows computer). Looked up
+# once per run, so chromote's "Google Chrome was not found" is not printed
+# for every test. "" when there is none.
+app_browser <- local({
+  found <- NULL
+  function() {
+    if (is.null(found)) {
+      found <<- find_app_browser()
+      if (is_edge(found)) {
+        ok <- tryCatch(start_edge(found), error = function(e) FALSE)
+        if (!isTRUE(ok)) found <<- ""
+      }
+    }
+    found
+  }
+})
+
+find_app_browser <- function() {
+  set <- Sys.getenv("CHROMOTE_CHROME")
+  if (nzchar(set)) return(if (file.exists(set)) set else "")
+  chrome <- suppressMessages(chromote::find_chrome())
+  if (length(chrome) == 1 && nzchar(chrome)) return(chrome)
+  # Chrome installed for one user only (in AppData\Local), which chromote
+  # does not look for; chromote reads CHROMOTE_CHROME when it starts it
+  local <- Sys.getenv("LOCALAPPDATA")
+  chrome <- if (nzchar(local)) file.path(local, "Google", "Chrome", "Application", "chrome.exe") else ""
+  if (file.exists(chrome)) {
+    Sys.setenv(CHROMOTE_CHROME = chrome)
+    return(chrome)
+  }
+  folders <- Sys.getenv(c("ProgramFiles(x86)", "ProgramFiles"))
+  edge <- file.path(folders[nzchar(folders)], "Microsoft", "Edge", "Application", "msedge.exe")
+  edge <- edge[file.exists(edge)]
+  if (length(edge) == 0) "" else edge[1]
+}
+
+is_edge <- function(path) identical(tolower(basename(path)), "msedge.exe")
+
+# Edge's msedge.exe hands the browser to a second process and exits at
+# once, which chromote takes for a failed start ("Cannot find an available
+# port"). So Edge is started here, headless, with its own profile folder
+# (else it joins an Edge that is already open), and chromote connects to
+# its debugging port. It is closed when the test run ends. TRUE once
+# chromote is connected.
+start_edge <- function(path) {
+  port <- httpuv::randomPort()
+  profile <- tempfile("edge-profile-")
+  processx::process$new(path, c(
+    "--headless", paste0("--remote-debugging-port=", port), paste0("--user-data-dir=", profile),
+    "--no-first-run", chromote::default_chrome_args(), "about:blank"
+  ))
+  end <- Sys.time() + 20
+  repeat {
+    up <- tryCatch(
+      length(readLines(sprintf("http://127.0.0.1:%d/json/version", port), warn = FALSE)) > 0,
+      error = function(e) FALSE, warning = function(w) FALSE
+    )
+    if (up) break
+    if (Sys.time() > end) return(FALSE)
+    Sys.sleep(0.2)
+  }
+  browser <- chromote::Chromote$new(browser = chromote::ChromeRemote$new(host = "127.0.0.1", port = port))
+  chromote::set_default_chromote_object(browser)
+  withr::defer({
+    try(browser$close(), silent = TRUE)
+    stop_edge(profile)
+    unlink(profile, recursive = TRUE)
+  }, envir = if (testthat::is_testing()) testthat::teardown_env() else globalenv())
+  TRUE
+}
+
+# Stop the Edge processes that use this profile folder (they are not
+# children of R, since msedge.exe hands over and exits).
+stop_edge <- function(profile) {
+  processes <- ps::ps()
+  for (p in processes$ps_handle[processes$name == "msedge.exe"]) {
+    uses <- tryCatch(any(grepl(profile, ps::ps_cmdline(p), fixed = TRUE)), error = function(e) FALSE)
+    if (uses) try(ps::ps_kill(p), silent = TRUE)
+  }
+}
+
 # Start the app in a headless browser. `app_fn` starts it; it must call
 # library(roiprotbrowser) itself (shinytest2 loads the package under
 # development there). The app stops when the test ends.
@@ -15,7 +98,10 @@ start_app <- function(app_fn = function() {
                       env = parent.frame(), user = "", password = "") {
   skip_on_cran()
   skip_if_not_installed("shinytest2")
-  skip_if(is.null(chromote::find_chrome()), "no Chrome to run the app in")
+  skip_if(
+    !nzchar(app_browser()),
+    "no browser for the app tests: install Chrome, Edge, Chromium or Brave, or set CHROMOTE_CHROME to one"
+  )
   with_password <- eval(bquote(function() {
     Sys.setenv(APP_USER = .(user), APP_PASSWORD = .(password))
     (.(app_fn))()

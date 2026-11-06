@@ -82,6 +82,12 @@ Good to know:
 - Dependencies recorded with [renv](https://rstudio.github.io/renv/)
   in `renv.lock`.
 - Tests: `devtools::test()`. Full check: `devtools::check()`.
+- The app tests run the app in a headless browser: Google Chrome (or
+  Chromium or Brave), also when Chrome is installed for your user only
+  (Windows, in `AppData\Local`), otherwise Microsoft Edge, which every
+  Windows computer has. To use another browser, set
+  `CHROMOTE_CHROME` to its program file, e.g. in `.Renviron`. Without a
+  browser the app tests are skipped, with one reason in the summary.
 - Test files in `tests/testthat/fixtures/` (see the README there).
 
 ## License
