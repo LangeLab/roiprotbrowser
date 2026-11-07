@@ -206,11 +206,38 @@ file_format <- function(file) {
 #' @return File names, in the order of `features`.
 #' @noRd
 export_file_names <- function(features, format) {
-  x <- gsub("\u00b5", "u", enc2utf8(as.character(features)), fixed = TRUE)
+  paste0(safe_file_stems(features), ".", export_formats()[[format]])
+}
+
+#' The name of a downloaded file: the typed name, or the default
+#'
+#' The typed name is made safe as in `export_file_names()`. An ending typed
+#' with it (".png", ".tif", ".tiff", ".pdf", ".svg" or ".zip") is dropped,
+#' since the ending follows the file format. An empty name, or one with
+#' nothing usable in it, gives the default.
+#'
+#' @param typed The typed name (may be `NULL`).
+#' @param default The default name, without ending (already safe).
+#' @param ending The ending to add, e.g. "png", "tif" or "zip".
+#' @return One file name.
+#' @noRd
+typed_file_name <- function(typed, default, ending) {
+  typed <- if (length(typed) == 0 || is.na(typed[1])) "" else trimws(as.character(typed[1]))
+  typed <- sub("\\.(png|tiff?|pdf|svg|zip)$", "", typed, ignore.case = TRUE)
+  paste0(safe_file_stems(typed, fallback = default), ".", ending)
+}
+
+#' File names without ending, safe on any computer (see `export_file_names()`)
+#'
+#' @param x Names.
+#' @param fallback The name used for a name with nothing usable in it.
+#' @noRd
+safe_file_stems <- function(x, fallback = "feature") {
+  x <- gsub("\u00b5", "u", enc2utf8(as.character(x)), fixed = TRUE)
   x <- gsub("[^A-Za-z0-9._-]+", "_", x)
   x <- gsub("^[._]+|[._]+$", "", x)
   x <- sub("[._]+$", "", substr(x, 1, 80))
-  x[is.na(x) | x == ""] <- "feature"
+  x[is.na(x) | x == ""] <- fallback
   reserved <- c("CON", "PRN", "AUX", "NUL", paste0("COM", 1:9), paste0("LPT", 1:9))
   windows <- toupper(sub("\\..*", "", x)) %in% reserved
   x[windows] <- paste0(x[windows], "_")
@@ -226,7 +253,7 @@ export_file_names <- function(features, format) {
     x[i] <- name
     taken <- c(taken, tolower(name))
   }
-  paste0(x, ".", export_formats()[[format]])
+  x
 }
 
 #' Draw a figure into a file

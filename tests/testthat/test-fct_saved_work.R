@@ -50,7 +50,22 @@ test_that("a style file holds only the look, and opens again the same", {
   expect_identical(content$about$save_type, "style")
   expect_identical(content$style, changed_settings()$style)
   expect_identical(content$labels, changed_settings()$labels[c("font", "font_size_pt", "color", "halo_color")])
-  expect_identical(content$app, list(height_follows_image = FALSE))
+  expect_identical(content$app, list(height_follows_image = FALSE, size_kept = "height"))
+})
+
+test_that("the size kept with the locked ratio is saved, and older files keep the width", {
+  expect_identical(saved_work("settings", figure_settings())$app$size_kept, "width")
+  for (type in c("settings", "style")) {
+    json <- jsonlite::fromJSON(saved_work_json(fixture_saved_work(type)), simplifyVector = FALSE)
+    expect_identical(check_saved_work(json)$app$size_kept, "height", label = type)
+    # saved before the lock worked both ways: the width was kept
+    json$app$size_kept <- NULL
+    expect_identical(check_saved_work(json)$app$size_kept, "width", label = type)
+    # a value that cannot be used is a problem
+    json$app$size_kept <- "depth"
+    err <- tryCatch(check_saved_work(json), roiprot_problem = function(e) conditionMessage(e))
+    expect_match(err, "app$size_kept", fixed = TRUE, label = type)
+  }
 })
 
 test_that("a file saved before legend titles and hiding ROIs without a value opens with their defaults", {
@@ -386,6 +401,13 @@ test_that("work_state() leaves out the date, the files, the screen and a height 
   }
   expect_false(identical(typed(90), typed(120)))
   expect_false(identical(typed(90), follows(90)))
+  # with the height kept, the width is the one that follows
+  height_kept <- function(width, height) {
+    s <- figure_settings(style = list(width_mm = width, height_mm = height))
+    work_state(s, list(height_follows_image = TRUE, size_kept = "height"))
+  }
+  expect_identical(height_kept(100, 90), height_kept(150, 90))
+  expect_false(identical(height_kept(100, 90), height_kept(100, 120)))
 })
 
 test_that("whole numbers from the browser give the same state as the defaults", {

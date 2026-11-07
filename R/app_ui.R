@@ -45,6 +45,7 @@ app_ui <- function(request) {
 						h5("Style"),
 						mod_figure_style_ui("figure"),
 						h5("Export"),
+						mod_figure_size_ui("figure"),
 						mod_export_ui("export"),
 						h5("Save your work"),
 						mod_save_ui("save", limits)

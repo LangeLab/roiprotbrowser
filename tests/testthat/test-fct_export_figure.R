@@ -364,6 +364,22 @@ test_that("file names made from feature names are safe on any computer, and each
   expect_true(all(grepl("^[A-Za-z0-9._-]+$", export_file_names(c("\u00e9t\u00e9 1", "x\ty"), "png"))))
 })
 
+test_that("typed_file_name() uses the typed name, made safe, or the default", {
+  expect_identical(typed_file_name("slide5_Vim", "Vim", "png"), "slide5_Vim.png")
+  expect_identical(typed_file_name("  Tumor region (\u00b5m) ", "Vim", "svg"), "Tumor_region_um.svg")
+  # the ending follows the format, whatever ending was typed
+  expect_identical(typed_file_name("fig.PNG", "Vim", "svg"), "fig.svg")
+  expect_identical(typed_file_name("fig.tiff", "Vim", "tif"), "fig.tif")
+  expect_identical(typed_file_name("batch.zip", "figures", "zip"), "batch.zip")
+  expect_identical(typed_file_name("v1.2", "Vim", "pdf"), "v1.2.pdf")
+  # empty, or nothing usable: the default
+  for (typed in list(NULL, NA_character_, "", "   ", "///", ".png")) {
+    expect_identical(typed_file_name(typed, "Vim", "png"), "Vim.png")
+  }
+  expect_identical(typed_file_name("con", "Vim", "png"), "con_.png")
+  expect_identical(nchar(typed_file_name(strrep("a", 200), "Vim", "zip")), 84L)
+})
+
 test_that("pdf_font_names() reads the fonts without the subset prefix", {
   file <- withr::local_tempfile(fileext = ".pdf")
   writeLines(c("%PDF-1.5", "<< /Type /Font /BaseFont /ABCDEF+LiberationSans >>", "<< /BaseFont /Helvetica >>"), file)

@@ -11,6 +11,11 @@
 #' message (see `app_settings()`). A file that cannot be made shows its
 #' problem below the buttons.
 #'
+#' The file name and the zip's name can be typed (see `typed_file_name()`);
+#' the file name is filled with the feature's name each time the feature
+#' changes, the zip's with "figures". The files inside a zip keep the
+#' features' names. Typed names are not saved with the work.
+#'
 #' @param id Module ID.
 #' @param dataset The dataset reactive from `mod_dataset_server()`.
 #' @param settings The settings reactive from `mod_figure_server()`
@@ -33,12 +38,14 @@ mod_export_ui <- function(id) {
       numericInput(ns("dpi"), "dpi", value = style$dpi, min = 50, max = 2400, step = 50)
     ),
     uiOutput(ns("size")),
+    textInput(ns("file_name"), text_file_name_label(style$export_format), value = "figure"),
     downloadButton(ns("download"), "Download the figure", class = "btn-sm"),
     helpText(text_export_help()),
     selectizeInput(
       ns("batch_features"), "Several features, one file each", choices = NULL, multiple = TRUE,
       options = list(placeholder = "Type to search")
     ),
+    textInput(ns("zip_name"), text_zip_name_label(), value = zip_default_name()),
     downloadButton(ns("download_zip"), "Download as zip", class = "btn-sm"),
     helpText(text_batch_help()),
     uiOutput(ns("messages"))
@@ -87,6 +94,28 @@ mod_export_server <- function(id, dataset, settings, limits = upload_limits(), r
 
     output$size <- renderUI(helpText(text_export_size(export_settings()$style)))
 
+    # the file name: filled with the feature's name, again each time the
+    # feature changes (also when saved work is put back); a typed name is
+    # used for the downloads until then, and is not saved with the work
+    default_name <- reactive({
+      feature <- settings()$view$feature
+      safe_file_stems(if (length(feature) == 0 || is.na(feature)) "figure" else feature)
+    })
+    sent_name <- "figure"
+    observe({
+      name <- default_name()
+      if (identical(name, sent_name)) return()
+      updateTextInput(session, "file_name", value = name)
+      sent_name <<- name
+    })
+    observeEvent(input$export_format, {
+      updateTextInput(session, "file_name", label = text_file_name_label(input$export_format))
+    }, ignoreInit = TRUE)
+    file_names <- reactive(list(
+      figure = typed_file_name(input$file_name, default_name(), export_formats()[[export_settings()$style$export_format]]),
+      zip = typed_file_name(input$zip_name, zip_default_name(), "zip")
+    ))
+
     # what the last download said (e.g. a note, or why it could not be made)
     last_messages <- reactiveVal(new_messages())
     output$messages <- renderUI(messages_ui(rbind(checked()$messages, last_messages())))
@@ -104,11 +133,7 @@ mod_export_server <- function(id, dataset, settings, limits = upload_limits(), r
     }
 
     output$download <- downloadHandler(
-      filename = function() {
-        s <- export_settings()
-        feature <- s$view$feature
-        export_file_names(if (is.na(feature)) "figure" else feature, s$style$export_format)
-      },
+      filename = function() file_names()$figure,
       content = function(file) {
         req(dataset())
         s <- export_settings()
@@ -117,7 +142,7 @@ mod_export_server <- function(id, dataset, settings, limits = upload_limits(), r
     )
 
     output$download_zip <- downloadHandler(
-      filename = function() "figures.zip",
+      filename = function() file_names()$zip,
       content = function(file) {
         req(dataset())
         s <- export_settings()
@@ -132,11 +157,15 @@ mod_export_server <- function(id, dataset, settings, limits = upload_limits(), r
       contentType = "application/zip"
     )
 
-    exportTestValues(export_settings = export_settings())
+    exportTestValues(export_settings = export_settings(), file_names = file_names())
 
     export_settings
   })
 }
+
+#' The zip's name before the user changes it, without ending
+#' @noRd
+zip_default_name <- function() "figures"
 
 #' The export formats for a drop-down
 #'

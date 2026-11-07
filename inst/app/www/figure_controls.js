@@ -98,8 +98,8 @@ var roiprotFigureAreas = {};
 
 // Whether zoom is on, by figure. ggiraph 0.9.6 turns zoom on and off with
 // the magnifier button, but its button fails before it changes its icon,
-// so the icon cannot tell; the clicks are counted here instead. A new
-// figure starts with zoom off.
+// so the icon cannot tell; the clicks are counted here instead, and the
+// icon is set from the count. A new figure starts with zoom off.
 var roiprotZoomOn = {};
 
 function roiprotZoomButton(figure) {
@@ -112,8 +112,41 @@ function roiprotZoomIsOn(figure) {
 
 $(document).on("click", ".ggiraph-toolbar-icon-zoom_onoff", function () {
   var figure = this.closest(".html-widget-output");
-  if (figure) roiprotZoomOn[figure.id] = !roiprotZoomOn[figure.id];
+  if (!figure) return;
+  roiprotZoomOn[figure.id] = !roiprotZoomOn[figure.id];
+  roiprotShowZoomState(figure);
 });
+
+// The magnifier's two looks, as ggiraph 0.9.6 has them: plain while zoom
+// is off (a click turns it on), crossed out while zoom is on.
+var roiprotZoomIcons = {
+  off: {
+    tooltip: "activate pan/zoom", add: "neutral", remove: "drop",
+    icon: "<svg xmlns='http://www.w3.org/2000/svg' role='img' viewBox='0 0 512 512'><g>" +
+      "<ellipse ry='150' rx='150' cy='213' cx='203.5' stroke-width='50' fill='transparent'/>" +
+      "<line y2='455.5' x2='416' y1='331.5' x1='301' stroke-width='50'/></g></svg>"
+  },
+  on: {
+    tooltip: "deactivate pan/zoom", add: "drop", remove: "neutral",
+    icon: "<svg xmlns='http://www.w3.org/2000/svg' role='img' viewBox='0 0 512 512'><g>" +
+      "<ellipse ry='150' rx='150' cy='213' cx='203.5' stroke-width='50' fill='transparent'/>" +
+      "<line y2='455.5' x2='416' y1='331.5' x1='301' stroke-width='50'/>" +
+      "<line y2='455' x2='0' y1='0' x1='416' stroke-width='30'/></g></svg>"
+  }
+};
+
+// Set the magnifier's look from the counted state (#23): ggiraph 0.9.6's
+// own click handler fails before it does. Set from the state, not
+// toggled, so a ggiraph that changes the icon itself gives the same look.
+function roiprotShowZoomState(figure) {
+  var button = roiprotZoomButton(figure);
+  if (!button) return;
+  var look = roiprotZoomIsOn(figure) ? roiprotZoomIcons.on : roiprotZoomIcons.off;
+  button.setAttribute("title", look.tooltip);
+  button.classList.add(look.add);
+  button.classList.remove(look.remove);
+  button.innerHTML = look.icon;
+}
 
 // Put `fractions` of the image in view. `like` is a d3 zoom transform of
 // the old figure, so the new one is of the same kind; `limits` are the

@@ -217,6 +217,22 @@ figure_zoom_on <- function(app) {
   app$get_js("roiprotZoomIsOn(document.getElementById('figure-figure'))")
 }
 
+# What the magnifier button shows: its tooltip, its class ("drop" while
+# zoom is on, "neutral" while off) and the number of lines in its icon
+# (2 for the crossed-out magnifier, 1 for the plain one).
+figure_zoom_icon <- function(app) {
+  app$get_js(paste(
+    "const b = document.querySelector('#figure-figure .ggiraph-toolbar-icon-zoom_onoff');",
+    "({title: b.getAttribute('title'), drop: b.classList.contains('drop'),",
+    "neutral: b.classList.contains('neutral'), lines: b.querySelectorAll('line').length})"
+  ))
+}
+
+# Click the magnifier button, as a user does.
+click_zoom_button <- function(app) {
+  app$run_js("document.querySelector('#figure-figure .ggiraph-toolbar-icon-zoom_onoff').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+}
+
 # Set inputs that draw the figure again, and wait until the new drawing is
 # shown and has had its zoom put back (the browser does it just after).
 redraw_figure <- function(app, ...) {
@@ -307,14 +323,15 @@ change_everything <- function(app) {
   app$set_inputs(`figure-label_text` = "Tumor A")
   app$set_inputs(`figure-crop_left` = 20, `figure-crop_right` = 150, `figure-crop_bottom` = 10, `figure-crop_top` = 180)
   app$click("figure-crop_apply")
+  # with the ratio locked: the typed height stays and the width follows
   app$set_inputs(`figure-height_mm` = 90)
-  app$wait_for_value(input = "figure-height_auto", ignore = list(NULL, TRUE))
   app$set_inputs(`figure-image_opacity` = 0.4)
   app$set_inputs(`export-dpi` = 150, `export-export_format` = "tiff", `export-batch_features` = c("Vim", "Grade"))
   wait_for_export_settings(app, function(s) {
     identical(s$labels$texts, list(roi_2 = "Tumor A")) && isTRUE(all.equal(s$color_range$Vim, list(min = 0, max = 10))) &&
       identical(s$legend_titles, list(Vim = "Vimentin (a.u.)")) && isTRUE(s$style$hide_missing) &&
-      s$style$height_mm == 90 && s$style$dpi == 150 && length(s$batch$features) == 2 && !is.null(s$view$crop)
+      s$style$height_mm == 90 && s$style$width_mm < 150 && s$style$dpi == 150 && length(s$batch$features) == 2 &&
+      !is.null(s$view$crop)
   })
   app$get_value(export = "export-export_settings")
 }
@@ -322,7 +339,8 @@ change_everything <- function(app) {
 # The things that are not in the settings, as the page shows them.
 expect_app_state_back <- function(app) {
   expect_identical(app$get_value(input = "figure-screen_px"), "1000")
-  expect_false(app$get_value(input = "figure-height_auto"))
+  # the ratio still locked, with the height kept
+  expect_true(app$get_value(input = "figure-height_auto"))
   expect_identical(app$get_value(input = "figure-height_mm"), 90L)
   expect_identical(figure_image_opacity(app), "0.4")
   expect_equal(figure_image_size(app), c(130, 170))

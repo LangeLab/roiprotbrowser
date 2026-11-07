@@ -370,6 +370,26 @@ test_that("fit_height_mm() gives the height at which the image fills the width",
   expect_gt(fit_height_mm(d, settings_for("Vim", view = wide, style = list(width_mm = 100))), 10)
 })
 
+test_that("fit_width_mm() gives the width at which the image fills the height", {
+  d <- fixture_dataset() # a square image
+  # 2 mm margins all round: a 96 mm square image
+  expect_identical(fit_width_mm(d, settings_for("Vim", style = list(legend = FALSE, height_mm = 100))), 100)
+  # a crop twice as tall as it is wide
+  tall <- list(crop = list(x_min = 0, x_max = 50, y_min = 0, y_max = 100))
+  expect_identical(fit_width_mm(d, settings_for("Vim", view = tall, style = list(legend = FALSE, height_mm = 196))), 100)
+  # the legend takes some width, so the figure is wider than the image
+  expect_gt(fit_width_mm(d, settings_for("Vim", style = list(height_mm = 100))), 110)
+  # the other way round from fit_height_mm(), up to rounding to whole mm
+  for (height in c(60, 90, 140)) {
+    s <- settings_for("Vim", view = tall, style = list(height_mm = height))
+    s$style$width_mm <- fit_width_mm(d, s)
+    expect_lte(abs(fit_height_mm(d, s) - height), 1)
+  }
+  # within the allowed widths
+  wide <- list(crop = list(x_min = 0, x_max = 200, y_min = 0, y_max = 2))
+  expect_identical(fit_width_mm(d, settings_for("Vim", view = wide, style = list(height_mm = 500))), 1000)
+})
+
 # ---- picture snapshots (made-up files only) -----------------------------------------------
 
 test_that("the figure looks as before", {

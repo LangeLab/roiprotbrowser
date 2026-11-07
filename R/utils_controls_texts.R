@@ -53,9 +53,14 @@ text_scale_bar_help <- function() {
 
 text_size_help <- function() {
   paste(
-    "The print size of the figure. Fonts and lines are in points at this size; the screen shows a scaled copy.",
-    "The height fits the image (or the crop) and the legend, until you type a height."
+    "The size of the exported file. Fonts and lines are in points at this size; the screen shows a scaled copy.",
+    "With the ratio locked, the size you type stays and the other one follows, so the image fills the figure.",
+    "Unlocked, both are yours; the image keeps its shape, with empty space around it."
   )
+}
+
+text_ratio_lock_label <- function() {
+  "Lock the ratio to the image"
 }
 
 text_legend_title_help <- function() {

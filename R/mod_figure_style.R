@@ -1,9 +1,32 @@
+#' The figure's size: width, height and the ratio lock
+#'
+#' At the top of the Export section: one size for the screen and the
+#' export, so the screen shows what is exported. They share the module ID
+#' of `mod_figure_ui()`; the server part is in `mod_figure_server()`.
+#'
+#' @param id Module ID (the figure's).
+#' @noRd
+mod_figure_size_ui <- function(id) {
+  ns <- NS(id)
+  style <- figure_settings()$style
+  tagList(
+    bslib::layout_columns(
+      col_widths = c(6, 6), gap = "0.5rem",
+      numericInput(ns("width_mm"), "Width (mm)", value = style$width_mm, min = 10, max = 1000),
+      numericInput(ns("height_mm"), "Height (mm)", value = style$height_mm, min = 10, max = 1000)
+    ),
+    checkboxInput(ns("height_auto"), text_ratio_lock_label(), TRUE),
+    helpText(text_size_help())
+  )
+}
+
 #' The figure's style controls
 #'
 #' Sections that fold open, in the sidebar: colors, ROIs, image, legend
-#' and scale bar, text and size, labels, and crop. They share the module
-#' ID of `mod_figure_ui()`; the server part is in `mod_figure_server()`.
-#' Every control starts at the default of [figure_settings()].
+#' and scale bar, text, labels, and crop (the size is in the Export
+#' section, see `mod_figure_size_ui()`). They share the module ID of
+#' `mod_figure_ui()`; the server part is in `mod_figure_server()`. Every
+#' control starts at the default of [figure_settings()].
 #'
 #' @param id Module ID (the figure's).
 #' @noRd
@@ -73,17 +96,11 @@ mod_figure_style_ui <- function(id) {
       helpText(text_scale_bar_help())
     ),
     bslib::accordion_panel(
-      "Text and size",
+      "Text",
       two(
         selectInput(ns("font"), "Font", choices = fonts, selected = style$font),
         numericInput(ns("font_size_pt"), "Font size (pt)", value = style$font_size_pt, min = 2, max = 72)
-      ),
-      two(
-        numericInput(ns("width_mm"), "Width (mm)", value = style$width_mm, min = 10, max = 1000),
-        numericInput(ns("height_mm"), "Height (mm)", value = style$height_mm, min = 10, max = 1000)
-      ),
-      checkboxInput(ns("height_auto"), "Height follows the image's shape", TRUE),
-      helpText(text_size_help())
+      )
     ),
     bslib::accordion_panel(
       "Labels",
@@ -185,9 +202,10 @@ crop_view_button <- function(id, figure_id) {
 #'
 #' For putting saved work back: for each setting in `style` and `labels`,
 #' the control's ID and kind ("slider", "color", "checkbox", "number" or
-#' "select"). The height, the label outline, the edited label texts and
-#' the legend titles are put back by `mod_figure_server()` itself; the dpi
-#' and the file format by `mod_export_server()`.
+#' "select"). The width and height (with the ratio lock), the label
+#' outline, the edited label texts and the legend titles are put back by
+#' `mod_figure_server()` itself; the dpi and the file format by
+#' `mod_export_server()`.
 #' @noRd
 style_controls <- function() {
   list(
@@ -196,8 +214,7 @@ style_controls <- function() {
       roi_opacity = "slider", outline_color = "color", outline_width_pt = "number", show_no_id = "checkbox",
       number_palette = "select", reverse_palette = "checkbox", category_palette = "select",
       missing_color = "color", hide_missing = "checkbox", legend = "checkbox", scale_bar = "checkbox", scale_bar_um = "number",
-      scale_bar_position = "select", scale_bar_color = "color", font = "select", font_size_pt = "number",
-      width_mm = "number"
+      scale_bar_position = "select", scale_bar_color = "color", font = "select", font_size_pt = "number"
     ),
     labels = list(
       show = c("labels_show", "select"), seed = c("label_seed", "number"), font = c("label_font", "select"),

@@ -74,6 +74,25 @@ fit_height_mm <- function(dataset, settings) {
   min(max(round(max(image_height, layout$legend_height) + layout$fixed_height), 10), 1000)
 }
 
+#' A figure width that fits the image's shape
+#'
+#' The other way round from `fit_height_mm()`: the width at which the
+#' image fills the figure's height, for the current height, legend and
+#' fonts. With the ratio locked and a typed height, the width follows.
+#'
+#' @inheritParams make_figure
+#' @return The width in mm, rounded to whole mm, within the allowed
+#'   figure widths.
+#' @noRd
+fit_width_mm <- function(dataset, settings) {
+  settings <- check_figure_settings(settings)
+  layout <- figure_layout_mm(dataset, settings)
+  area <- crop_area(dataset, settings$view$crop)
+  image_height <- settings$style$height_mm - layout$fixed_height
+  image_width <- image_height * (area$x_max - area$x_min) / (area$y_max - area$y_min)
+  min(max(round(image_width + layout$fixed_width), 10), 1000)
+}
+
 #' The size of the image in the figure
 #'
 #' The image keeps its shape and fills the room the margins and the

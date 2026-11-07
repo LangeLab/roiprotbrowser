@@ -219,31 +219,62 @@ test_that("the zoom is kept when the figure is drawn again for another feature o
   expect_true(figure_zoom_on(app))
 })
 
-test_that("a height typed while the fitted height changes is kept", {
+test_that("the magnifier icon shows whether zoom is on, also after a redraw", {
   app <- start_app()
   upload_all_fixtures(app)
-  open_section(app, "Text and size")
+  off <- list(title = "activate pan/zoom", drop = FALSE, neutral = TRUE, lines = 1L)
+  on <- list(title = "deactivate pan/zoom", drop = TRUE, neutral = FALSE, lines = 2L)
+  expect_identical(figure_zoom_icon(app), off)
+
+  click_zoom_button(app)
+  expect_true(figure_zoom_on(app))
+  expect_identical(figure_zoom_icon(app), on)
+
+  # a new figure with zoom kept on shows it too
+  redraw_figure(app, `figure-feature` = "Actb")
+  expect_true(figure_zoom_on(app))
+  expect_identical(figure_zoom_icon(app), on)
+
+  click_zoom_button(app)
+  expect_false(figure_zoom_on(app))
+  expect_identical(figure_zoom_icon(app), off)
+  redraw_figure(app, `figure-roi_opacity` = 0.5)
+  expect_false(figure_zoom_on(app))
+  expect_identical(figure_zoom_icon(app), off)
+})
+
+test_that("a height typed while the fitted height changes is kept, and the width follows it", {
+  app <- start_app()
+  upload_all_fixtures(app)
   wait_for_settings(app, function(s) s$style$height_mm > 100)
+  feature <- app$get_value(input = "figure-feature")
   # both arrive together: the legend's change makes a new fitted height
   app$set_inputs(`figure-legend` = FALSE, `figure-height_mm` = 90)
-  wait_for_settings(app, function(s) isFALSE(s$style$legend))
+  width <- fit_width_mm(fixture_dataset(), settings_for(feature, style = list(legend = FALSE, height_mm = 90)))
+  wait_for_settings(app, function(s) isFALSE(s$style$legend) && identical(s$style$width_mm, width))
   app$wait_for_idle()
   expect_identical(app$get_value(export = "figure-settings")$style$height_mm, 90)
   expect_identical(app$get_value(input = "figure-height_mm"), 90L)
-  expect_false(app$get_value(input = "figure-height_auto"))
+  expect_true(app$get_value(input = "figure-height_auto"))
 })
 
-test_that("the height follows the image's shape until a height is typed", {
+test_that("with the ratio locked, the size typed last stays and the other follows", {
   app <- start_app()
   upload_all_fixtures(app)
-  open_section(app, "Text and size")
   expect_true(app$get_value(input = "figure-height_auto"))
+  expect_match(app$get_text("#figure-height_auto + span, label:has(#figure-height_auto)"), "Lock the ratio to the image", fixed = TRUE)
   feature <- app$get_value(input = "figure-feature")
-  fitted <- function(crop = NULL) fit_height_mm(fixture_dataset(), settings_for(feature, view = list(crop = crop)))
-  height_shown <- function() app$get_value(export = "figure-settings")$style$height_mm
+  d <- fixture_dataset()
+  fitted <- function(crop = NULL, width = 180) {
+    fit_height_mm(d, settings_for(feature, view = list(crop = crop), style = list(width_mm = width)))
+  }
+  fitted_width <- function(height, crop = NULL) {
+    fit_width_mm(d, settings_for(feature, view = list(crop = crop), style = list(height_mm = height)))
+  }
+  size_shown <- function() unlist(app$get_value(export = "figure-settings")$style[c("width_mm", "height_mm")])
   # from the start: the square image and the legend
   app$wait_for_js(sprintf("document.getElementById('figure-height_mm').value === '%d'", fitted()))
-  expect_identical(height_shown(), fitted())
+  expect_identical(size_shown(), c(width_mm = 180, height_mm = fitted()))
 
   # a typed crop, twice as tall as wide: the height follows
   app$set_inputs(`figure-crop_left` = 0, `figure-crop_right` = 50, `figure-crop_bottom` = 0, `figure-crop_top` = 100)
@@ -253,22 +284,39 @@ test_that("the height follows the image's shape until a height is typed", {
   expect_equal(figure_image_size(app), c(50, 100))
   app$wait_for_js(sprintf("document.getElementById('figure-height_mm').value === '%d'", fitted(crop)))
   expect_gt(fitted(crop), 150)
-  expect_identical(height_shown(), fitted(crop))
-  expect_true(app$get_value(input = "figure-height_auto"))
+  expect_identical(size_shown(), c(width_mm = 180, height_mm = fitted(crop)))
 
-  # a typed height is kept, and the height no longer follows
+  # a typed height stays, the lock stays on, and the width follows
   app$set_inputs(`figure-height_mm` = 120)
-  app$wait_for_value(input = "figure-height_auto", ignore = list(NULL, TRUE))
-  wait_for_settings(app, function(s) identical(s$style$height_mm, 120))
-  expect_identical(height_shown(), 120)
+  app$wait_for_js(sprintf("document.getElementById('figure-width_mm').value === '%d'", fitted_width(120, crop)))
+  wait_for_settings(app, function(s) identical(s$style$height_mm, 120) && identical(s$style$width_mm, fitted_width(120, crop)))
+  expect_true(app$get_value(input = "figure-height_auto"))
+  # the image fills the figure: no more than rounding to whole mm between them
+  expect_lte(abs(fitted(crop, fitted_width(120, crop)) - 120), 1)
+  # a new shape: the height stays, the width follows
   app$click("figure-crop_reset")
+  app$wait_for_js(sprintf("document.getElementById('figure-width_mm').value === '%d'", fitted_width(120)))
   expect_identical(app$get_value(input = "figure-height_mm"), 120L)
-  expect_identical(height_shown(), 120)
+  wait_for_settings(app, function(s) identical(s$style$width_mm, fitted_width(120)))
+  expect_identical(size_shown()[["height_mm"]], 120)
 
-  # following again
+  # a typed width: the height follows again
+  app$set_inputs(`figure-width_mm` = 150)
+  app$wait_for_js(sprintf("document.getElementById('figure-height_mm').value === '%d'", fitted(width = 150)))
+  wait_for_settings(app, function(s) identical(s$style$width_mm, 150) && identical(s$style$height_mm, fitted(width = 150)))
+
+  # unlocked, both are free: the image keeps its shape, with empty space
+  app$set_inputs(`figure-height_auto` = FALSE)
+  app$set_inputs(`figure-height_mm` = 60)
+  wait_for_settings(app, function(s) identical(s$style$height_mm, 60))
+  app$wait_for_idle()
+  expect_identical(size_shown(), c(width_mm = 150, height_mm = 60))
+  expect_identical(app$get_value(input = "figure-width_mm"), 150L)
+
+  # locked again: the height typed last stays, the width follows
   app$set_inputs(`figure-height_auto` = TRUE)
-  app$wait_for_js(sprintf("document.getElementById('figure-height_mm').value === '%d'", fitted()))
-  expect_identical(height_shown(), fitted())
+  app$wait_for_js(sprintf("document.getElementById('figure-width_mm').value === '%d'", fitted_width(60)))
+  wait_for_settings(app, function(s) identical(s$style$width_mm, fitted_width(60)) && identical(s$style$height_mm, 60))
 
   # edges that cannot be used: a problem message, and the crop stays
   app$set_inputs(`figure-crop_left` = 80, `figure-crop_right` = 20)

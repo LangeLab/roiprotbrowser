@@ -31,11 +31,14 @@
 #' * `view`, `style`, `color_range`, `legend_titles`, `labels`, `batch`: the
 #'   settings, as in [figure_settings()].
 #' * `app`: `screen_px` (the screen image size), `height_follows_image`
-#'   and `open_sections` (the style sections that are open).
+#'   (the box "Lock the ratio to the image"), `size_kept` ("width" or
+#'   "height": the one typed last, which stays while the ratio is locked;
+#'   the other follows) and `open_sections` (the style sections that are
+#'   open).
 #'
 #' A style file has `about`, `style`, `labels` (only `font`,
 #' `font_size_pt`, `color` and `halo_color`) and `app` (only
-#' `height_follows_image`).
+#' `height_follows_image` and `size_kept`).
 #'
 #' Every file has a format version. When the format changes, a step in
 #' `saved_work_upgrades()` turns the older version into the newer one, so
@@ -83,7 +86,7 @@ file_fingerprint <- function(path, name = basename(path)) {
 #' @param type "settings", "style" or "everything".
 #' @param settings Complete settings, as from [figure_settings()].
 #' @param app The app's own settings: `screen_px`, `height_follows_image`,
-#'   `open_sections`; missing ones get their defaults.
+#'   `size_kept`, `open_sections`; missing ones get their defaults.
 #' @param inputs The files: `files` (per kind, `file_fingerprint()` or
 #'   `NULL`), `choices` (made by hand; `NULL` or `NA` where the app chose),
 #'   `column_types` (e.g. `list(Score = "category")`) and `project_images`
@@ -104,7 +107,7 @@ saved_work <- function(type, settings, app = list(), inputs = list(), dataset = 
   if (type == "style") {
     return(list(
       about = about, style = settings$style, labels = settings$labels[style_label_names()],
-      app = app["height_follows_image"]
+      app = app[style_app_names()]
     ))
   }
   files <- list()
@@ -349,13 +352,13 @@ check_saved_work <- function(content, steps = saved_work_upgrades()) {
     )
     app <- content$app
     if (is.list(app)) {
-      extra <- setdiff(names(app), "height_follows_image")
+      extra <- setdiff(names(app), style_app_names())
       problems <- c(problems, vapply(sprintf("app$%s", extra), text_setting_unknown, "", USE.NAMES = FALSE))
-      app <- app[intersect(names(app), "height_follows_image")]
+      app <- app[intersect(names(app), style_app_names())]
     }
     out <- list(
       about = about, style = settings$style, labels = settings$labels[style_label_names()],
-      app = keep(check_group(app, app_setting_specs()["height_follows_image"], "app"))
+      app = keep(check_group(app, app_setting_specs()[style_app_names()], "app"))
     )
   } else {
     parts <- c("about", "input_files", "scale", settings_groups(), "app")
@@ -422,12 +425,20 @@ upgrade_saved_work <- function(content, steps = saved_work_upgrades()) {
 
 # ---- checks of the parts -------------------------------------------------------
 
+#' The app settings a style file keeps: the ratio lock
+#' @noRd
+style_app_names <- function() c("height_follows_image", "size_kept")
+
 #' The app's own settings: the screen and the controls
+#'
+#' `height_follows_image` keeps its name from before the box became the
+#' ratio lock, so older saved work needs no upgrade step.
 #' @noRd
 app_setting_specs <- function() {
   list(
     screen_px = spec_choice("screen image size", "2000", unname(screen_px_choices())),
-    height_follows_image = spec_flag("setting for the height following the image", TRUE),
+    height_follows_image = spec_flag("setting for the locked ratio", TRUE),
+    size_kept = spec_choice("size kept with the locked ratio", "width", c("width", "height")),
     open_sections = list(
       label = "open sections", default = character(), rule = "a list of section names",
       tidy = function(x) if (length(x) == 0) character() else unlist(x, use.names = FALSE),
@@ -655,8 +666,11 @@ work_state <- function(settings, app = list(), choices = list(), column_types = 
   content <- saved_work("settings", settings, app = app, inputs = list(choices = choices, column_types = column_types))
   content <- content[c("input_files", settings_groups(), "app")]
   content$input_files$files <- NULL
-  content$app <- content$app["height_follows_image"]
-  if (content$app$height_follows_image) content$style$height_mm <- NULL
+  content$app <- content$app[style_app_names()]
+  # with the ratio locked, the size that follows comes from the other one
+  if (content$app$height_follows_image) {
+    content$style[[if (content$app$size_kept == "height") "width_mm" else "height_mm"]] <- NULL
+  }
   specs <- setting_specs()
   for (group in c("style", "labels")) {
     for (name in names(specs[[group]])) {

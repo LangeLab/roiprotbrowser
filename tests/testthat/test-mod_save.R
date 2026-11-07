@@ -1,6 +1,6 @@
 test_that("every saved style and label setting has a control in the page to put it back", {
   page <- as.character(htmltools::renderTags(htmltools::tagList(
-    mod_figure_style_ui("figure"), mod_figure_controls_ui("figure"), mod_export_ui("export")
+    mod_figure_style_ui("figure"), mod_figure_controls_ui("figure"), mod_figure_size_ui("figure"), mod_export_ui("export")
   ))$html)
   has_input <- function(id) grepl(sprintf("id=\"%s\"", id), page, fixed = TRUE)
 
@@ -8,10 +8,12 @@ test_that("every saved style and label setting has a control in the page to put 
   controls <- saved_controls(content)
   ids <- vapply(controls, `[[`, "", "id")
   for (id in ids) expect_true(has_input(paste0("figure-", id)), label = id)
-  # the style settings put back elsewhere: the height (with its box), and
-  # the dpi and file format by the export
+  # the style settings put back elsewhere: the width and height (with the
+  # ratio lock), and the dpi and file format by the export
   by_export <- c("dpi", "export_format")
-  expect_setequal(c(names(style_controls()$style), "height_mm", by_export), names(figure_settings()$style))
+  expect_setequal(c(names(style_controls()$style), "width_mm", "height_mm", by_export), names(figure_settings()$style))
+  expect_true(has_input("figure-width_mm"))
+  expect_true(has_input("figure-height_mm"))
   for (id in by_export) expect_true(has_input(paste0("export-", id)), label = id)
   expect_true(has_input("figure-height_auto"))
   # labels: all but the edited texts (put back as data)

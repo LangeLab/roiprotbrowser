@@ -78,9 +78,17 @@ text_export_size <- function(style) {
 
 text_export_help <- function() {
   paste(
-    "The file shows the whole image, or the crop, at the size set in \"Text and size\",",
+    "The file shows the whole image, or the crop, at the size above,",
     "drawn again from the full uploaded image."
   )
+}
+
+text_file_name_label <- function(format) {
+  sprintf("File name (.%s is added)", export_formats()[[format]])
+}
+
+text_zip_name_label <- function() {
+  "Zip file name (.zip is added)"
 }
 
 text_batch_help <- function() {

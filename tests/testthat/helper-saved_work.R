@@ -27,7 +27,7 @@ changed_settings <- function() {
 }
 
 changed_app <- function() {
-  list(screen_px = "1000", height_follows_image = FALSE, open_sections = c("Colors", "Labels"))
+  list(screen_px = "1000", height_follows_image = FALSE, size_kept = "height", open_sections = c("Colors", "Labels"))
 }
 
 # Saved work from the made-up files, with the changed settings.

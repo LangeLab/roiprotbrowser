@@ -45,6 +45,42 @@ test_that("several features download as one zip, one file each", {
   }
 })
 
+test_that("the file and zip names are filled in, can be typed, and follow the feature", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  app$wait_for_js("document.getElementById('export-file_name').value === 'Vim'")
+  expect_identical(app$get_value(input = "export-zip_name"), "figures")
+  expect_match(app$get_text("label[for='export-file_name']"), "(.png is added)", fixed = TRUE)
+
+  # a typed name, with the ending of the format
+  app$set_inputs(`export-file_name` = "slide 5 Vim", `export-export_format` = "svg")
+  wait_for_export(app, "export-file_names", function(n) identical(n$figure, "slide_5_Vim.svg"), 30, "the file names")
+  app$wait_for_js("document.querySelector(\"label[for='export-file_name']\").innerText.includes('.svg')")
+  file <- app$get_download("export-download")
+  expect_identical(basename(file), "slide_5_Vim.svg")
+
+  # a style change keeps the typed name; another feature fills in its name
+  app$set_inputs(`figure-roi_opacity` = 0.5)
+  wait_for_export_settings(app, function(s) s$style$roi_opacity == 0.5)
+  expect_identical(app$get_value(input = "export-file_name"), "slide 5 Vim")
+  app$set_inputs(`figure-feature` = "Grade")
+  app$wait_for_js("document.getElementById('export-file_name').value === 'Grade'")
+
+  # an emptied name goes back to the feature's name
+  app$set_inputs(`export-file_name` = "")
+  wait_for_export(app, "export-file_names", function(n) identical(n$figure, "Grade.svg"), 30, "the file names")
+
+  # the zip's name; the files inside keep the features' names
+  app$set_inputs(`export-export_format` = "png", `export-dpi` = 72)
+  app$set_inputs(`export-batch_features` = c("Vim", "Grade"), `export-zip_name` = "slide5.zip")
+  wait_for_export(app, "export-file_names", function(n) identical(n$zip, "slide5.zip"), 30, "the file names")
+  wait_for_export_settings(app, function(s) identical(s$batch$features, c("Vim", "Grade")) && s$style$dpi == 72)
+  file <- app$get_download("export-download_zip")
+  expect_identical(basename(file), "slide5.zip")
+  expect_identical(zip::zip_list(file)$filename, c("Vim.png", "Grade.png"))
+})
+
 test_that("a dpi that cannot be used keeps the default, with a problem", {
   app <- start_app()
   upload_all_fixtures(app)

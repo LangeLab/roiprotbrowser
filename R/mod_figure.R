@@ -297,67 +297,96 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       label_font_size_pt = input$label_font_size_pt, label_seed = input$label_seed
     )), 600)
 
-    # ---- the figure height: follows the image's shape until one is typed ----
+    # ---- the figure size: with the ratio locked, the size typed last stays
+    # and the other follows the image's shape (#17) ----
     typed_height <- debounce(reactive(input$height_mm), 600)
-    # only what changes the layout: the image's shape, the width, the legend
-    fitted_height <- reactive({
-      d <- dataset()
-      req(d)
+    # the settings that change the layout: the image's shape, the legend,
+    # the fonts, and the size given (`size`: width_mm or height_mm)
+    layout_settings <- function(size) {
       f <- feature()
       ranges <- color_range()
-      s <- app_settings(
+      app_settings(
         view = list(feature = f, crop = crop()),
-        style = list(
-          legend = input$legend, font = input$font, font_size_pt = typed()$font_size_pt, width_mm = typed()$width_mm
-        ),
+        style = c(list(legend = input$legend, font = input$font, font_size_pt = typed()$font_size_pt), size),
         color_range = if (is.na(f)) list() else ranges[intersect(f, names(ranges))],
         legend_titles = if (is.na(f)) list() else legend_titles()[intersect(f, names(legend_titles()))]
       )$settings
-      fit_height_mm(d, s)
+    }
+    fitted_height <- reactive({
+      d <- dataset()
+      req(d)
+      fit_height_mm(d, layout_settings(list(width_mm = typed()$width_mm)))
     })
-    # the box "Height follows the image's shape", as the server has it: saved
+    fitted_width <- reactive({
+      d <- dataset()
+      req(d)
+      fit_width_mm(d, layout_settings(list(height_mm = typed_height())))
+    })
+    # the box "Lock the ratio to the image", as the server has it: saved
     # work sets it at once, before the browser's box has changed
     height_auto <- reactiveVal(TRUE)
     observeEvent(input$height_auto, height_auto(isTRUE(input$height_auto)))
-    # heights the app wrote into the field, with the time: the browser sends
-    # each one back within moments
-    sent_heights <- list()
-    observe({
-      req(height_auto())
-      height <- fitted_height()
-      sent_heights <<- c(sent_heights, list(list(value = height, time = Sys.time())))
-      if (length(sent_heights) > 10) sent_heights <<- sent_heights[-1]
-      updateNumericInput(session, "height_mm", value = height)
-    })
-    own_height <- function(value) {
-      any(vapply(sent_heights, function(h) {
-        isTRUE(h$value == value) && difftime(Sys.time(), h$time, units = "secs") < 5
-      }, logical(1)))
-    }
-    # the last height typed by the user (or put back from saved work)
-    kept_height <- reactiveVal(NULL)
-    # a height typed by the user: it no longer follows the image. Before the
-    # fitted height is written (priority), so a new fitted height at the same
-    # moment (e.g. after a typed color range) does not replace it. A fitted
-    # height that reaches the browser just after the user typed one is the
-    # app's own: the typed height is put back
-    observeEvent(input$height_mm, {
-      value <- input$height_mm
-      if (own_height(value)) {
-        kept <- kept_height()
-        if (!height_auto() && !is.null(kept) && !isTRUE(kept == value)) {
-          updateNumericInput(session, "height_mm", value = kept)
+    # the size typed last ("width" or "height"): it stays while the ratio is
+    # locked, and the other follows
+    size_kept <- reactiveVal("width")
+    follows <- function(size) height_auto() && size_kept() != size
+
+    # Sizes the app wrote into a field, with the time: the browser sends each
+    # one back within moments, and it is not taken for a typed one. A fitted
+    # size that reaches the browser just after the user typed one is put
+    # back to the typed one.
+    size_field <- function(size) {
+      input_id <- paste0(size, "_mm")
+      sent <- list()
+      kept <- reactiveVal(NULL)
+      list(
+        kept = kept,
+        write = function(value) {
+          sent <<- c(sent, list(list(value = value, time = Sys.time())))
+          if (length(sent) > 10) sent <<- sent[-1]
+          updateNumericInput(session, input_id, value = value)
+        },
+        # a value from the browser; TRUE when the user typed it
+        typed = function(value) {
+          own <- any(vapply(sent, function(h) {
+            isTRUE(h$value == value) && difftime(Sys.time(), h$time, units = "secs") < 5
+          }, logical(1)))
+          if (own) {
+            if (!follows(size) && !is.null(kept()) && !isTRUE(kept() == value)) {
+              updateNumericInput(session, input_id, value = kept())
+            }
+            return(FALSE)
+          }
+          kept(value)
+          TRUE
         }
-        return()
-      }
-      kept_height(value)
-      if (height_auto()) {
-        height_auto(FALSE)
-        updateCheckboxInput(session, "height_auto", value = FALSE)
-      }
+      )
+    }
+    width_field <- size_field("width")
+    height_field <- size_field("height")
+    observe({
+      req(follows("height"))
+      height_field$write(fitted_height())
+    })
+    observe({
+      req(follows("width"))
+      width_field$write(fitted_width())
+    })
+    # a size typed by the user is kept, and the other one follows (with the
+    # ratio locked). Before the fitted size is written (priority), so a new
+    # fitted size at the same moment (e.g. after a typed color range) does
+    # not replace it
+    observeEvent(input$height_mm, {
+      if (height_field$typed(input$height_mm)) size_kept("height")
+    }, ignoreInit = TRUE, priority = 1)
+    observeEvent(input$width_mm, {
+      if (width_field$typed(input$width_mm)) size_kept("width")
     }, ignoreInit = TRUE, priority = 1)
     height <- reactive({
-      if (height_auto() && !is.null(dataset())) fitted_height() else typed_height()
+      if (follows("height") && !is.null(dataset())) fitted_height() else typed_height()
+    })
+    width <- reactive({
+      if (follows("width") && !is.null(dataset())) fitted_width() else typed()$width_mm
     })
 
     built <- reactive({
@@ -374,7 +403,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
           category_palette = input$category_palette, missing_color = input$missing_color,
           hide_missing = input$hide_missing, legend = input$legend, scale_bar = input$scale_bar, scale_bar_um = t$scale_bar_um,
           scale_bar_position = input$scale_bar_position, scale_bar_color = input$scale_bar_color,
-          font = input$font, font_size_pt = t$font_size_pt, width_mm = t$width_mm, height_mm = height()
+          font = input$font, font_size_pt = t$font_size_pt, width_mm = width(), height_mm = height()
         ),
         color_range = color_range(),
         legend_titles = legend_titles(),
@@ -399,14 +428,18 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     observeEvent(restore(), {
       content <- restore()$content
       for (control in saved_controls(content)) update_control(session, control)
-      # the box first, so the height written next is not taken for a typed
-      # one, and a fitted height is not written over it
-      follows <- content$app$height_follows_image
-      height_auto(follows)
-      updateCheckboxInput(session, "height_auto", value = follows)
-      if (!follows) {
-        kept_height(content$style$height_mm)
-        updateNumericInput(session, "height_mm", value = content$style$height_mm)
+      # the lock first, so the sizes written next are not taken for typed
+      # ones, and a fitted size is not written over a kept one
+      locked <- content$app$height_follows_image
+      height_auto(locked)
+      updateCheckboxInput(session, "height_auto", value = locked)
+      size_kept(content$app$size_kept)
+      for (size in c("width", "height")) {
+        if (locked && size != content$app$size_kept) next
+        field <- if (size == "width") width_field else height_field
+        value <- content$style[[paste0(size, "_mm")]]
+        field$kept(value)
+        field$write(value)
       }
       if (content$about$save_type == "style") return()
 
@@ -498,7 +531,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     list(
       settings = current_settings,
       app = reactive(list(
-        screen_px = input$screen_px, height_follows_image = height_auto(),
+        screen_px = input$screen_px, height_follows_image = height_auto(), size_kept = size_kept(),
         open_sections = as.character(input$sections)
       ))
     )
