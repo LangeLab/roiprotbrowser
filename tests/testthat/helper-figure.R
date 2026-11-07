@@ -89,3 +89,11 @@ svg_number <- function(tag, name) {
   value <- regmatches(tag, regexpr(sprintf("(?<= %s=')[^']+", name), tag, perl = TRUE))
   as.numeric(sub("(px|pt)$", "", value))
 }
+
+# The fonts a PDF made on this computer uses for the shipped `fonts` (e.g.
+# "Liberation Sans"), as the PDF names them: the shipped ones, or their
+# look-alikes where cairo cannot read font files (R for Windows, #13).
+pdf_fonts_here <- function(fonts) {
+  if (cairo_reads_font_files()) return(unname(shipped_fonts()[fonts]))
+  unname(c("Liberation Sans" = "ArialMT", "Liberation Serif" = "TimesNewRomanPSMT")[fonts])
+}

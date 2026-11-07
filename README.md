@@ -78,6 +78,11 @@ Good to know:
 
 ## Details
 
+- **PDFs made on Windows** use Arial and Times New Roman instead of the
+  app's fonts (Liberation Sans and Liberation Serif): R for Windows cannot
+  give its PDF tool other font files. They have the same letter widths, so
+  the layout is the same; the app says so when it exports a PDF. PNG, TIFF
+  and SVG files use the app's fonts everywhere.
 - Built with [golem](https://thinkr-open.github.io/golem/).
 - Dependencies recorded with [renv](https://rstudio.github.io/renv/)
   in `renv.lock`.

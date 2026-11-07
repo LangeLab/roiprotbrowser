@@ -59,7 +59,15 @@ export_figure <- function(dataset, settings = figure_settings(), file, format = 
   if (format == "pdf") {
     fonts <- pdf_font_names(file)
     other <- fonts[!startsWith(fonts, "Liberation")]
-    if (length(other) > 0) messages <- add_message(messages, "warning", text_pdf_other_fonts(other))
+    if (length(other) > 0) {
+      # on a cairo that cannot read font files (R for Windows) this is
+      # expected: the look-alikes were asked for (see `write_figure()`)
+      messages <- if (cairo_reads_font_files()) {
+        add_message(messages, "warning", text_pdf_other_fonts(other))
+      } else {
+        add_message(messages, "note", text_pdf_look_alikes())
+      }
+    }
   }
   invisible(list(file = file, messages = messages))
 }
@@ -234,6 +242,9 @@ write_figure <- function(plot, file, format, settings) {
   height <- style$height_mm / 25.4
   # whole pixels, rounded (ragg would round down)
   px <- export_size_px(style)
+  # cairo without FreeType (R for Windows) cannot use the shipped fonts:
+  # ask for fonts with the same letter widths, so the layout stays the same
+  if (format == "pdf" && !cairo_reads_font_files()) plot <- use_font_look_alikes(plot)
   switch(format,
     png = ragg::agg_png(file, width = px[1], height = px[2], units = "px", res = style$dpi),
     # LZW: lossless and opened by every program; no see-through layer

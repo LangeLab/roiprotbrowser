@@ -37,6 +37,14 @@ text_pdf_other_fonts <- function(fonts) {
   ), paste(fonts, collapse = ", "))
 }
 
+text_pdf_look_alikes <- function() {
+  paste(
+    "Good to know: on this computer, PDFs use Arial and Times New Roman instead of the app's fonts.",
+    "They have the same letter widths, so the layout is the same; only the letters look slightly different.",
+    "For the app's fonts, export as SVG."
+  )
+}
+
 text_batch_unknown <- function(features) {
   sprintf(
     "%s not in the data, so no file was made for %s: %s.",

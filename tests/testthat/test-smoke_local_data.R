@@ -408,15 +408,16 @@ test_that("smoke: figures are exported from the real files in every format", {
     size <- dim(png::readPNG(files[1]))[2:1]
     expect_identical(size, as.integer(export_size_px(s$style)))
     fonts <- pdf_font_names(files[3])
-    expect_true(all(startsWith(fonts, "Liberation")))
+    shipped <- all(fonts %in% pdf_fonts_here(names(shipped_fonts())))
+    expect_true(shipped)
     message(sprintf(
       paste(
         "smoke export %d: image part %d of %d px across (smoothed) in %.2f s; PNG %d x %d px at 300 dpi;",
-        "PNG %.2f s, TIFF %.2f s, PDF %.2f s, SVG %.2f s; sizes %s MB; PDF uses only the shipped fonts: %s"
+        "PNG %.2f s, TIFF %.2f s, PDF %.2f s, SVG %.2f s; sizes %s MB; PDF uses only the shipped fonts (or their look-alikes on Windows): %s"
       ),
       i, dim(image$image)[2], d$image$width, image_s, size[1], size[2],
       seconds[["png"]], seconds[["tiff"]], seconds[["pdf"]], seconds[["svg"]],
-      paste(sprintf("%.1f", file.size(files) / 1024^2), collapse = "/"), all(startsWith(fonts, "Liberation"))
+      paste(sprintf("%.1f", file.size(files) / 1024^2), collapse = "/"), shipped
     ))
     unlink(files)
 

@@ -43,6 +43,9 @@ register_fonts <- function() {
 #' until R is restarted; [export_figure()] checks the fonts in each PDF
 #' and says so.
 #'
+#' R for Windows has a cairo without FreeType, which never reads this file
+#' (see `cairo_reads_font_files()`).
+#'
 #' @param folder Where to write the file.
 #' @return The fontconfig file, invisibly.
 #' @noRd
@@ -64,6 +67,60 @@ cairo_font_config <- function(folder = tempdir()) {
   ), config)
   Sys.setenv(FONTCONFIG_FILE = config)
   invisible(config)
+}
+
+#' Whether cairo can use the shipped font files
+#'
+#' R's cairo finds fonts through fontconfig (and so the shipped fonts,
+#' see `cairo_font_config()`) only when R was built with cairo and
+#' FreeType. R for Windows is not: its cairo takes fonts by name from
+#' Windows' own list, which does not have the shipped fonts (#13).
+#'
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+cairo_reads_font_files <- function() {
+  nzchar(grDevices::grSoftVersion()[["cairoFT"]])
+}
+
+#' Fonts with the same letter widths as the shipped ones
+#'
+#' Their names as Windows knows them. Liberation Sans and Liberation Serif
+#' were made with the same letter widths as these, so text drawn with them
+#' takes the same space.
+#'
+#' @return Named by the shipped font they stand in for.
+#' @noRd
+font_look_alikes <- function() {
+  c("Liberation Sans" = "Arial", "Liberation Serif" = "Times New Roman")
+}
+
+#' The figure with look-alike fonts, for a cairo that cannot read font files
+#'
+#' A cairo without FreeType does not find the shipped fonts by name, and
+#' uses Arial for both, so serif text would get other letter widths and the
+#' layout would change. Asking for the look-alikes by name (see
+#' `font_look_alikes()`) keeps the layout: the text in the theme, the
+#' labels and the scale bar.
+#'
+#' @param plot A ggplot from [make_figure()]. It is not changed.
+#' @return A copy of the plot.
+#' @noRd
+use_font_look_alikes <- function(plot) {
+  fonts <- font_look_alikes()
+  swap <- function(family) fonts[[family]]
+  is_shipped <- function(family) isTRUE(family %in% names(fonts))
+  elements <- Filter(function(e) inherits(e, "element_text") && is_shipped(e$family), as.list(plot$theme))
+  if (length(elements) > 0) {
+    plot <- plot + do.call(ggplot2::theme, lapply(elements, function(e) ggplot2::element_text(family = swap(e$family))))
+  }
+  plot$layers <- lapply(plot$layers, function(layer) {
+    params <- layer$aes_params
+    if (!is_shipped(params$family)) return(layer)
+    params$family <- swap(params$family)
+    # a new layer on top of the old one, so the plot passed in keeps its fonts
+    ggplot2::ggproto(NULL, layer, aes_params = params)
+  })
+  plot
 }
 
 #' The fonts a PDF file uses

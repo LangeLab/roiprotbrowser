@@ -20,7 +20,7 @@ test_that("each format is written at the figure's size and opens", {
 
   pdf_file <- export_figure(d, s, file.path(folder, "a.pdf"))$file
   expect_identical(readBin(pdf_file, "raw", 5), charToRaw("%PDF-"))
-  expect_identical(pdf_font_names(pdf_file), "LiberationSans")
+  expect_identical(pdf_font_names(pdf_file), pdf_fonts_here("Liberation Sans"))
 
   svg_file <- export_figure(d, s, file.path(folder, "a.svg"))$file
   svg <- paste(readLines(svg_file), collapse = "\n")
@@ -48,12 +48,12 @@ test_that("the format comes from the file's ending, or from the settings", {
   expect_null(file_format("x"))
 })
 
-test_that("the PDF and SVG files use the shipped fonts", {
+test_that("the PDF and SVG files use the shipped fonts (or, in a PDF on Windows, look-alikes)", {
   d <- fixture_dataset()
   folder <- withr::local_tempdir()
   s <- settings_for("Vim", labels = list(show = "id", font = "Liberation Serif"))
   export_figure(d, s, file.path(folder, "a.pdf"))
-  expect_setequal(pdf_font_names(file.path(folder, "a.pdf")), c("LiberationSans", "LiberationSerif"))
+  expect_setequal(pdf_font_names(file.path(folder, "a.pdf")), pdf_fonts_here(c("Liberation Sans", "Liberation Serif")))
 
   # both font files are inside the SVG, as data
   export_figure(d, s, file.path(folder, "a.svg"))
@@ -86,10 +86,48 @@ test_that("cairo is pointed to the shipped fonts, keeping the usual font setting
 test_that("a PDF with other fonts gets a warning", {
   d <- fixture_dataset()
   folder <- withr::local_tempdir()
-  local_mocked_bindings(pdf_font_names = function(file) c("LiberationSans", "ArialMT"))
+  local_mocked_bindings(pdf_font_names = function(file) c("LiberationSans", "ArialMT"), cairo_reads_font_files = function() TRUE)
   written <- export_figure(d, settings_for("Vim"), file.path(folder, "a.pdf"))
   expect_identical(written$messages$level, c("note", "warning"))
   expect_match(written$messages$text[2], "uses ArialMT instead", fixed = TRUE)
+})
+
+test_that("where cairo cannot read font files, a PDF asks for look-alikes and says so calmly", {
+  d <- fixture_dataset()
+  folder <- withr::local_tempdir()
+  local_mocked_bindings(pdf_font_names = function(file) c("ArialMT", "TimesNewRomanPSMT"), cairo_reads_font_files = function() FALSE)
+  written <- export_figure(d, settings_for("Vim"), file.path(folder, "a.pdf"))
+  expect_identical(written$messages$level, c("note", "note"))
+  expect_match(written$messages$text[2], "PDFs use Arial and Times New Roman", fixed = TRUE)
+  expect_false(any(grepl("restart R", written$messages$text, fixed = TRUE)))
+
+  # once in a batch, not once per file
+  zip_file <- file.path(folder, "b.zip")
+  batch <- export_figures(d, settings_for("Vim"), zip_file, features = c("Gls", "Vim"), format = "pdf")
+  expect_identical(sum(grepl("PDFs use Arial", batch$messages$text, fixed = TRUE)), 1L)
+})
+
+test_that("the look-alike fonts replace the shipped ones in the theme, the labels and the scale bar, in a copy", {
+  d <- fixture_dataset()
+  s <- settings_for("Vim", labels = list(show = "id", font = "Liberation Serif"), style = list(scale_bar = TRUE))
+  plot <- make_figure(d, s)
+  swapped <- use_font_look_alikes(plot)
+  layer_fonts <- function(p) unlist(lapply(p$layers, function(l) l$aes_params$family))
+  expect_setequal(layer_fonts(plot), c("Liberation Serif", "Liberation Sans"))
+  expect_setequal(layer_fonts(swapped), c("Times New Roman", "Arial"))
+  expect_identical(swapped$theme$legend.title$family, "Arial")
+  expect_identical(swapped$theme$text$family, "Arial")
+  # the plot passed in keeps its fonts
+  expect_identical(plot$theme$legend.title$family, "Liberation Sans")
+  expect_setequal(layer_fonts(plot), c("Liberation Serif", "Liberation Sans"))
+
+  # Windows' cairo uses them by name: serif text keeps serif letter widths
+  skip_if(cairo_reads_font_files(), "cairo reads the shipped font files here")
+  file <- withr::local_tempfile(fileext = ".pdf")
+  grDevices::cairo_pdf(file, 5, 4)
+  print(swapped)
+  grDevices::dev.off()
+  expect_setequal(pdf_font_names(file), c("ArialMT", "TimesNewRomanPSMT"))
 })
 
 test_that("the image is cut to the crop and shrunk to the pixels it fills, never enlarged", {
