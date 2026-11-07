@@ -58,3 +58,33 @@ test_that("a range or title cleared just after switching features is cleared", {
     expect_length(legend_titles(), 0)
   })
 })
+
+test_that("the figure says which image and crop it shows, so the browser knows when to keep the zoom", {
+  parts <- fixture_parts()
+  image <- reactiveVal(parts$image)
+  args <- figure_server_args()
+  args$image <- image
+  testServer(mod_figure_server, args = args, {
+    session$setInputs(feature = "Gls")
+    whole <- view_area()
+
+    # a feature or style change: the same image and area
+    session$setInputs(feature = "Vim", roi_opacity = 0.5)
+    expect_identical(view_area(), whole)
+
+    # a crop: another area
+    crop(list(x_min = 50, x_max = 150, y_min = 50, y_max = 150))
+    session$flushReact()
+    expect_false(identical(view_area(), whole))
+    crop(NULL)
+    session$flushReact()
+    expect_identical(view_area(), whole)
+
+    # another image of the same size, without a crop: not the same
+    other <- parts$image
+    attr(other, "upload") <- 2
+    image(other)
+    session$flushReact()
+    expect_false(identical(view_area(), whole))
+  })
+})

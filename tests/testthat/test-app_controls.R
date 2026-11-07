@@ -181,6 +181,44 @@ test_that("\"Crop to this view\" after zooming shows only that area, drawn again
   expect_equal(figure_image_size(app), c(200, 200))
 })
 
+test_that("the zoom is kept when the figure is drawn again for another feature or a style change", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  zoom_figure(app)
+  view <- figure_view(app)
+  expect_lt(view[2] - view[1], 0.9)
+
+  # another feature: the same part of the image in view, zoom still on
+  redraw_figure(app, `figure-feature` = "Actb")
+  expect_lt(max(abs(figure_view(app) - view)), 0.01)
+  expect_true(figure_zoom_on(app))
+
+  # the ROI opacity draws the figure again too
+  redraw_figure(app, `figure-roi_opacity` = 0.5)
+  expect_lt(max(abs(figure_view(app) - view)), 0.01)
+  expect_true(figure_zoom_on(app))
+
+  # zooming in further goes on from the kept zoom, not from the whole image
+  scroll_figure(app, 2)
+  app$wait_for_js(sprintf(
+    "const v = roiprotViewFractions(document.getElementById('figure-figure')); v.right - v.left < %f",
+    0.9 * (view[2] - view[1])
+  ))
+  closer <- figure_view(app)
+  expect_lt(abs((closer[1] + closer[2]) / 2 - (view[1] + view[2]) / 2), 0.05)
+
+  # a crop shows another area: the zoom starts from the whole crop (zoom stays on)
+  open_section(app, "Crop")
+  app$set_inputs(`figure-crop_left` = 50, `figure-crop_right` = 150, `figure-crop_bottom` = 50, `figure-crop_top` = 150)
+  id <- app$get_js("document.querySelector('#figure-figure svg').id")
+  app$click("figure-crop_apply")
+  app$wait_for_js(sprintf("document.querySelector('#figure-figure svg').id !== '%s'", id))
+  Sys.sleep(0.5)
+  expect_identical(app$get_value(export = "figure-settings")$view$crop, list(x_min = 50, x_max = 150, y_min = 50, y_max = 150))
+  expect_false(grepl("scale", app$get_js("document.querySelector('#figure-figure svg g[id$=_rootg]').getAttribute('transform') || ''")))
+  expect_true(figure_zoom_on(app))
+})
+
 test_that("a height typed while the fitted height changes is kept", {
   app <- start_app()
   upload_all_fixtures(app)

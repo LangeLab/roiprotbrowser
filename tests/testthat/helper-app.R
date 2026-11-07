@@ -191,6 +191,12 @@ legend_bar_href <- function(app) {
 # zooms in a little; 5 steps give 2x).
 zoom_figure <- function(app, steps = 5) {
   app$run_js("document.querySelector('#figure-figure .ggiraph-toolbar-icon-zoom_onoff').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+  scroll_figure(app, steps)
+}
+
+# Scroll up over the middle of the image (zooms in while zoom is on), and
+# wait until the drawing is zoomed.
+scroll_figure <- function(app, steps) {
   box <- app$get_js("const b = document.querySelector('#figure-figure svg image').getBoundingClientRect(); [b.x + b.width / 2, b.y + b.height / 2]")
   browser <- app$get_chromote_session()
   browser$Input$dispatchMouseEvent(type = "mouseMoved", x = box[[1]], y = box[[2]])
@@ -198,6 +204,26 @@ zoom_figure <- function(app, steps = 5) {
     browser$Input$dispatchMouseEvent(type = "mouseWheel", x = box[[1]], y = box[[2]], deltaX = 0, deltaY = -100)
   }
   app$wait_for_js("/scale\\(/.test(document.querySelector('#figure-figure svg g[id$=_rootg]').getAttribute('transform') || '')")
+}
+
+# The part of the image in view, as fractions of the image (left, right,
+# top, bottom), as "Crop to this view" measures it.
+figure_view <- function(app) {
+  unlist(app$get_js("const v = roiprotViewFractions(document.getElementById('figure-figure')); [v.left, v.right, v.top, v.bottom]"))
+}
+
+# Whether zoom is turned on (the magnifier button).
+figure_zoom_on <- function(app) {
+  app$get_js("roiprotZoomIsOn(document.getElementById('figure-figure'))")
+}
+
+# Set inputs that draw the figure again, and wait until the new drawing is
+# shown and has had its zoom put back (the browser does it just after).
+redraw_figure <- function(app, ...) {
+  id <- app$get_js("document.querySelector('#figure-figure svg').id")
+  app$set_inputs(...)
+  app$wait_for_js(sprintf("document.querySelector('#figure-figure svg').id !== '%s'", id))
+  Sys.sleep(0.5)
 }
 
 # How often the figure has been drawn so far.

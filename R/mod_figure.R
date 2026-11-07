@@ -23,6 +23,10 @@
 #' another reason gets the current opacity. Typed numbers and texts are
 #' used after a short pause.
 #'
+#' The browser keeps the zoom and pan when the figure is drawn again (a
+#' feature or style change), as long as it shows the same image and crop;
+#' the figure carries which ones (`view_area`).
+#'
 #' @param id Module ID.
 #' @param dataset,messages Reactives from `mod_dataset_server()`.
 #' @param image The image reactive from `mod_upload_server()` (the
@@ -247,8 +251,10 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # ---- crop ----
     crop <- reactiveVal(NULL)
     crop_message <- reactiveVal(NULL)
+    image_number <- reactiveVal(0L)
     # a new image starts without a crop (before anything is drawn with it)
     observeEvent(image(), {
+      image_number(image_number() + 1L)
       crop(NULL)
       crop_message(NULL)
     }, priority = 10)
@@ -258,6 +264,10 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       list(image = list(width = img$width, height = img$height))
     })
     area <- reactive(crop_area(image_size(), crop()))
+    # which image and which part of it the figure shows: the browser keeps
+    # the zoom when the figure is drawn again with the same one, and resets
+    # it otherwise (see `inst/app/www/figure_controls.js`)
+    view_area <- reactive(paste(c(image_number(), unlist(area())), collapse = " "))
     observe({
       a <- area()
       updateNumericInput(session, "crop_left", value = a$x_min)
@@ -458,7 +468,9 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       d <- dataset()
       req(d)
       renders <<- renders + 1L
-      screen_figure(d, settings(), screen_image(), if (by_link) image_url())
+      widget <- screen_figure(d, settings(), screen_image(), if (by_link) image_url())
+      widget$x$view_area <- view_area()
+      widget
     })
     output$figure <- ggiraph::renderGirafe(figure())
     output$placeholder <- renderUI({
