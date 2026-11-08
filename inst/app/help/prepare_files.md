@@ -29,7 +29,7 @@ The app needs three or four files: an image, the ROI shapes and the QuPath proje
 | Image | A smaller copy of the whole image, as PNG (recommended) or TIFF | Yes |
 | ROI file | The ROI shapes, as GeoJSON | Yes |
 | QuPath project file | `project.qpproj`, from the QuPath project folder | Recommended: the app reads the image scale from it |
-| Feature table | One row per ROI and one column per feature, plus a column with the ROI ID | Yes, unless the ROI file has QuPath measurements |
+| Feature table | One row per ROI and one column per feature, plus a column with the ROI ID; or a Spectronaut protein report | Yes, unless the ROI file has QuPath measurements |
 
 ## 1. The image
 
@@ -107,6 +107,12 @@ For example:
 | --- | --- | --- | --- |
 | roi_1 | 12.5 | 0.8 | high |
 | roi_2 | 9.1 | | low |
+
+**A Spectronaut protein report** can be used as it is: the default protein report, as a tab-separated file, with one row per protein and one PG.Quantity column per sample. The app finds it on its own and turns it around, so each sample becomes a row.
+
+- **Each sample is linked to its ROI by name:** the QuPath ROI name must be part of the sample's name, as a whole piece. For example, the ROI `tumor_1` is found in `20260820_IF_tumor_1_Slot1-39_1_12009`, but not in `..._tumor_10_...`. A sample with no ROI name, or with two, is listed.
+- **Feature names:** gene names (PG.Genes) at first. Under "What the app found" you can choose protein groups or protein names instead. Where a protein has no gene name, its protein group is used; where two proteins share a name, the protein group is added, e.g. `Gls (D3Z7P3-2)`. The feature list shows each protein's gene and protein group, so you can search by either.
+- **Values:** PG.Quantity as in the report. "Show log2 values" shows their log2 instead (only on screen and in the export; your file is not changed). `NaN` and `Filtered` are missing values.
 
 ## What the app checks
 

@@ -57,15 +57,19 @@ mod_export_ui <- function(id) {
 mod_export_server <- function(id, dataset, settings, limits = upload_limits(), restore = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     # the feature names, sent again only when they change; chosen features
-    # that are still there stay chosen
+    # that are still there stay chosen, also under a new name (a
+    # Spectronaut report's proteins named from another column)
     sent <- NULL
+    sent_keys <- NULL
     observe({
       d <- dataset()
-      features <- if (is.null(d)) character() else names(d$features)
-      if (identical(features, sent)) return()
-      chosen <- intersect(isolate(input$batch_features), features)
-      updateSelectizeInput(session, "batch_features", choices = features, selected = chosen, server = TRUE)
-      sent <<- features
+      choices <- feature_choices(d)
+      if (identical(choices, sent)) return()
+      renamed <- renamed_features(sent_keys, d$feature_keys)
+      chosen <- intersect(rename_features(as.character(isolate(input$batch_features)), renamed), unname(choices))
+      updateSelectizeInput(session, "batch_features", choices = choices, selected = chosen, server = TRUE)
+      sent <<- choices
+      sent_keys <<- d$feature_keys
     })
 
     # saved work: after the feature list is sent (see mod_figure_server())
@@ -77,7 +81,7 @@ mod_export_server <- function(id, dataset, settings, limits = upload_limits(), r
       d <- dataset()
       features <- if (is.null(d)) character() else names(d$features)
       chosen <- intersect(content$batch$features, features)
-      updateSelectizeInput(session, "batch_features", choices = features, selected = chosen, server = TRUE)
+      updateSelectizeInput(session, "batch_features", choices = feature_choices(d), selected = chosen, server = TRUE)
     }, priority = -5)
 
     typed_dpi <- debounce(reactive(input$dpi), 600)

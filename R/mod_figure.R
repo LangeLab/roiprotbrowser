@@ -90,19 +90,38 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
                               restore = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     # the feature names, sent again only when they change; a feature the
-    # user picked stays, otherwise the first one is shown
+    # user picked stays, otherwise the first one is shown. Each feature is
+    # listed by its label (a protein with its gene and protein group, so
+    # either can be searched). When the names of a Spectronaut report's
+    # proteins come from another column, the feature shown, its color
+    # range, legend title and number or category switch follow the
+    # protein to its new name
     sent <- NULL
+    sent_keys <- NULL
     auto_picked <- NULL
     observe({
       d <- dataset()
-      features <- if (is.null(d)) character() else names(d$features)
-      if (identical(features, sent)) return()
-      current <- isolate(input$feature)
+      choices <- feature_choices(d)
+      features <- unname(choices)
+      if (identical(choices, sent)) return()
+      renamed <- renamed_features(sent_keys, d$feature_keys)
+      current <- rename_features(isolate(input$feature), renamed)
+      if (length(renamed) > 0) {
+        auto_picked <<- rename_features(auto_picked, renamed)
+        isolate({
+          color_range(rename_features(color_range(), renamed, names_of = TRUE))
+          range_feature(rename_features(range_feature(), renamed))
+          legend_titles(rename_features(legend_titles(), renamed, names_of = TRUE))
+          title_feature(rename_features(title_feature(), renamed))
+          column_types(rename_features(column_types(), renamed, names_of = TRUE))
+        })
+      }
       user_picked <- isTRUE(current %in% features) && !identical(current, auto_picked)
       selected <- if (user_picked) current else features[1]
       if (!user_picked) auto_picked <<- selected
-      updateSelectizeInput(session, "feature", choices = features, selected = selected, server = TRUE)
-      sent <<- features
+      updateSelectizeInput(session, "feature", choices = choices, selected = selected, server = TRUE)
+      sent <<- choices
+      sent_keys <<- d$feature_keys
     })
     feature <- reactive({
       d <- dataset()
@@ -447,7 +466,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       features <- if (is.null(d)) character() else names(d$features)
       f <- content$view$feature
       if (isTRUE(f %in% features)) {
-        updateSelectizeInput(session, "feature", choices = features, selected = f, server = TRUE)
+        updateSelectizeInput(session, "feature", choices = feature_choices(d), selected = f, server = TRUE)
       } else {
         f <- feature()
       }

@@ -20,8 +20,9 @@
 #' * `input_files`: `files`, the `name` and `md5` checksum of each file
 #'   (`image`, `rois`, `project`, `table`; `null` if not uploaded);
 #'   `choices`, made by hand when reading them (`id_source`, `id_column`,
-#'   `image_name`, `downscale`, `pixel_size_um`; `null` where the app chose
-#'   on its own); and `column_types`, the features switched between number
+#'   `feature_names` and `log2` for a Spectronaut report, `image_name`,
+#'   `downscale`, `pixel_size_um`; `null` where the app chose on its own);
+#'   and `column_types`, the features switched between number
 #'   and category.
 #' * `scale`: the scale in use (`source`, `image_name`, `full_width`,
 #'   `full_height`, `factor_x`, `factor_y`, `pixel_width_um`,
@@ -453,6 +454,10 @@ choice_specs <- function() {
   list(
     id_source = spec_choice("source of the ROI ID", NA_character_, c("name", "class"), na_ok = TRUE),
     id_column = spec_text("table column with the ROI ID", NA_character_),
+    feature_names = spec_choice(
+      "column the protein names come from", NA_character_, names(spectronaut_name_columns), na_ok = TRUE
+    ),
+    log2 = spec_flag("log2 values", FALSE),
     image_name = spec_text("image in the QuPath project", NA_character_),
     downscale = spec_positive("downscale factor"),
     pixel_size_um = spec_positive("pixel size")

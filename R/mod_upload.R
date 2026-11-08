@@ -31,7 +31,7 @@ mod_upload_ui <- function(id, limits = upload_limits()) {
     image = list("Image (PNG, JPEG or TIFF)", c(".png", ".jpg", ".jpeg", ".tif", ".tiff")),
     rois = list("ROI shapes (GeoJSON from QuPath)", c(".geojson", ".json")),
     project = list("QuPath project file (recommended)", ".qpproj"),
-    table = list("Feature table (CSV or TSV)", c(".csv", ".tsv", ".txt"))
+    table = list("Feature table (CSV or TSV, or a Spectronaut report)", c(".csv", ".tsv", ".txt"))
   )
   kinds <- upload_kinds()
   tagList(lapply(names(inputs), function(kind) {

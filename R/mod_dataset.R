@@ -3,7 +3,11 @@
 #' Builds the dataset from the uploaded files (see `app_dataset()`) and
 #' shows the choices the app made, so they can be changed:
 #' * drop-downs for the ROI ID (annotation name or class, and the table
-#'   column), showing the app's choice, or "Choose" when it needs one;
+#'   column, except for a Spectronaut report, where the ROI names are found
+#'   in the sample names), showing the app's choice, or "Choose" when it
+#'   needs one;
+#' * for a Spectronaut report: "Feature names from" (gene names, protein
+#'   groups or protein names) and the box "Show log2 values";
 #' * a picker when the QuPath project file has several images;
 #' * fields for the downscale factor and the pixel size, when there is no
 #'   project file or its sizes do not fit the image (the pixel size also
@@ -24,8 +28,8 @@
 #' @return The server returns a list: `dataset` (a reactive with the
 #'   dataset or `NULL`), `messages` (a reactive with its messages) and
 #'   `choices` (a reactive with the choices made by hand: `id_source`,
-#'   `id_column`, `image_name`, `downscale`, `pixel_size_um`; `NULL` where
-#'   the app chose).
+#'   `id_column`, `feature_names`, `log2`, `image_name`, `downscale`,
+#'   `pixel_size_um`; `NULL` where the app chose).
 #' @noRd
 mod_dataset_ui <- function(id) {
   ns <- NS(id)
@@ -41,6 +45,12 @@ mod_dataset_ui <- function(id) {
           options = list(placeholder = "Choose")
         )
       )
+    ),
+    conditionalPanel(
+      "output.show_spectronaut", ns = ns,
+      selectInput(ns("feature_names"), "Feature names from", choices = spectronaut_name_choices_all()),
+      checkboxInput(ns("log2"), "Show log2 values", value = FALSE),
+      helpText(text_log2_help())
     ),
     conditionalPanel(
       "output.show_image_name", ns = ns,
@@ -62,11 +72,18 @@ mod_dataset_ui <- function(id) {
 mod_dataset_server <- function(id, upload, column_types = reactive(list()), limits = upload_limits(),
                                restore = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
-    choices <- reactiveValues(id_source = NULL, id_column = NULL, image_name = NULL)
+    choices <- reactiveValues(
+      id_source = NULL, id_column = NULL, feature_names = NULL, log2 = NULL, image_name = NULL
+    )
     # a new ROI file or table: the app chooses the ROI ID again
     observeEvent(list(upload$rois(), upload$table()), {
       choices$id_source <- NULL
       choices$id_column <- NULL
+    })
+    # a new table starts with gene names and the report's values
+    observeEvent(upload$table(), {
+      choices$feature_names <- NULL
+      choices$log2 <- NULL
     })
     observeEvent(upload$project(), choices$image_name <- NULL, ignoreNULL = FALSE)
 
@@ -79,9 +96,10 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     observeEvent(restore(), {
       saved <- restore()$content$input_files$choices
       if (is.null(saved)) return()
-      for (name in c("id_source", "id_column", "image_name")) {
+      for (name in c("id_source", "id_column", "feature_names", "image_name")) {
         choices[[name]] <- if (is.na(saved[[name]])) NULL else saved[[name]]
       }
+      choices$log2 <- if (isTRUE(saved$log2)) TRUE
       updateNumericInput(session, "downscale", value = saved$downscale)
       updateNumericInput(session, "pixel_size_um", value = saved$pixel_size_um)
     }, priority = 20)
@@ -106,6 +124,10 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
           server = TRUE
         )
       }
+      if (identical(d$table$format, "spectronaut")) {
+        updateSelectInput(session, "feature_names", choices = d$table$name_choices, selected = d$table$feature_names)
+        updateCheckboxInput(session, "log2", value = d$table$log2)
+      }
       project <- upload$project()
       if (!is.null(project) && nrow(project$images) > 1) {
         updateSelectInput(
@@ -125,9 +147,20 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     pick("id_source", function(d) d$id$source)
     pick("id_column", function(d) d$id$column)
     pick("image_name", function(d) d$scale$image_name)
+    pick("feature_names", function(d) d$table$feature_names)
+    observeEvent(input$log2, {
+      d <- dataset()
+      if (!is.null(d) && !identical(isTRUE(input$log2), isTRUE(d$table$log2))) choices$log2 <- isTRUE(input$log2)
+    }, ignoreInit = TRUE)
 
     output$show_id <- reactive(!is.null(dataset()))
-    output$show_id_column <- reactive(!is.null(upload$table()))
+    # a Spectronaut report has no column to choose: the ROI names are found
+    # in the sample names
+    output$show_id_column <- reactive({
+      table <- upload$table()
+      !is.null(table) && !identical(table$format, "spectronaut")
+    })
+    output$show_spectronaut <- reactive(identical(dataset()$table$format, "spectronaut"))
     output$show_image_name <- reactive({
       project <- upload$project()
       !is.null(project) && nrow(project$images) > 1
@@ -142,7 +175,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       d <- dataset()
       show_downscale() || (!is.null(d) && (is.na(d$scale$pixel_width_um) || !is.na(input$pixel_size_um)))
     })
-    for (name in c("show_id", "show_id_column", "show_image_name", "show_downscale", "show_pixel_size")) {
+    for (name in c("show_id", "show_id_column", "show_spectronaut", "show_image_name", "show_downscale", "show_pixel_size")) {
       outputOptions(output, name, suspendWhenHidden = FALSE)
     }
 
@@ -159,6 +192,12 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
 id_source_choices <- function(needs_choice) {
   choices <- c("Annotation name" = "name", "Annotation class" = "class")
   if (needs_choice) c("Choose" = "", choices) else choices
+}
+
+#' Every choice for "Feature names from" (a report shows those it has)
+#' @noRd
+spectronaut_name_choices_all <- function() {
+  spectronaut_name_choices(data.frame(groups = "a", genes = "a", names = "a"))
 }
 
 #' A typed number, or `NULL` when the field is empty

@@ -52,6 +52,14 @@ text_screen_size_help <- function() {
   )
 }
 
+text_log2_help <- function() {
+  paste(
+    "Spectronaut report: the values are shown as in the report. Log2 spreads them more",
+    "evenly over the colors, so a few very high values do not hide the others. It changes",
+    "only what is shown, not your file."
+  )
+}
+
 # ---- the login (when the app has a password) ------------------------------------
 
 text_login_title <- function() {
