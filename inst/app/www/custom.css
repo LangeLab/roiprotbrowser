@@ -149,8 +149,9 @@
    on their own (overflow: auto), so the figure card does not, and the
    header sticks to the main area, which scrolls. Chrome keeps a sticky
    header inside the main area's padding, so it is moved up by the padding
-   (bslib's variable), to the main area's top edge. The header's own color
-   is see-through, so it is laid over the card's. */
+   (bslib's variable), to the main area's top edge. Its background is the
+   page's color with a light purple tint, a little see-through and blurred,
+   so the figure shows faintly behind it and the words stay readable. */
 .bslib-card.roiprot-figure-card {
   overflow: visible;
 }
@@ -162,8 +163,13 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.25rem 0.75rem;
-  background: linear-gradient(var(--bs-card-cap-bg), var(--bs-card-cap-bg)),
-    var(--bs-card-bg, var(--bs-body-bg));
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--bs-purple) 15%, var(--bs-body-bg)) 85%,
+    transparent
+  );
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 .roiprot-figure-header > .shiny-html-output {
   display: flex;
@@ -172,7 +178,7 @@
   gap: 0.25rem 0.75rem;
 }
 .roiprot-figure-feature {
-  color: var(--bs-secondary-color);
+  color: var(--bs-body-color);
 }
 .roiprot-figure-feature::before {
   content: "\00b7";
