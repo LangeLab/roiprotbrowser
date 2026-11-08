@@ -55,7 +55,7 @@ mod_save_ui <- function(id, limits = upload_limits()) {
   ns <- NS(id)
   tagList(
     radioButtons(ns("type"), "What to save", choices = save_type_choices()),
-    downloadButton(ns("save"), "Save", class = "btn-sm"),
+    download_button(ns("save"), "Save", text_download_busy_save()),
     helpText(text_save_help(limits$saved_mb)),
     uiOutput(ns("messages"))
   )
@@ -92,6 +92,7 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
     output$save <- downloadHandler(
       filename = function() saved_file_name(input$type),
       content = function(file) {
+        on.exit(download_done(session, "save"), add = TRUE)
         type <- input$type
         result <- tryCatch(
           {

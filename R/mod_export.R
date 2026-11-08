@@ -9,7 +9,9 @@
 #'
 #' A typed dpi that cannot be used keeps its default, with a problem
 #' message (see `app_settings()`). A file that cannot be made shows its
-#' problem below the buttons.
+#' problem below the buttons. While a file is being made, a line below its
+#' button says so and the button cannot be clicked again (see
+#' `download_button()`).
 #'
 #' The file name and the zip's name can be typed (see `typed_file_name()`);
 #' the file name is filled with the feature's name each time the feature
@@ -39,14 +41,14 @@ mod_export_ui <- function(id) {
     ),
     uiOutput(ns("size")),
     textInput(ns("file_name"), text_file_name_label(style$export_format), value = "figure"),
-    downloadButton(ns("download"), "Download the figure", class = "btn-sm"),
+    download_button(ns("download"), "Download the figure", text_download_busy_figure()),
     helpText(text_export_help()),
     selectizeInput(
       ns("batch_features"), "Several features, one file each", choices = NULL, multiple = TRUE,
       options = list(placeholder = "Type to search")
     ),
     textInput(ns("zip_name"), text_zip_name_label(), value = zip_default_name()),
-    downloadButton(ns("download_zip"), "Download as zip", class = "btn-sm"),
+    download_button(ns("download_zip"), "Download as zip", text_download_busy_zip()),
     helpText(text_batch_help()),
     uiOutput(ns("messages"))
   )
@@ -139,6 +141,7 @@ mod_export_server <- function(id, dataset, settings, limits = upload_limits(), r
     output$download <- downloadHandler(
       filename = function() file_names()$figure,
       content = function(file) {
+        on.exit(download_done(session, "download"), add = TRUE)
         req(dataset())
         s <- export_settings()
         write_safely(function() export_figure(dataset(), s, file, format = s$style$export_format, limits = limits))
@@ -148,6 +151,7 @@ mod_export_server <- function(id, dataset, settings, limits = upload_limits(), r
     output$download_zip <- downloadHandler(
       filename = function() file_names()$zip,
       content = function(file) {
+        on.exit(download_done(session, "download_zip"), add = TRUE)
         req(dataset())
         s <- export_settings()
         withProgress(message = "Making the figures", value = 0, {

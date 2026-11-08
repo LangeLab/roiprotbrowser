@@ -132,3 +132,54 @@ test_that("the image opacity looks the same on screen and in the export", {
   expect_lte(max(abs(export - expected)), 1)
   expect_lte(max(abs(screen - export)), 2)
 })
+
+test_that("a download button shows that its file is on its way and cannot be clicked twice", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`export-dpi` = 72)
+  wait_for_export_settings(app, function(s) s$style$dpi == 72)
+  app$wait_for_js("!document.getElementById('export-download').classList.contains('disabled')")
+
+  # Click twice, as a user does. A listener of the test's own stops the
+  # browser's download and counts the clicks that get through; the file is
+  # then fetched as the browser would.
+  click_twice <- function(id) {
+    app$run_js(sprintf("
+      window.roiprotClicks = 0;
+      var link = document.getElementById('%s');
+      link.addEventListener('click', function (e) { window.roiprotClicks++; e.preventDefault(); });
+      link.click();
+      link.click();
+    ", id))
+  }
+  busy <- function(id) app$get_js(sprintf("document.getElementById('%s').classList.contains('roiprot-busy')", id))
+  busy_text <- function(id) trimws(app$get_text(sprintf("#%s_busy", id)))
+  fetch_and_wait <- function(id) {
+    app$run_js(sprintf("fetch(document.getElementById('%s').href)", id))
+    app$wait_for_js(sprintf("!document.getElementById('%s').classList.contains('roiprot-busy')", id))
+  }
+
+  click_twice("export-download")
+  expect_true(busy("export-download"))
+  expect_identical(app$get_js("window.roiprotClicks"), 1L)
+  expect_identical(busy_text("export-download"), text_download_busy_figure())
+  fetch_and_wait("export-download")
+  expect_identical(busy_text("export-download"), "")
+
+  # a file that cannot be made: the button works again, with the problem
+  app$set_inputs(`export-dpi` = 2400)
+  wait_for_export_settings(app, function(s) s$style$dpi == 2400)
+  click_twice("export-download")
+  expect_true(busy("export-download"))
+  fetch_and_wait("export-download")
+  expect_identical(busy_text("export-download"), "")
+  app$wait_for_js("document.getElementById('export-messages').innerText.includes('million')")
+  expect_match(app$get_text("#export-messages"), "Please choose a lower dpi", fixed = TRUE)
+
+  # "Save" too
+  click_twice("save-save")
+  expect_true(busy("save-save"))
+  expect_identical(busy_text("save-save"), text_download_busy_save())
+  fetch_and_wait("save-save")
+  expect_identical(busy_text("save-save"), "")
+})

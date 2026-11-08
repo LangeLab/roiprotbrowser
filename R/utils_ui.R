@@ -37,3 +37,40 @@ upload_input <- function(id, label, accept, max_mb) {
   htmltools::tagQuery(input)$find("input")$filter(function(x, i) identical(x$attribs$type, "file"))$
     addAttrs(`data-max-mb` = max_mb)$allTags()
 }
+
+#' A download button that shows when its file is on its way
+#'
+#' A click shows `busy_text` below the button, with a spinner, and the
+#' button cannot be clicked again until the server says the file is made
+#' (`download_done()`, at the end of the download handler); so the user
+#' sees that the click worked and does not make the file twice
+#' (`inst/app/www/download_busy.js`). The line below the button is a status
+#' region, so screen readers read the words too.
+#'
+#' @param id,label As in [shiny::downloadButton()].
+#' @param busy_text The words to show while the file is being made.
+#' @noRd
+download_button <- function(id, label, busy_text) {
+  button <- downloadButton(id, label, class = "btn-sm")
+  tagList(
+    htmltools::tagAppendAttributes(button, `data-busy-text` = busy_text),
+    tags$div(
+      id = paste0(id, "_busy"), class = "roiprot-download-busy", role = "status",
+      tags$span(class = "spinner-border spinner-border-sm", `aria-hidden` = "true"),
+      tags$span(class = "roiprot-download-busy-text")
+    )
+  )
+}
+
+#' Tell the browser that a download's file is made
+#'
+#' Called at the end of a download handler, also when making the file
+#' failed, so the button of `download_button()` works again and its line
+#' goes away.
+#'
+#' @param session The (module) session.
+#' @param id The button's ID, without the module's prefix.
+#' @noRd
+download_done <- function(session, id) {
+  session$sendCustomMessage("roiprot_download_done", session$ns(id))
+}

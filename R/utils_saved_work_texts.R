@@ -169,6 +169,10 @@ text_save_help <- function(limit_mb) {
   ), format_count(limit_mb))
 }
 
+text_download_busy_save <- function() {
+  "Making your file. It downloads when it is ready, no need to click again."
+}
+
 text_open_help <- function() {
   "A file saved with \"Save your work\". Open it before or after uploading your files."
 }

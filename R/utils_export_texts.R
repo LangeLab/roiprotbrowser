@@ -91,6 +91,14 @@ text_zip_name_label <- function() {
   "Zip file name (.zip is added)"
 }
 
+text_download_busy_figure <- function() {
+  "Making the figure. It downloads when it is ready, no need to click again."
+}
+
+text_download_busy_zip <- function() {
+  "Making the figures. The zip downloads when it is ready, no need to click again."
+}
+
 text_batch_help <- function() {
   paste(
     "One file per feature, with the same style, as one zip file. Each number feature uses its own",
