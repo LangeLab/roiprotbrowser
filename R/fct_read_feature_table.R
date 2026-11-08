@@ -283,7 +283,7 @@ finish_feature_table <- function(table, messages) {
     pairs <- paste(base[shares_name], "and", names(table)[shares_name])
     messages <- add_message(messages, "note", sprintf(
       "Good to know: %s features may share a name (e.g. %s). They are kept as separate features.",
-      format_count(sum(sharing)), format_examples(pairs, 2)
+      format_count(sum(sharing)), format_examples(pairs, 2, more = FALSE)
     ))
   }
 

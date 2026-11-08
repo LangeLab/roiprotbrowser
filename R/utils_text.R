@@ -8,11 +8,20 @@ format_count <- function(x) {
 
 #' List a few examples for a message
 #'
+#' When some are left out, "and N more" is added so the list matches the
+#' count in the message (e.g. "a, b, c and 2 more").
+#'
 #' @param x Character vector.
 #' @param n How many to show at most.
+#' @param more Add "and N more" when some are left out. Use `FALSE` when the
+#'   message already says "e.g.".
 #' @noRd
-format_examples <- function(x, n = 3) {
-  paste(x[seq_len(min(n, length(x)))], collapse = ", ")
+format_examples <- function(x, n = 3, more = TRUE) {
+  shown <- paste(x[seq_len(min(n, length(x)))], collapse = ", ")
+  if (more && length(x) > n) {
+    shown <- sprintf("%s and %s more", shown, format_count(length(x) - n))
+  }
+  shown
 }
 
 #' "1 detection", "2 detections"

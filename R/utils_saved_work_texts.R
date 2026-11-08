@@ -103,8 +103,7 @@ text_saved_left_out <- function(items) {
 }
 
 quoted_examples <- function(x) {
-  more <- if (length(x) > 5) sprintf(" and %s more", format_count(length(x) - 5)) else ""
-  paste0(format_examples(paste0("\"", x, "\""), 5), more)
+  format_examples(paste0("\"", x, "\""), 5)
 }
 
 text_left_out_feature <- function(feature) {

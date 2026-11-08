@@ -241,7 +241,7 @@ text_type_unknown_column <- function(columns) {
 text_type_not_number <- function(column, examples) {
   sprintf(
     "The column \"%s\" has values that are not numbers (e.g. %s), so it stays a category.",
-    column, format_examples(examples, 2)
+    column, format_examples(examples, 2, more = FALSE)
   )
 }
 

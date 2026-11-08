@@ -1,7 +1,9 @@
 test_that("format_count() and format_examples() make short readable text", {
   expect_identical(format_count(100e6), "100,000,000")
   expect_identical(format_count(4000), "4,000")
-  expect_identical(format_examples(c("a", "b", "c", "d")), "a, b, c")
+  expect_identical(format_examples(c("a", "b", "c", "d")), "a, b, c and 1 more")
+  expect_identical(format_examples(c("a", "b", "c")), "a, b, c")
+  expect_identical(format_examples(c("a", "b", "c", "d"), more = FALSE), "a, b, c")
   expect_identical(format_examples("a"), "a")
 })
 
