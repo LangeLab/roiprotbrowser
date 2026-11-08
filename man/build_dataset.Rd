@@ -66,6 +66,8 @@ A `roiprot_dataset`: a list with
   * `features`: data frame, one row per ROI in the same order: the
     table columns (without the ID column) and the QuPath measurements;
   * `column_types`: "number" or "category" for each feature;
+  * `measurements`: the names of the features that are QuPath
+    measurements (the others come from the table);
   * `feature_keys`: one key per feature that stays the same when the
     feature names change (for a Spectronaut report, "protein:" and the
     protein group; otherwise the name), named by feature;

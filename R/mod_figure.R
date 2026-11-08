@@ -27,6 +27,10 @@
 #' feature or style change), as long as it shows the same image and crop;
 #' the figure carries which ones (`view_area`).
 #'
+#' A click on an ROI opens a popup with its details (see [roi_summary()]);
+#' a name in its lists shows that feature, and the Figure card's header,
+#' which names the feature shown, gets a link one step back (#27).
+#'
 #' @param id Module ID.
 #' @param dataset,messages Reactives from `mod_dataset_server()`.
 #' @param image The image reactive from `mod_upload_server()` (the
@@ -72,7 +76,13 @@ mod_figure_ui <- function(id) {
   ns <- NS(id)
   tagList(
     bslib::card(
-      bslib::card_header("Figure"),
+      class = "roiprot-figure-card",
+      # names the feature shown, with the back link after a name in an
+      # ROI's popup was clicked; stays at the top while the figure scrolls
+      bslib::card_header(
+        class = "roiprot-figure-header",
+        span("Figure"), uiOutput(ns("figure_header"), inline = TRUE)
+      ),
       uiOutput(ns("placeholder")),
       ggiraph::girafeOutput(ns("figure"), height = "auto"),
       p(class = "roiprot-figure-note", text_zoom_note())
@@ -99,6 +109,10 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     sent <- NULL
     sent_keys <- NULL
     auto_picked <- NULL
+    # after a name in an ROI's popup was clicked: the feature shown before
+    # (for the back link) and the one clicked (see "click an ROI" below)
+    back_to <- reactiveVal(NA_character_)
+    jumped_to <- reactiveVal(NA_character_)
     observe({
       d <- dataset()
       choices <- feature_choices(d)
@@ -114,6 +128,8 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
           legend_titles(rename_features(legend_titles(), renamed, names_of = TRUE))
           title_feature(rename_features(title_feature(), renamed))
           column_types(rename_features(column_types(), renamed, names_of = TRUE))
+          back_to(rename_features(back_to(), renamed))
+          jumped_to(rename_features(jumped_to(), renamed))
         })
       }
       user_picked <- isTRUE(current %in% features) && !identical(current, auto_picked)
@@ -525,6 +541,59 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       widget
     })
     output$figure <- ggiraph::renderGirafe(figure())
+
+    # ---- click an ROI for its details (#27) ----
+    # ggiraph sends the clicked ROI's ID (or its label's). The selection is
+    # cleared at once, so the ROI keeps no selected look and a second click
+    # on it opens the popup again. A click does not draw the figure again,
+    # so the zoom stays; the popup is not saved with the work
+    observeEvent(input$figure_selected, {
+      session$sendCustomMessage(paste0(session$ns("figure"), "_set"), character(0))
+      d <- dataset()
+      ids <- input$figure_selected
+      if (is.null(d) || length(ids) != 1) return()
+      summary <- roi_summary(d, ids, feature())
+      if (!is.null(summary)) showModal(roi_details_modal(summary, session$ns("details_feature")))
+    })
+    # a name in the popup's lists: the map shows it, with one step back to
+    # the feature shown before; the back link goes once used or when the
+    # user picks another feature
+    observeEvent(input$details_feature, {
+      removeModal()
+      d <- dataset()
+      f <- input$details_feature
+      current <- feature()
+      if (is.null(d) || !isTRUE(f %in% names(d$features)) || identical(f, current)) return()
+      back_to(current)
+      jumped_to(f)
+      updateSelectizeInput(session, "feature", choices = feature_choices(d), selected = f, server = TRUE)
+    })
+    # (the list is sent again with the clicked name, and may be empty for a
+    # moment on the way: that is not another pick)
+    observeEvent(feature(), {
+      f <- feature()
+      if (!is.na(f) && !identical(f, jumped_to())) {
+        back_to(NA_character_)
+        jumped_to(NA_character_)
+      }
+    }, ignoreInit = TRUE)
+    observeEvent(input$feature_back, {
+      d <- dataset()
+      f <- back_to()
+      back_to(NA_character_)
+      jumped_to(NA_character_)
+      if (is.null(d) || !isTRUE(f %in% names(d$features))) return()
+      updateSelectizeInput(session, "feature", choices = feature_choices(d), selected = f, server = TRUE)
+    })
+    output$figure_header <- renderUI({
+      f <- feature()
+      back <- back_to()
+      tagList(
+        if (!is.na(f)) span(class = "roiprot-figure-feature", f),
+        if (!is.na(back)) feature_link(session$ns("feature_back"), back, text_back_to(back), "roiprot-back-link")
+      )
+    })
+
     output$placeholder <- renderUI({
       if (is.null(dataset())) div(class = "roiprot-placeholder", text_no_figure_yet())
     })
@@ -555,6 +624,59 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       ))
     )
   })
+}
+
+#' The popup with an ROI's details (#27)
+#'
+#' @param summary From [roi_summary()].
+#' @param input_id The input a clicked name is sent to.
+#' @noRd
+roi_details_modal <- function(summary, input_id) {
+  s <- summary
+  feature_list <- function(rows, which) {
+    if (nrow(rows) == 0) return(NULL)
+    div(
+      class = "roiprot-roi-list",
+      h6(text_roi_list_title(nrow(rows), which, s$proteins)),
+      tags$ol(lapply(seq_len(nrow(rows)), function(i) {
+        f <- rows$feature[i]
+        tags$li(
+          feature_link(input_id, f, f),
+          span(class = "roiprot-roi-value", format_value(rows$value[i]))
+        )
+      }))
+    )
+  }
+  ranked <- nrow(s$highest) > 0
+  modalDialog(
+    title = tagList(
+      span(text_roi_details_title(s$id)),
+      tags$button(type = "button", class = "btn-close", `data-bs-dismiss` = "modal", `aria-label` = text_roi_close())
+    ),
+    div(
+      class = "roiprot-roi-details",
+      p(text_roi_values(s$n_values, s$n_features, s$proteins)),
+      if (!s$in_table) p(class = "roiprot-roi-no-row", text_roi_no_row()),
+      if (!is.null(s$shown)) p(strong(text_roi_shown(s$shown))),
+      if (ranked) {
+        div(class = "roiprot-roi-lists", feature_list(s$highest, "highest"), feature_list(s$lowest, "lowest"))
+      } else if (s$in_table) {
+        p(text_roi_none_ranked())
+      },
+      if (nzchar(help <- text_roi_lists_help(ranked, s$n_categories, s$log2, s$n_measurements))) helpText(help)
+    ),
+    footer = NULL, easyClose = TRUE
+  )
+}
+
+#' A feature name that is clicked like a link: it sends the feature to
+#' `input_id` (see `inst/app/www/figure_controls.js`)
+#' @noRd
+feature_link <- function(input_id, feature, text, class = NULL) {
+  tags$button(
+    type = "button", class = paste(c("btn btn-link roiprot-feature-link", class), collapse = " "),
+    `data-feature-input` = input_id, `data-feature` = feature, text
+  )
 }
 
 #' A color range as two numbers, `NA` for an empty field

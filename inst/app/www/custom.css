@@ -143,3 +143,78 @@
 .roiprot-download-busy.roiprot-on .spinner-border {
   display: inline-block;
 }
+
+/* The Figure card's header names the feature shown and holds the back link
+   (#27); it stays at the top while the figure scrolls. bslib's cards scroll
+   on their own (overflow: auto), so the figure card does not, and the
+   header sticks to the main area, which scrolls. Chrome keeps a sticky
+   header inside the main area's padding, so it is moved up by the padding
+   (bslib's variable), to the main area's top edge. The header's own color
+   is see-through, so it is laid over the card's. */
+.bslib-card.roiprot-figure-card {
+  overflow: visible;
+}
+.roiprot-figure-header {
+  position: sticky;
+  top: calc(-1 * var(--_padding, 1.5rem));
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  background: linear-gradient(var(--bs-card-cap-bg), var(--bs-card-cap-bg)),
+    var(--bs-card-bg, var(--bs-body-bg));
+}
+.roiprot-figure-header > .shiny-html-output {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+.roiprot-figure-feature {
+  color: var(--bs-secondary-color);
+}
+.roiprot-figure-feature::before {
+  content: "\00b7";
+  margin-right: 0.75rem;
+}
+
+/* A feature name clicked like a link (the popup's lists, the back link). */
+.btn.roiprot-feature-link {
+  padding: 0;
+  border: 0;
+  vertical-align: baseline;
+  text-align: left;
+  font-size: inherit;
+}
+
+/* An ROI's details in a popup (#27). The close button sits at the right of
+   the title. */
+.modal-title:has(.btn-close) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+}
+.roiprot-roi-lists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+}
+.roiprot-roi-list {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.roiprot-roi-list ol {
+  padding-left: 1.6rem;
+  margin-bottom: 0.75rem;
+}
+.roiprot-roi-value {
+  color: var(--bs-secondary-color);
+  margin-left: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.roiprot-roi-no-row {
+  color: var(--bs-secondary-color);
+}

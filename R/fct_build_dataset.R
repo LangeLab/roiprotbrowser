@@ -67,6 +67,8 @@
 #'   * `features`: data frame, one row per ROI in the same order: the
 #'     table columns (without the ID column) and the QuPath measurements;
 #'   * `column_types`: "number" or "category" for each feature;
+#'   * `measurements`: the names of the features that are QuPath
+#'     measurements (the others come from the table);
 #'   * `feature_keys`: one key per feature that stays the same when the
 #'     feature names change (for a Spectronaut report, "protein:" and the
 #'     protein group; otherwise the name), named by feature;
@@ -145,6 +147,7 @@ build_dataset <- function(image, rois, project = NULL, table = NULL,
       rois = shapes,
       features = linked$features,
       column_types = linked$column_types,
+      measurements = linked$measurements,
       feature_keys = feature_keys(names(linked$features), table),
       feature_labels = feature_labels(names(linked$features), table),
       table = table_info(table),

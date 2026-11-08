@@ -14,11 +14,12 @@ test_that("build_dataset() turns the four files into one aligned, matched datase
   expect_identical(
     names(d),
     c(
-      "image", "rois", "features", "column_types", "feature_keys", "feature_labels", "table",
+      "image", "rois", "features", "column_types", "measurements", "feature_keys", "feature_labels", "table",
       "id", "scale", "matching",
       "not_linked", "needs", "messages"
     )
   )
+  expect_identical(d$measurements, c("Area \u00b5m^2 (QuPath)", "Cells inside (QuPath)"))
   expect_identical(d$needs, character())
 
   expect_s3_class(d$image$image, "nativeRaster")

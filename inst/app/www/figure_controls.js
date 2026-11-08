@@ -227,3 +227,12 @@ $(document).on("shiny:value", function (event) {
     }
   });
 });
+
+// ---- a feature name in an ROI's popup, and the back link (#27) ----
+//
+// The name is sent to the input in `data-feature-input` (see
+// `feature_link()` in R/mod_figure.R); the app shows that feature.
+$(document).on("click", "[data-feature-input]", function (event) {
+  event.preventDefault();
+  Shiny.setInputValue(this.getAttribute("data-feature-input"), this.getAttribute("data-feature"), { priority: "event" });
+});

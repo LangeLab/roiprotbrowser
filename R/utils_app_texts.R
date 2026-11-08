@@ -38,7 +38,7 @@ text_no_figure_yet <- function() {
 
 text_zoom_note <- function() {
   paste(
-    "Hover over an ROI to see its ID and value. To zoom, turn on zoom with the magnifier",
+    "Hover over an ROI to see its ID and value; click it for its details. To zoom, turn on zoom with the magnifier",
     "button at the top right of the figure, then scroll to zoom and drag to move.",
     "Zooming here is for looking only: the exported figure shows the whole image",
     "(or the crop), not this zoom. For a sharp close-up, use \"Crop to this view\" under Crop."

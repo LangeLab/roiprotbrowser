@@ -262,6 +262,8 @@ ids_unique <- function(ids) {
 #'     `rois`): the table columns (without the ID column), then the QuPath
 #'     measurements;
 #'   * `column_types`: "number" or "category" for each feature;
+#'   * `measurements`: the names of the features that are QuPath
+#'     measurements;
 #'   * `matching`: what did not match (`no_id`: positions of ROIs without
 #'     an ID; `rois_without_row`, `rows_without_roi`, `case_ignored`,
 #'     `duplicate_roi_ids`, `duplicate_table_ids`: IDs);
@@ -329,6 +331,7 @@ link_rois <- function(rois, measurements, table = NULL, column_types = NULL, id,
     types <- column_types[feature_columns]
   }
 
+  measured <- character()
   if (ncol(measurements) > 0) {
     all_names <- make.unique(c(names(features), names(measurements)))
     new_names <- all_names[ncol(features) + seq_along(measurements)]
@@ -344,7 +347,11 @@ link_rois <- function(rois, measurements, table = NULL, column_types = NULL, id,
     new_types <- rep("number", length(new_names))
     names(new_types) <- new_names
     types <- c(types, new_types)
+    measured <- new_names
   }
 
-  list(rois = rois, features = features, column_types = types, matching = matching, messages = messages)
+  list(
+    rois = rois, features = features, column_types = types, measurements = measured,
+    matching = matching, messages = messages
+  )
 }

@@ -1,0 +1,97 @@
+#' Texts for an ROI's details (the popup on a click, #27)
+#'
+#' All texts the popup and the Figure card's header show, in one place, so
+#' the wording can be checked and changed together. The tone: calm and
+#' plain.
+#'
+#' @name roi_texts
+#' @noRd
+NULL
+
+text_roi_details_title <- function(id) {
+  sprintf("ROI %s", id)
+}
+
+#' "Proteins with a value: 3,210 of 4,749 (32% missing)"
+#' @noRd
+text_roi_values <- function(n_values, n_features, proteins = FALSE) {
+  what <- if (proteins) "Proteins" else "Features"
+  if (n_features == 0) return(sprintf("%s with a value: none (the table has none).", what))
+  n_missing <- n_features - n_values
+  missing <- if (n_missing == 0) "none missing" else paste(percent_text(n_missing / n_features), "missing")
+  sprintf("%s with a value: %s of %s (%s)", what, format_count(n_values), format_count(n_features), missing)
+}
+
+#' A share as a whole percent, never 0% or 100% for a share in between
+#' @noRd
+percent_text <- function(x) {
+  p <- round(100 * x)
+  if (x > 0 && p == 0) return("under 1%")
+  if (x < 1 && p == 100) return("over 99%")
+  paste0(p, "%")
+}
+
+text_roi_no_row <- function() {
+  "No values for this ROI in the table."
+}
+
+#' The feature shown, e.g. "Cd3e: 15,400, 4th highest of 24 ROIs"
+#'
+#' @param shown The `shown` part of [roi_summary()].
+#' @noRd
+text_roi_shown <- function(shown) {
+  value <- format_value(shown$value)
+  start <- sprintf("%s: %s", shown$feature, value)
+  if (is.na(shown$rank)) return(start)
+  of <- shown$of
+  place <- if (of == 1) {
+    "the only ROI with a value"
+  } else if (shown$rank == 1) {
+    sprintf("the highest of %s ROIs", format_count(of))
+  } else if (shown$rank == of) {
+    sprintf("the lowest of %s ROIs", format_count(of))
+  } else {
+    sprintf("%s highest of %s ROIs", ordinal(shown$rank), format_count(of))
+  }
+  paste0(start, ", ", place)
+}
+
+#' "1st", "2nd", "3rd", "4th", "11th", "21st"
+#' @noRd
+ordinal <- function(n) {
+  last_two <- n %% 100
+  suffix <- if (last_two %in% 11:13) "th" else switch(as.character(n %% 10), "1" = "st", "2" = "nd", "3" = "rd", "th")
+  paste0(format_count(n), suffix)
+}
+
+#' A list's heading, e.g. "The 10 highest proteins"
+#' @noRd
+text_roi_list_title <- function(n, which = c("highest", "lowest"), proteins = FALSE) {
+  which <- match.arg(which)
+  sprintf("The %s %s %s", format_count(n), which, if (proteins) "proteins" else "features")
+}
+
+text_roi_none_ranked <- function() {
+  "No number features have a value in this ROI."
+}
+
+#' The line under the lists (empty when there is nothing to say)
+#' @noRd
+text_roi_lists_help <- function(ranked, n_categories, log2 = FALSE, n_measurements = 0) {
+  paste(c(
+    if (ranked) "Click a name to show it on the map.",
+    if (n_categories > 0) "Category features are not ranked.",
+    if (n_measurements > 0) "QuPath measurements are not counted or ranked.",
+    if (log2) "Values are log2, as on the map."
+  ), collapse = " ")
+}
+
+text_roi_close <- function() {
+  "Close"
+}
+
+#' The back link in the Figure card's header
+#' @noRd
+text_back_to <- function(feature) {
+  sprintf("\u2190 Back to %s", feature)
+}

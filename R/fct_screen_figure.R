@@ -68,7 +68,16 @@ screen_girafe <- function(plot, style, canvas_id = NULL) {
         css = "background:white;color:black;padding:4px 6px;border-radius:3px;font-size:12px;",
         use_fill = FALSE
       ),
-      ggiraph::opts_selection(type = "none"),
+      # a click sends the ROI's ID (`input$figure_selected`) for its
+      # details (#27); the app clears the selection at once, so it gets
+      # the hover look only
+      ggiraph::opts_selection(
+        type = "single", only_shiny = TRUE,
+        css = ggiraph::girafe_css(
+          css = "stroke:#ffd400;stroke-width:1.5px;vector-effect:non-scaling-stroke;",
+          text = "fill:#ffd400;stroke:none;"
+        )
+      ),
       # the toolbar's "save as PNG" would save the screen copy, not the
       # export (ggiraph 0.9.6 hides a button only through `hidden`)
       ggiraph::opts_toolbar(saveaspng = FALSE, hidden = "saveaspng")
