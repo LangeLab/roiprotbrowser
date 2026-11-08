@@ -153,6 +153,14 @@ test_that("the help tab shows how to prepare the files, and the figure works aft
   expect_identical(app$get_js("document.querySelectorAll('.roiprot-help .roiprot-screenshot-placeholder').length"), 4L)
   expect_false(is_shown(app, "figure-feature"))
 
+  # the How to use tab, from its link in the sidebar
+  app$set_inputs(page = "figure")
+  app$click("open_guide")
+  app$wait_for_js("document.querySelector('.roiprot-guide').offsetParent !== null")
+  expect_identical(app$get_value(input = "page"), "guide")
+  expect_match(app$get_text(".roiprot-guide"), "Zooming is just for looking", fixed = TRUE)
+  expect_identical(app$get_js("document.querySelectorAll('.roiprot-guide .roiprot-guide-step').length"), 5L)
+
   app$set_inputs(page = "figure")
   app$set_inputs(`figure-feature` = "Vim")
   wait_for_figure_text(app, "Vim")

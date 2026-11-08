@@ -111,9 +111,182 @@
   padding: 1.5rem 1rem;
   margin: 0.5rem 0 1rem;
 }
-.roiprot-help-link {
+/* the two links at the top of the sidebar, one under the other */
+.roiprot-help-links {
   font-size: 0.9rem;
   margin-top: -0.3rem;
+}
+.roiprot-help-links p {
+  margin: 0 0 0.25rem;
+}
+
+/* The "How to use" tab (inst/app/help/use_the_app.html): a little drawing
+   of the app, the five steps as cards, tips with icons. Purple, like the
+   upload bar; the Bootstrap colors follow the light/dark switch. */
+.roiprot-guide {
+  max-width: 56rem;
+  padding: 1.5rem 1.5rem 3rem;
+}
+.roiprot-guide h2 {
+  margin-top: 2.2rem;
+  margin-bottom: 1rem;
+}
+.roiprot-guide h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+.roiprot-guide p:last-child {
+  margin-bottom: 0;
+}
+.roiprot-guide-lead {
+  font-size: 1.1rem;
+  color: var(--bs-secondary-color);
+}
+.roiprot-guide-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: var(--bs-purple);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+/* the drawing of the app */
+.roiprot-guide-mock {
+  display: flex;
+  gap: 0.75rem;
+  margin: 1.5rem 0 2rem;
+  padding: 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  background: var(--bs-tertiary-bg);
+}
+.roiprot-guide-mock-sidebar {
+  flex: 0 0 11rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: var(--bs-body-bg);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.roiprot-guide-mock-sidebar > div {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.roiprot-guide-mock-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.roiprot-guide-mock-card {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 6px;
+  background: var(--bs-body-bg);
+}
+.roiprot-guide-mock-title,
+.roiprot-guide-mock-found {
+  font-size: 0.85rem;
+  color: var(--bs-secondary-color);
+}
+.roiprot-guide-mock-figure {
+  display: block;
+  width: 100%;
+  max-height: 13rem;
+  margin-top: 0.4rem;
+  color: var(--bs-body-color);
+}
+
+/* the five steps, as a timeline: the numbers joined by a purple line */
+.roiprot-guide-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.7rem 1fr;
+  column-gap: 1rem;
+  padding-bottom: 1.3rem;
+}
+.roiprot-guide-step::before {
+  content: "";
+  position: absolute;
+  left: calc(0.85rem - 1px);
+  top: 2rem;
+  bottom: 0.3rem;
+  width: 2px;
+  background: color-mix(in srgb, var(--bs-purple) 45%, transparent);
+}
+.roiprot-guide-step:last-child::before {
+  display: none;
+}
+.roiprot-guide-step .roiprot-guide-num {
+  grid-row: 1 / span 2;
+}
+.roiprot-guide-step h3,
+.roiprot-guide-step p {
+  grid-column: 2;
+}
+.roiprot-guide-step h3 {
+  margin-top: 0.2rem;
+}
+
+/* the tips, each with an icon */
+.roiprot-guide-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.roiprot-guide-tip {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  padding: 1rem;
+  border-radius: 8px;
+  background: var(--bs-tertiary-bg);
+}
+.roiprot-guide-icon {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0.4rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bs-purple) 20%, transparent);
+  color: var(--bs-purple);
+}
+[data-bs-theme="dark"] .roiprot-guide-icon {
+  background: color-mix(in srgb, var(--bs-purple) 35%, transparent);
+  color: color-mix(in srgb, var(--bs-purple) 40%, #fff);
+}
+
+/* the three ways to save */
+.roiprot-guide-saves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+.roiprot-guide-save {
+  padding: 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 8px;
+}
+
+@media (max-width: 600px) {
+  .roiprot-guide-mock {
+    flex-direction: column;
+  }
+  .roiprot-guide-mock-sidebar {
+    flex-basis: auto;
+  }
 }
 
 /* The color picker's panel (colourpicker has a fixed white frame). */

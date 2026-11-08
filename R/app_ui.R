@@ -1,8 +1,10 @@
 #' The application User-Interface
 #'
-#' Two tabs. "Figure": the files and choices in the sidebar, the figure and
-#' its messages in the main area. "Prepare your files": how to export the
-#' files from QuPath (see `help_page()`).
+#' Three tabs. "Explore" (value "figure"): the files and choices in the
+#' sidebar, the figure and its messages in the main area. "How to use": the
+#' steps in the sidebar, at a glance (see `guide_page()`). "Prepare your
+#' files": how to export the files from QuPath and which feature tables work
+#' (see `help_page()`). Links at the top of the sidebar open the two help tabs.
 #'
 #' Plain Bootstrap 5, dark at the start, with a light/dark switch in the top
 #' bar. The figure keeps its own colors in both, so the screen matches the
@@ -22,12 +24,12 @@ app_ui <- function(request) {
 			title = "ROI Protein Browser",
 			id = "page",
 			theme = bslib::bs_theme(version = 5),
-			# the figure tab fills the window, so the sidebar and the main
-			# area scroll on their own; the help tab is a page that scrolls
+			# the Explore tab fills the window, so the sidebar and the main
+			# area scroll on their own; the help tabs are pages that scroll
 			fillable = "figure",
 			padding = 0,
 			bslib::nav_panel(
-				"Figure",
+				"Explore",
 				value = "figure",
 				bslib::layout_sidebar(
 					# cards grow with the figure and the messages; the main area scrolls
@@ -37,7 +39,12 @@ app_ui <- function(request) {
 					sidebar = bslib::sidebar(
 						width = 360,
 						h5("Your files"),
-						p(class = "roiprot-help-link", actionLink("open_help", text_help_link())),
+						# one block, so the sidebar's gap does not come between the two links
+						div(
+							class = "roiprot-help-links",
+							p(actionLink("open_guide", text_guide_link())),
+							p(actionLink("open_help", text_help_link()))
+						),
 						mod_upload_ui("upload", limits),
 						mod_save_open_ui("save", limits),
 						mod_dataset_ui("dataset"),
@@ -53,6 +60,11 @@ app_ui <- function(request) {
 					),
 					mod_figure_ui("figure")
 				)
+			),
+			bslib::nav_panel(
+				"How to use",
+				value = "guide",
+				div(class = "roiprot-guide", guide_page(limits))
 			),
 			bslib::nav_panel(
 				"Prepare your files",

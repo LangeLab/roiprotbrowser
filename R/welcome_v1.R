@@ -17,19 +17,33 @@
 #' @return The popup's tags, or `NULL` in Shiny's test mode.
 #' @noRd
 welcome_v1 <- function() {
-	if (isTRUE(getOption("shiny.testmode"))) return(NULL)
+	if (isTRUE(getOption("shiny.testmode"))) {
+		return(NULL)
+	}
 	tagList(
 		div(
-			class = "modal fade", id = "roiprot-welcome", tabindex = "-1",
-			`aria-labelledby` = "roiprot-welcome-title", `aria-hidden` = "true",
+			class = "modal fade",
+			id = "roiprot-welcome",
+			tabindex = "-1",
+			`aria-labelledby` = "roiprot-welcome-title",
+			`aria-hidden` = "true",
 			div(
 				class = "modal-dialog modal-dialog-centered",
 				div(
 					class = "modal-content",
 					div(
 						class = "modal-header",
-						h5(class = "modal-title", id = "roiprot-welcome-title", "Hello, dear member of the Lange Lab!"),
-						tags$button(type = "button", class = "btn-close", `data-bs-dismiss` = "modal", `aria-label` = "Close")
+						h5(
+							class = "modal-title",
+							id = "roiprot-welcome-title",
+							"Hello, dear member of the Lange Lab!"
+						),
+						tags$button(
+							type = "button",
+							class = "btn-close",
+							`data-bs-dismiss` = "modal",
+							`aria-label` = "Close"
+						)
 					),
 					div(
 						class = "modal-body",
@@ -43,11 +57,16 @@ welcome_v1 <- function() {
 							"I really appreciate your feedback!"
 						),
 						p("Have fun!"),
-						p("Obrigada,", br(), "Bianca")
+						p("Obrigada,", br(), "Bianca, Erik, and Jehan")
 					),
 					div(
 						class = "modal-footer",
-						tags$button(type = "button", class = "btn roiprot-welcome-start", `data-bs-dismiss` = "modal", "Let's start")
+						tags$button(
+							type = "button",
+							class = "btn roiprot-welcome-start",
+							`data-bs-dismiss` = "modal",
+							"Let's start"
+						)
 					)
 				)
 			)

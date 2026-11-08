@@ -11,14 +11,37 @@
 #' @return The page as HTML.
 #' @noRd
 help_page <- function(limits = upload_limits()) {
-  path <- app_sys("app", "help", "prepare_files.md")
+  html <- markdown::mark(text = help_file_text("prepare_files.md", limits))
+  Encoding(html) <- "UTF-8"
+  HTML(html)
+}
+
+#' The "How to use" page
+#'
+#' The five steps in the sidebar, a few things worth knowing (zoom and
+#' crop, clicking an ROI, screen vs. file) and the three ways to save. The
+#' page is an HTML file, `inst/app/help/use_the_app.html`, with a small
+#' drawing of the app and cards (styled by the `.roiprot-guide` classes in
+#' `custom.css`); it can be edited by hand like the Markdown one, with the
+#' same curly-bracket words.
+#'
+#' @inheritParams help_page
+#' @return The page as HTML.
+#' @noRd
+guide_page <- function(limits = upload_limits()) {
+  HTML(help_file_text("use_the_app.html", limits))
+}
+
+#' A help file's text, without the note at its top, with the limits filled in
+#' @noRd
+help_file_text <- function(file, limits) {
+  path <- app_sys("app", "help", file)
   text <- paste(readLines(path, encoding = "UTF-8", warn = FALSE), collapse = "\n")
   text <- sub("^\\s*<!--(?s).*?-->", "", text, perl = TRUE)
   values <- help_page_values(limits)
   for (name in names(values)) text <- gsub(sprintf("{{%s}}", name), values[[name]], text, fixed = TRUE)
-  html <- markdown::mark(text = text)
-  Encoding(html) <- "UTF-8"
-  HTML(html)
+  Encoding(text) <- "UTF-8"
+  text
 }
 
 #' The limits as the help page gives them, e.g. `image_mb = "300"`

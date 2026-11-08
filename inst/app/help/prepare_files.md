@@ -20,27 +20,27 @@
   published image.
 -->
 
+
 # Prepare your files
 
-The app needs three or four files: an image, the ROI shapes and the QuPath project file, all exported from QuPath, and a feature table from your own analysis. This page shows how to export them so the ROIs line up with the image. You do this once per image.
+You need three or four files. Export them once per image, and you're set.
 
 | File | What it is | Needed? |
 | --- | --- | --- |
-| Image | A smaller copy of the whole image, as PNG (recommended) or TIFF | Yes |
-| ROI file | The ROI shapes, as GeoJSON | Yes |
-| QuPath project file | `project.qpproj`, from the QuPath project folder | Recommended: the app reads the image scale from it |
-| Feature table | One row per ROI and one column per feature, plus a column with the ROI ID; or a Spectronaut protein report | Yes, unless the ROI file has QuPath measurements |
+| Image | A smaller copy of the whole image, from QuPath (PNG is best) | Yes |
+| ROI file | The ROI shapes, as GeoJSON, from QuPath | Yes |
+| QuPath project file | `project.qpproj`, from your QuPath project folder | Recommended: it gives the app the image scale |
+| Feature table | Your own table, or a Spectronaut protein report | Yes, unless the ROI file has QuPath measurements |
 
 ## 1. The image
 
 In QuPath, open the image, then:
 
-1. **Hide all annotations and detections.** The app draws the ROIs itself, so they should not be part of the image.
-2. **Click on an empty part of the image**, so that nothing is selected. Otherwise QuPath exports only the selected region, and the ROIs will not line up.
-3. **Set the channel colors and brightness** the way you want them in the figure. The app uses the image as it looks in QuPath.
-4. Choose **File › Export images… › Rendered RGB (with overlays)**.
-5. **Format: PNG** (recommended) or TIFF. JPEG also works, but it can make the image look blurred or blocky.
-6. **Downscale factor:** see below.
+1. **Hide all annotations and detections.** The app draws the ROIs itself.
+2. **Click on an empty part of the image**, so nothing is selected. Otherwise QuPath exports only the selection, and the ROIs won't line up.
+3. **Set the channel colors and brightness** the way you want them in your figure.
+4. **File › Export images… › Rendered RGB (with overlays)**, as **PNG** (TIFF works too; JPEG also works, but can look blurry).
+5. **Downscale factor:** see below.
 
 <div class="roiprot-screenshot-placeholder">
 <strong>Screenshot to add:</strong> QuPath's toolbar with annotations and detections hidden.
@@ -54,27 +54,17 @@ In QuPath, open the image, then:
 
 ### Which downscale factor?
 
-The full-size image is usually too large for the app, so QuPath exports a smaller copy. To find the factor, take the longer side of the full-size image in pixels, divide it by 10,000 and round up:
+Take the longer side of the full-size image in pixels (QuPath's Image tab shows it), divide it by 10,000 and round up. For example, 38,700 px gives 4, and 9,000 px gives 1 (no downscale).
 
-| Longer side of the full-size image | Downscale factor |
-| --- | --- |
-| 38,700 px | 4 |
-| 20,000 px | 2 |
-| 9,000 px | 1 (no downscale) |
-
-QuPath shows the image's width and height in the Image tab on the left. The app takes images of up to {{image_pixels_million}} million pixels (e.g. 10,000 × 10,000) and {{image_mb}} MB. If your image is larger, the app says which factor to use instead.
-
-If you will not upload the QuPath project file, write the factor down: the app then asks for it.
+The app takes images of up to {{image_pixels_million}} million pixels (e.g. 10,000 × 10,000). If yours is too big, the app tells you which factor to use. Not uploading the project file? Write the factor down, the app will ask for it.
 
 ## 2. The ROI file (GeoJSON)
 
-1. Choose **File › Object data… › Export as GeoJSON**.
-2. Export **annotations only** (not detections or cells), as a **FeatureCollection**.
-3. **Measurements:** keep them if you want to color the ROIs by QuPath measurements too (e.g. area, or cell counts made in QuPath). In the app their names end in "(QuPath)". Otherwise leave them out.
+1. **File › Object data… › Export as GeoJSON.**
+2. Export **annotations only** (no detections or cells), as a **FeatureCollection**.
+3. **Measurements:** keep them if you'd like to color the ROIs by them (e.g. area or cell counts). In the app, their names end in "(QuPath)".
 
-**The ROI ID:** each ROI needs an ID, stored as its annotation **name** or its annotation **class** in QuPath, with the same IDs as in your table. The app finds out which one it is and shows its choice; you can change it. Annotations without an ID (e.g. a tissue outline) are listed, and you can hide them.
-
-The ROI file can be up to {{geojson_mb}} MB.
+**The ROI ID:** each ROI's **name** or **class** in QuPath must match the IDs in your table. The app works out which one it is, and you can change it. Annotations without an ID (e.g. a tissue outline) can be hidden.
 
 <div class="roiprot-screenshot-placeholder">
 <strong>Screenshot to add:</strong> QuPath's GeoJSON export dialog with annotations only and FeatureCollection.
@@ -83,9 +73,9 @@ The ROI file can be up to {{geojson_mb}} MB.
 
 ## 3. The QuPath project file
 
-Upload `project.qpproj` from the QuPath project folder, as it is. The app reads only the image sizes, the pixel size and the image names from it, to work out how much smaller the exported image is and to draw the scale bar. It ignores the folder paths in the file and never saves them. If the project has several images, you pick yours from a list.
+Upload `project.qpproj` from your QuPath project folder, as it is. The app only reads the image sizes, the pixel size and the image names, to line up the ROIs and draw the scale bar. If the project has several images, pick yours from the list.
 
-**Without the project file**, type the downscale factor you used in the export. You can also type the pixel size of the full-size image (in µm, as shown in QuPath's Image tab); without it there is no scale bar.
+**No project file?** Type the downscale factor you used. You can also type the pixel size of the full-size image (µm, from QuPath's Image tab) to get a scale bar.
 
 <div class="roiprot-screenshot-placeholder">
 <strong>Screenshot to add:</strong> a QuPath project folder with the file project.qpproj.
@@ -94,35 +84,46 @@ Upload `project.qpproj` from the QuPath project folder, as it is. The app reads 
 
 ## 4. The feature table
 
-The table comes from your own analysis:
+Two options: your own table, or a Spectronaut report straight out of Spectronaut.
 
-- **CSV or TSV**, with commas, semicolons or tabs between the cells.
-- **One row per ROI** and **one column per feature**. Values can be numbers or categories (e.g. a grade); empty cells are missing values.
-- **One column with the ROI ID**, with the same IDs as in QuPath. Extra spaces and upper or lower case are ignored (with a note).
-- Up to {{table_mb}} MB.
+### Option A: your own table
 
-For example:
+- **CSV or TSV** (commas, semicolons or tabs all work).
+- **One row per ROI, one column per feature**, plus **one column with the ROI ID** (the same IDs as in QuPath).
+- Numbers or categories (e.g. a grade). Empty cells are missing values.
 
 | ROI | Protein A | Protein B | Grade |
 | --- | --- | --- | --- |
 | roi_1 | 12.5 | 0.8 | high |
 | roi_2 | 9.1 | | low |
 
-**A Spectronaut protein report** can be used as it is: the default protein report, as a tab-separated file, with one row per protein and one PG.Quantity column per sample. The app finds it on its own and turns it around, so each sample becomes a row.
+### Option B: a Spectronaut protein report
 
-- **Each sample is linked to its ROI by name:** the QuPath ROI name must be part of the sample's name, as a whole piece. For example, the ROI `tumor_1` is found in `20260820_IF_tumor_1_Slot1-39_1_12009`, but not in `..._tumor_10_...`. A sample with no ROI name, or with two, is listed.
-- **Feature names:** gene names (PG.Genes) at first. Under "What the app found" you can choose protein groups or protein names instead. Where a protein has no gene name, its protein group is used; where two proteins share a name, the protein group is added, e.g. `Gls (D3Z7P3-2)`. The feature list shows each protein's gene and protein group, so you can search by either.
-- **Values:** PG.Quantity as in the report. "Show log2 values" shows their log2 instead (only on screen and in the export; your file is not changed). `NaN` and `Filtered` are missing values.
+Upload it as it is, no need to change anything. The app recognizes it and flips it around, so each sample becomes a row.
+
+**The format:** Spectronaut's protein report, as a tab-separated text file (`.tsv` or `.txt`), with **one row per protein** and these columns:
+
+- `PG.ProteinGroups` (needed);
+- **one `PG.Quantity` column per sample** (needed), named like `[1] run_tumor_1.d.PG.Quantity`;
+- `PG.Genes` and `PG.ProteinNames` (optional, for nicer feature names). Other columns are ignored.
+
+| PG.ProteinGroups | PG.Genes | [1] run_tumor_1.d.PG.Quantity | [2] run_tumor_2.d.PG.Quantity |
+| --- | --- | --- | --- |
+| P20152 | Vim | 1520.3 | 980.1 |
+| Q9Z0X1 | Aifm1 | NaN | 210.7 |
+
+**Name your samples after your ROIs.** Each sample's name must contain its QuPath ROI name, as a whole piece: `tumor_1` is found in `run_tumor_1_slot3`, but not in `run_tumor_10_slot3`. Samples that match no ROI (or two) are listed, so you can check them.
+
+**Good to know:** gene names are used as feature names at first. You can switch to protein groups or protein names with **Feature names from**, below your files. Values are PG.Quantity as in the report; tick **Show log2 values** to see them as log2. `NaN` and `Filtered` are missing values.
 
 ## What the app checks
 
-After the upload, "What the app found" lists what the app noticed, in calm words, and what to do about it. For example:
+After you upload, **What the app found** (under the figure) tells you what it noticed, and what to do about it. For example:
 
-- **The image does not have the same shape as in the QuPath project:** a sign that the image was cropped, or that only a selected region was exported. The ROIs are then not drawn, so they are never shown in the wrong place.
-- **ROIs reach past the edge of the image:** the downscale factor may be wrong, or the image may be cropped.
-- **An image over {{image_pixels_million}} million pixels, or a file over its size limit:** it is stopped before it is sent, with a message saying what to do.
-- **A JPEG image:** it works, but PNG gives sharper figures.
-- **ROIs without a table row, table rows without an ROI, or IDs used twice.**
+- **The image does not have the same shape as in the QuPath project:** it was probably cropped, or only a selected region was exported. The ROIs are then not drawn, so they're never shown in the wrong place.
+- **ROIs reach past the edge of the image:** the downscale factor may be wrong.
+- **ROIs without a table row, rows without an ROI, or IDs used twice.**
+- **Files that are too large** are stopped before they're sent.
 
 ## Size limits
 

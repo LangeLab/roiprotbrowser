@@ -1,0 +1,137 @@
+<!--
+  The "How to use" page of the ROI Protein Browser.
+
+  This is plain HTML, so the page can have the little drawing of the app
+  and the cards. Edit the words freely; the look is in custom.css (the
+  .roiprot-guide classes). The app shows it on the "How to use" tab
+  (guide_page() in R/fct_help_page.R).
+
+  Words in double curly brackets, e.g. {{saved_mb}}, are filled in by the
+  app from its upload limits. Keep them as they are.
+-->
+
+<h1>How to use the app in 2 min</h1>
+
+<p class="roiprot-guide-lead">
+Once your files are ready, you're five steps away from a figure. Everything happens in the sidebar on the left, from top to bottom.
+</p>
+
+<!-- a little drawing of the app: the sidebar with its five parts, and the figure -->
+<div class="roiprot-guide-mock" aria-hidden="true">
+  <div class="roiprot-guide-mock-sidebar">
+    <div><span class="roiprot-guide-num">1</span>Your files</div>
+    <div><span class="roiprot-guide-num">2</span>View</div>
+    <div><span class="roiprot-guide-num">3</span>Style</div>
+    <div><span class="roiprot-guide-num">4</span>Export</div>
+    <div><span class="roiprot-guide-num">5</span>Save your work</div>
+  </div>
+  <div class="roiprot-guide-mock-main">
+    <div class="roiprot-guide-mock-card">
+      <div class="roiprot-guide-mock-title">Figure</div>
+      <svg viewBox="0 0 320 170" class="roiprot-guide-mock-figure">
+        <rect x="0" y="0" width="250" height="170" rx="4" fill="#d9c7cf"/>
+        <path d="M30 40 Q55 15 85 35 Q100 60 75 80 Q45 90 30 65 Z" fill="#440154" stroke="#fff" stroke-width="1.5"/>
+        <path d="M120 25 Q160 20 170 50 Q165 80 130 75 Q105 60 120 25 Z" fill="#21918c" stroke="#fff" stroke-width="1.5"/>
+        <path d="M60 110 Q90 95 115 115 Q120 145 85 150 Q55 145 60 110 Z" fill="#3b528b" stroke="#fff" stroke-width="1.5"/>
+        <path d="M150 105 Q190 95 215 120 Q210 150 175 152 Q145 140 150 105 Z" fill="#fde725" stroke="#fff" stroke-width="1.5"/>
+        <path d="M195 30 Q225 30 230 55 Q220 75 200 70 Q185 55 195 30 Z" fill="#5ec962" stroke="#fff" stroke-width="1.5"/>
+        <defs>
+          <linearGradient id="roiprot-guide-viridis" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#440154"/>
+            <stop offset="0.25" stop-color="#3b528b"/>
+            <stop offset="0.5" stop-color="#21918c"/>
+            <stop offset="0.75" stop-color="#5ec962"/>
+            <stop offset="1" stop-color="#fde725"/>
+          </linearGradient>
+        </defs>
+        <rect x="270" y="40" width="14" height="100" fill="url(#roiprot-guide-viridis)"/>
+        <!-- the magnifier at the top right -->
+        <circle cx="301" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <line x1="305.5" y1="16.5" x2="311" y2="22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="roiprot-guide-mock-card roiprot-guide-mock-found">What the app found</div>
+  </div>
+</div>
+
+<div class="roiprot-guide-steps">
+  <div class="roiprot-guide-step">
+    <span class="roiprot-guide-num">1</span>
+    <h3>Your files</h3>
+    <p>Upload the image and the ROI file, plus the QuPath project file and your table. Then check <strong>What the app found</strong> under the figure. If there is something odd (e.g., ROI ID mismatch), this is where warnings will appear.</p>
+  </div>
+  <div class="roiprot-guide-step">
+    <span class="roiprot-guide-num">2</span>
+    <h3>View</h3>
+    <p>Pick a feature. Just type a few letters and pick from the list. Hover over an ROI to see its value.</p>
+  </div>
+  <div class="roiprot-guide-step">
+    <span class="roiprot-guide-num">3</span>
+    <h3>Style</h3>
+    <p>Colors, ROIs, image, legend, text, labels and crop. Change whatever you like.</p>
+  </div>
+  <div class="roiprot-guide-step">
+    <span class="roiprot-guide-num">4</span>
+    <h3>Export</h3>
+    <p>Set the size in mm and the dpi, choose PNG, TIFF, PDF or SVG, and download. Need the same figure for many features? Pick them all and get one zip in <strong>Batch Export</strong>. See <a href="#coming-back-later">Coming back later</a> to learn about resuming saved work or reusing your figure style to other datasets.</p>
+  </div>
+  <div class="roiprot-guide-step">
+    <span class="roiprot-guide-num">5</span>
+    <h3>Save your work</h3>
+    <p>Save your work before you close the tab. No data is stored on the server.</p>
+  </div>
+</div>
+
+<h2>Good to know</h2>
+
+<div class="roiprot-guide-tips">
+  <div class="roiprot-guide-tip">
+    <svg viewBox="0 0 24 24" class="roiprot-guide-icon" aria-hidden="true">
+      <circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/>
+      <line x1="15" y1="15" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h3>Zooming is just for looking</h3>
+      <p>Turn zoom on with the magnifier at the top right of the figure, then scroll to zoom and drag to move around. Your export still shows the whole image. Want that close-up in the figure? Click <strong>Crop to this view</strong> under Style › Crop.</p>
+    </div>
+  </div>
+  <div class="roiprot-guide-tip">
+    <svg viewBox="0 0 24 24" class="roiprot-guide-icon" aria-hidden="true">
+      <path d="M6 3 L6 19 L10 15 L13 21.5 L15.5 20.5 L12.5 14 L18 14 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <h3>Click an ROI</h3>
+      <p>You get its details and its 10 highest and 10 lowest features. Click a name to see it on the map, and <strong>←&nbsp;Back to …</strong> at the top of the figure takes you back.</p>
+    </div>
+  </div>
+  <div class="roiprot-guide-tip">
+    <svg viewBox="0 0 24 24" class="roiprot-guide-icon" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/>
+      <line x1="12" y1="16" x2="12" y2="20" stroke="currentColor" stroke-width="2"/>
+      <line x1="8" y1="20.5" x2="16" y2="20.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h3>The screen is not the file</h3>
+      <p><strong>Screen image size</strong> only changes what you see here: bigger is sharper, but slower. The file you download is drawn again from your full image, at the size and dpi you chose.</p>
+    </div>
+  </div>
+</div>
+
+<h2 id="coming-back-later">Coming back later</h2>
+
+<p>Under <strong>Save your work</strong>, pick what to keep:</p>
+
+<div class="roiprot-guide-saves">
+  <div class="roiprot-guide-save">
+    <h3>Settings only</h3>
+    <p>A small file. Next time, open it under <strong>Continue saved work</strong> and upload the same files. You're back where you stopped.</p>
+  </div>
+  <div class="roiprot-guide-save">
+    <h3>Everything</h3>
+    <p>One zip with your files inside (up to {{saved_mb}} MB). Open it and that's it, no need to upload anything else.</p>
+  </div>
+  <div class="roiprot-guide-save">
+    <h3>Style only</h3>
+    <p>Just the look: colors, fonts, sizes. Handy when you want your next figure, with other data, to match this one.</p>
+  </div>
+</div>

@@ -11,8 +11,12 @@ NULL
 
 # ---- uploads -------------------------------------------------------------------
 
+text_guide_link <- function() {
+  "How to use the app in 2 min"
+}
+
 text_help_link <- function() {
-  "How to export your files from QuPath"
+  "How to prepare your files"
 }
 
 text_upload_needed <- function() {
