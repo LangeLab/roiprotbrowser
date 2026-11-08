@@ -26,8 +26,9 @@ pkgload::load_all()
 run_app()
 ```
 
-The app opens in your browser. The "Prepare your files" tab shows how to
-export the files from QuPath.
+The app opens in your browser. The "How to use" tab gives the steps at a
+glance, and "Prepare your files" shows how to export the files from QuPath
+(and which feature tables work, including a Spectronaut protein report).
 
 ## Share the app on the lab network
 
