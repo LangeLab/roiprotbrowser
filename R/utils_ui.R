@@ -29,13 +29,26 @@ messages_ui <- function(messages) {
 #' The limit is written on the input, so the browser can stop a file that
 #' is too large before it is sent (`inst/app/www/upload_size.js`).
 #'
+#' A part of the label in brackets at the end, e.g. "(PNG, JPEG or TIFF)",
+#' is shown smaller and in grey (`.roiprot-label-detail` in `custom.css`),
+#' so the name of the file stands out.
+#'
 #' @param id,label,accept As in [shiny::fileInput()].
 #' @param max_mb The size limit, in MB.
 #' @noRd
 upload_input <- function(id, label, accept, max_mb) {
-  input <- fileInput(id, label, accept = accept, buttonLabel = "Choose file", placeholder = "No file yet")
+  input <- fileInput(id, upload_label(label), accept = accept, buttonLabel = "Choose file", placeholder = "No file yet")
   htmltools::tagQuery(input)$find("input")$filter(function(x, i) identical(x$attribs$type, "file"))$
     addAttrs(`data-max-mb` = max_mb)$allTags()
+}
+
+#' A file input's label, with the part in brackets at the end in its own
+#' span (see `upload_input()`)
+#' @noRd
+upload_label <- function(label) {
+  parts <- regmatches(label, regexec("^(.*?) (\\(.*\\))$", label))[[1]]
+  if (length(parts) != 3) return(label)
+  tagList(parts[2], " ", tags$span(class = "roiprot-label-detail", parts[3]))
 }
 
 #' A download button that shows when its file is on its way

@@ -50,10 +50,49 @@
     0 0 8px var(--roiprot-upload-glow);
 }
 
-/* A file input's own message sits close to it. */
+/* The file inputs in the sidebar, compact so the uploads and "Continue
+   saved work" fit on the screen without scrolling: each field with its
+   message is one block (one gap between fields), the "Choose file" button
+   is less padded, and the space kept for the upload bar is thinner. A
+   field's own message and help sit close to it. */
+.roiprot-upload .shiny-input-container {
+  margin-bottom: 0;
+}
+.roiprot-upload .control-label {
+  margin-bottom: 0.2rem;
+}
+.roiprot-upload .btn-file {
+  padding: 0.375rem 1rem;
+}
+.roiprot-upload .form-control {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+.roiprot-upload .shiny-file-input-progress {
+  height: 0.9rem;
+  margin-top: 0.15rem;
+  font-size: 0.65rem;
+}
 .roiprot-upload-status .roiprot-messages {
-  margin-top: -0.6rem;
-  margin-bottom: 0.8rem;
+  margin-top: 0.25rem;
+}
+.roiprot-upload .help-block {
+  margin-top: 0.25rem;
+  margin-bottom: 0;
+}
+/* a little less space between one upload field and the next (the
+   sidebar's gap is 1.5rem); the space before "View" stays as it is */
+.roiprot-upload + .roiprot-upload {
+  margin-top: -0.75rem;
+}
+/* the part of a field's label in brackets, e.g. "(PNG, JPEG or TIFF)",
+   lighter than the name of the file: the labels are already in normal
+   weight, but bright on the dark page they read as bold, so this part is
+   grey (it follows the light/dark switch) and a little smaller */
+.roiprot-upload .roiprot-label-detail {
+  font-weight: normal;
+  font-size: 0.85em;
+  color: var(--bs-secondary-color);
 }
 
 .roiprot-figure-note {

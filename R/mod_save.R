@@ -42,7 +42,9 @@
 #' @noRd
 mod_save_open_ui <- function(id, limits = upload_limits()) {
   ns <- NS(id)
-  tagList(
+  # one block, like the uploads above it (mod_upload_ui())
+  div(
+    class = "roiprot-upload",
     upload_input(ns("open"), "Continue saved work (optional)", c(".json", ".zip"), limits$saved_mb),
     div(class = "roiprot-upload-status", uiOutput(ns("open_status"))),
     helpText(text_open_help())

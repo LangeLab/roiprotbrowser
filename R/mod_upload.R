@@ -35,7 +35,9 @@ mod_upload_ui <- function(id, limits = upload_limits()) {
   )
   kinds <- upload_kinds()
   tagList(lapply(names(inputs), function(kind) {
-    tagList(
+    # one block, so the sidebar's gap does not come between the field and its message
+    div(
+      class = "roiprot-upload",
       upload_input(ns(kind), inputs[[kind]][[1]], inputs[[kind]][[2]], limits[[kinds[[kind]]$limit]]),
       div(class = "roiprot-upload-status", uiOutput(ns(paste0(kind, "_status"))))
     )
