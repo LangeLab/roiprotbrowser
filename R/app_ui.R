@@ -1,6 +1,6 @@
 #' The application User-Interface
 #'
-#' Three tabs. "Explore" (value "figure"): the files and choices in the
+#' Three tabs. "Browse and make figures" (value "figure"): the files and choices in the
 #' sidebar, the figure and its messages in the main area. "How to use": the
 #' steps in the sidebar, at a glance (see `guide_page()`). "Prepare your
 #' files": how to export the files from QuPath and which feature tables work
@@ -24,12 +24,12 @@ app_ui <- function(request) {
 			title = "ROI Protein Browser",
 			id = "page",
 			theme = bslib::bs_theme(version = 5),
-			# the Explore tab fills the window, so the sidebar and the main
+			# the main tab fills the window, so the sidebar and the main
 			# area scroll on their own; the help tabs are pages that scroll
 			fillable = "figure",
 			padding = 0,
 			bslib::nav_panel(
-				"Explore",
+				"Browse and make figures",
 				value = "figure",
 				bslib::layout_sidebar(
 					# cards grow with the figure and the messages; the main area scrolls
