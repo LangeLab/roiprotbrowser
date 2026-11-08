@@ -81,6 +81,81 @@ test_that("read_feature_table() stops calmly on large, wrong or empty tables", {
 })
 
 test_that("read_feature_table() reads each format with its own reader", {
-  expect_identical(names(table_readers), "wide")
+  expect_identical(names(table_readers), c("wide", "spectronaut"))
   expect_error(read_feature_table(test_path("fixtures", "features.csv"), format = "nope"))
+})
+
+# ---- Spectronaut protein report ------------------------------------------------
+
+test_that("read_feature_table() finds a Spectronaut report and turns it around", {
+  res <- read_feature_table(test_path("fixtures", "spectronaut_report.tsv"))
+  expect_identical(res$format, "spectronaut")
+  expect_identical(res$id_column, "Spectronaut sample")
+  tab <- res$table
+  expect_identical(
+    names(tab),
+    c("Spectronaut sample", "Gls (P00001;P00001-2)", "Gls (P00002)", "P00003", "Vim", "Actb")
+  )
+  expect_identical(tab[["Spectronaut sample"]][1:2], c(
+    "20260101_XX_madeup_IF_roi_1_Slot1-1_1_1001", "20260101_XX_madeup_IF_roi_2_Slot1-2_1_1002"
+  ))
+  expect_identical(nrow(tab), 7L)
+  expect_identical(tab$Vim, c(1024, 512, 256, 128, 64, 32, 16))
+  expect_identical(unname(res$column_types[-1]), rep("number", 5))
+  expect_identical(res$proteins$genes, c("Gls", "Gls", NA, "Vim;Vim2", "Actb"))
+})
+
+test_that("read_feature_table() reads NaN in a Spectronaut report as missing", {
+  tab <- read_feature_table(test_path("fixtures", "spectronaut_report.tsv"))$table
+  expect_identical(which(is.na(tab$P00003)), c(1L, 2L, 3L, 5L))
+  expect_false(any(is.nan(tab$P00003)))
+})
+
+test_that("read_feature_table() says what it read from a Spectronaut report", {
+  res <- read_feature_table(test_path("fixtures", "spectronaut_report.tsv"))
+  expect_identical(res$messages$level, "note")
+  expect_identical(res$messages$text, paste(
+    "Spectronaut protein report: 5 proteins in 7 samples. Each sample is linked to the ROI",
+    "whose name is part of the sample's name. 1 column is not used (PG.ProteinDescriptions)."
+  ))
+})
+
+test_that("a wide table stays wide, and a table that is not a report cannot be read as one", {
+  expect_identical(read_feature_table(test_path("fixtures", "features.csv"))$format, "wide")
+  expect_error(
+    read_feature_table(test_path("fixtures", "features.csv"), format = "spectronaut"),
+    "not a Spectronaut protein report", class = "roiprot_problem"
+  )
+})
+
+test_that("spectronaut_sample_names() takes off the number, the quantity and the raw file ending", {
+  expect_identical(
+    spectronaut_sample_names(c("[1] run_a.d.PG.Quantity", "[12] run_b.raw.PG.Quantity", "run_c.PG.Quantity")),
+    c("run_a", "run_b", "run_c")
+  )
+})
+
+test_that("spectronaut_feature_names() names proteins from the chosen column", {
+  proteins <- read_feature_table(test_path("fixtures", "spectronaut_report.tsv"))$proteins
+  expect_identical(
+    spectronaut_feature_names(proteins, "groups"),
+    c("P00001", "P00002", "P00003", "P00004", "P00005")
+  )
+  expect_identical(
+    spectronaut_feature_names(proteins, "names"),
+    c("GLS_MOUSE", "GLS2_MOUSE", "P00003_MOUSE", "VIME_MOUSE", "ACTB_MOUSE")
+  )
+  # the first gene; the protein group when there is none or the name is shared
+  expect_identical(
+    spectronaut_feature_names(proteins),
+    c("Gls (P00001;P00001-2)", "Gls (P00002)", "P00003", "Vim", "Actb")
+  )
+})
+
+test_that("spectronaut_name_choices() offers only the columns a report has", {
+  proteins <- data.frame(groups = c("P1", "P2"), genes = c("A", NA), names = c(NA, NA))
+  expect_identical(
+    spectronaut_name_choices(proteins),
+    c("Gene names (PG.Genes)" = "genes", "Protein groups (PG.ProteinGroups)" = "groups")
+  )
 })

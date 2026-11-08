@@ -42,4 +42,7 @@ and run `source("dev/make_fixtures.R")` from the package folder.
 | `features_semicolon.csv` | The same table as `features.csv`, with `;` between cells and decimal commas (`12,5`), as Excel saves it in many European languages. | Semicolon tables; decimal commas. |
 | `features.tsv` | The same table as `features.csv`, with tabs between cells. | Tab-separated tables. |
 | `features_same_names.csv` | Two columns named exactly `Gls`, and one column with no name. | Exactly repeated names are told apart; unnamed columns get a name. |
+| `spectronaut_report.tsv` | Spectronaut protein report in the default layout: 5 proteins as rows (`PG.ProteinGroups`, `PG.Genes`, `PG.ProteinDescriptions`, `PG.ProteinNames`), then 7 `[n] <run name>.d.PG.Quantity` columns. Tabs, Windows line endings (kept by `.gitattributes`). | Finding the format; turning it around; sample names. |
+| | The samples contain `roi_1` to `roi_5`; `roi_6` has none; `roi_10` matches no ROI (it is not `roi_1`); `roi_2_roi_3` has two ROI names. | The ROI name as a whole piece of the sample's name. |
+| | Two proteins share the gene `Gls`; `P00003` has no gene; `Vim;Vim2` has two; `Actb` has a 0; some values are `NaN`. | Feature names; log2 (0 has none); missing values. |
 | `project_two_images.qpproj` | Project file with two images: the first as in `project.qpproj`, the second 3,000 × 2,000 px with no pixel size (QuPath writes `1 px`). | Several images; a missing pixel size. |

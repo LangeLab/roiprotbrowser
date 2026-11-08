@@ -166,6 +166,39 @@ writeLines(c(
   "roi_2,8.1,7.7,2"
 ), file.path(out_dir, "features_same_names.csv"))
 
+# ---- Spectronaut protein report (made-up values) -------------------------------
+# The layout of Spectronaut's default protein report: one row per protein,
+# four PG. columns, then one PG.Quantity column per sample, named
+# "[n] <run name>.d.PG.Quantity". The ROI name is a piece of the run name.
+# roi_1 to roi_5 have a sample; roi_6 has none. "roi_10" matches no ROI (it
+# is not roi_1); "roi_2_roi_3" has two ROI names. Missing values are NaN.
+# Two proteins share the gene Gls; one has no gene; Vim has two genes; Actb
+# has a 0 (no log2 value). Windows line endings, as Spectronaut writes them.
+sn_samples <- c("roi_1", "roi_2", "roi_3", "roi_4", "roi_5", "roi_10", "roi_2_roi_3")
+sn_columns <- sprintf(
+  "[%d] 20260101_XX_madeup_IF_%s_Slot1-%d_1_%d.d.PG.Quantity",
+  seq_along(sn_samples), sn_samples, seq_along(sn_samples), 1000 + seq_along(sn_samples)
+)
+sn_proteins <- list(
+  c("P00001;P00001-2", "Gls", "Glutaminase;Isoform 2 of Glutaminase", "GLS_MOUSE"),
+  c("P00002", "Gls", "Glutaminase, other form", "GLS2_MOUSE"),
+  c("P00003", "", "Uncharacterized protein", "P00003_MOUSE"),
+  c("P00004", "Vim;Vim2", "Vimentin", "VIME_MOUSE"),
+  c("P00005", "Actb", "Actin, cytoplasmic 1", "ACTB_MOUSE")
+)
+sn_values <- list(
+  c("100", "200", "400", "NaN", "50", "10", "20"),
+  c("10.5", "NaN", "20.25", "40", "80", "1", "2"),
+  c("NaN", "NaN", "NaN", "8", "NaN", "3", "4"),
+  c("1024", "512", "256", "128", "64", "32", "16"),
+  c("0", "2", "4", "8", "16", "32", "64")
+)
+sn_lines <- c(
+  paste(c("PG.ProteinGroups", "PG.Genes", "PG.ProteinDescriptions", "PG.ProteinNames", sn_columns), collapse = "\t"),
+  vapply(seq_along(sn_proteins), function(i) paste(c(sn_proteins[[i]], sn_values[[i]]), collapse = "\t"), "")
+)
+writeBin(charToRaw(paste0(paste(sn_lines, collapse = "\r\n"), "\r\n")), file.path(out_dir, "spectronaut_report.tsv"))
+
 # ---- image (PNG, 200 x 200 = full size / 20) ---------------------------------
 # Dark background with brighter shapes where the ROIs are, so a misaligned
 # overlay is easy to spot by eye.

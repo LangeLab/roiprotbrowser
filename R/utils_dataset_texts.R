@@ -34,6 +34,23 @@ text_id_none_matched <- function(column) {
   ), column)
 }
 
+text_id_in_samples <- function(source, n_matched, n_rois, by_hand, class_same) {
+  sprintf(
+    "ROI ID %s from %s%s: %s of %s found in the sample names of the Spectronaut report.",
+    if (by_hand) "set by hand: taken" else "taken",
+    id_source_label(source),
+    if (class_same) " (the class is the same)" else "",
+    format_count(n_matched), count_text(n_rois, "ROI")
+  )
+}
+
+text_id_none_in_samples <- function(source) {
+  sprintf(paste(
+    "None of the ROIs' %ss are part of the sample names in the Spectronaut report.",
+    "Please check the choice, or that the report belongs to this ROI file."
+  ), id_source_label(source))
+}
+
 text_id_no_table <- function(source, by_hand) {
   sprintf(
     "ROI ID %s from %s (there is no table to match it with).",
@@ -137,6 +154,72 @@ text_no_features <- function() {
   paste(
     "There are no features to show yet. Please add a feature table, or export",
     "the ROIs from QuPath with their measurements."
+  )
+}
+
+# ---- Spectronaut report ---------------------------------------------------------
+
+text_spectronaut_read <- function(n_proteins, n_samples, unused) {
+  sprintf(
+    "Spectronaut protein report: %s in %s. Each sample is linked to the ROI whose name is part of the sample's name.%s",
+    count_text(n_proteins, "protein"), count_text(n_samples, "sample"),
+    if (length(unused) == 0) "" else sprintf(
+      " %s not used (%s).",
+      if (length(unused) == 1) "1 column is" else paste(format_count(length(unused)), "columns are"),
+      format_examples(unused)
+    )
+  )
+}
+
+text_spectronaut_unreadable <- function() {
+  paste(
+    "This Spectronaut report could not be read. Please export it again as a",
+    "tab-separated text file."
+  )
+}
+
+text_spectronaut_not_report <- function() {
+  paste(
+    "This is not a Spectronaut protein report: it needs a PG.ProteinGroups column",
+    "and one PG.Quantity column per sample."
+  )
+}
+
+text_spectronaut_no_proteins <- function() {
+  "The Spectronaut report has column names but no proteins. Please export it again."
+}
+
+text_spectronaut_not_number <- function(n) {
+  sprintf(
+    "%s in the PG.Quantity columns %s not a number, so %s read as missing.",
+    count_text(n, "value"), if (n == 1) "is" else "are", if (n == 1) "it is" else "they are"
+  )
+}
+
+text_spectronaut_no_group <- function(n) {
+  sprintf(
+    "%s no protein group ID, so %s left out.",
+    if (n == 1) "1 row of the report has" else paste(format_count(n), "rows of the report have"),
+    if (n == 1) "it is" else "they are"
+  )
+}
+
+text_sample_several_rois <- function(samples) {
+  n <- length(samples)
+  sprintf(paste(
+    "%s the names of more than one ROI (%s), so %s not linked to an ROI.",
+    "Please check the ROI names in QuPath."
+  ),
+  if (n == 1) "1 sample name has" else paste(format_count(n), "sample names have"),
+  format_examples(samples), if (n == 1) "it is" else "they are"
+  )
+}
+
+text_log2_not_positive <- function(n) {
+  sprintf(
+    "%s 0 or less, so %s no log2 value and %s shown as missing.",
+    if (n == 1) "1 value is" else paste(format_count(n), "values are"),
+    if (n == 1) "it has" else "they have", if (n == 1) "is" else "are"
   )
 }
 

@@ -1,0 +1,6 @@
+PG.ProteinGroups	PG.Genes	PG.ProteinDescriptions	PG.ProteinNames	[1] 20260101_XX_madeup_IF_roi_1_Slot1-1_1_1001.d.PG.Quantity	[2] 20260101_XX_madeup_IF_roi_2_Slot1-2_1_1002.d.PG.Quantity	[3] 20260101_XX_madeup_IF_roi_3_Slot1-3_1_1003.d.PG.Quantity	[4] 20260101_XX_madeup_IF_roi_4_Slot1-4_1_1004.d.PG.Quantity	[5] 20260101_XX_madeup_IF_roi_5_Slot1-5_1_1005.d.PG.Quantity	[6] 20260101_XX_madeup_IF_roi_10_Slot1-6_1_1006.d.PG.Quantity	[7] 20260101_XX_madeup_IF_roi_2_roi_3_Slot1-7_1_1007.d.PG.Quantity
+P00001;P00001-2	Gls	Glutaminase;Isoform 2 of Glutaminase	GLS_MOUSE	100	200	400	NaN	50	10	20
+P00002	Gls	Glutaminase, other form	GLS2_MOUSE	10.5	NaN	20.25	40	80	1	2
+P00003		Uncharacterized protein	P00003_MOUSE	NaN	NaN	NaN	8	NaN	3	4
+P00004	Vim;Vim2	Vimentin	VIME_MOUSE	1024	512	256	128	64	32	16
+P00005	Actb	Actin, cytoplasmic 1	ACTB_MOUSE	0	2	4	8	16	32	64

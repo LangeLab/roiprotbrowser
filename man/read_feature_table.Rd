@@ -4,33 +4,55 @@
 \alias{read_feature_table}
 \title{Read the feature table}
 \usage{
-read_feature_table(path, format = "wide", limits = upload_limits())
+read_feature_table(
+  path,
+  format = c("auto", "wide", "spectronaut"),
+  limits = upload_limits()
+)
 }
 \arguments{
 \item{path}{Table file (e.g. CSV or TSV).}
 
-\item{format}{Table format. v1 has only "wide" (ROIs as rows).}
+\item{format}{Table format: "auto", "wide" (ROIs as rows) or
+"spectronaut" (Spectronaut's protein report).}
 
 \item{limits}{Upload limits; see `upload_limits()`.}
 }
 \value{
 A list with `table` (a data frame; number columns are numeric,
   category columns are text), `column_types` (a named character vector,
-  "number" or "category" for each column) and `messages` (a data frame
-  with columns `level` and `text`). If the file cannot be used, the
-  function stops with a plain-language message.
+  "number" or "category" for each column), `messages` (a data frame
+  with columns `level` and `text`) and `format`. A Spectronaut report
+  also has `proteins` (one row per protein feature, in the table's
+  order: `groups`, `genes`, `names`, as in the report's `PG.` columns,
+  `NA` where the report has no such column) and `id_column` (the column
+  with the samples). If the file cannot be used, the function stops with
+  a plain-language message.
 }
 \description{
-Reads a table of per-ROI values ("features"). In v1 the table has one
-row per ROI and one column per feature, plus a column with the ROI ID
-(found in a later step). Commas, semicolons (also with decimal commas)
-and tabs are found on their own; empty cells and `NA` are missing
-values. Each column is detected as number or category. Column names are
-kept as they are; only exactly repeated names get a number added, so
-every feature has its own name.
+Reads a table of per-ROI values ("features"). Two formats are read:
 }
 \details{
+* **wide**: one row per ROI and one column per feature, plus a column
+  with the ROI ID (found in a later step). Commas, semicolons (also with
+  decimal commas) and tabs are found on their own; empty cells and `NA`
+  are missing values. Each column is detected as number or category.
+  Column names are kept as they are; only exactly repeated names get a
+  number added, so every feature has its own name.
+* **spectronaut**: Spectronaut's protein report (one row per protein,
+  one `PG.Quantity` column per sample). It is turned around into one row
+  per sample, with the sample's name in a column "Spectronaut sample"
+  (without the `[1] ` at the start and the `.PG.Quantity` at the end).
+  Each sample is linked to the QuPath ROI whose name is a whole piece of
+  the sample's name (see `build_dataset()`). The proteins are named by
+  their gene (see [spectronaut_feature_names()]; another name column can
+  be chosen in `build_dataset()`). `NaN` and `Filtered` are missing
+  values.
+
+With `format = "auto"` (the default), a table with a `PG.ProteinGroups`
+column and columns ending in `.PG.Quantity` is a Spectronaut report;
+any other table is wide.
+
 The reading itself is done by one small function per table format (see
-`table_readers`), so a new format (e.g. a Spectronaut export) only
-needs one more reader.
+`table_readers`), so a new format only needs one more reader.
 }
