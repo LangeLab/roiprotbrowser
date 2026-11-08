@@ -15,6 +15,9 @@
 #' @param table Feature table from `read_feature_table()`, or `NULL`.
 #' @param id_source,id_column Choices made by hand: "name" or "class", and
 #'   the table column with the ROI IDs. `NULL` lets the function find them.
+#' @param match How table IDs match ROI IDs: "exact" (the same ID) or
+#'   "piece" (the ROI ID is a whole piece of the table ID, e.g. "tumor_1"
+#'   in "run_tumor_1_Slot1-39"; see `table_id_match()`).
 #'
 #' @return A list with `source` ("name", "class" or `NA`), `column` (the
 #'   table column, or `NA`), `status` ("found", "set by hand", "no table" or
@@ -22,7 +25,7 @@
 #'   how many ROIs have an ID, how many different IDs and how many ROIs
 #'   matched it; `NULL` with no table) and `messages`.
 #' @noRd
-find_roi_id <- function(rois, table = NULL, id_source = NULL, id_column = NULL) {
+find_roi_id <- function(rois, table = NULL, id_source = NULL, id_column = NULL, match = "exact") {
   sources <- c("name", "class")
   if (!is.null(id_source) && !(length(id_source) == 1 && id_source %in% sources)) {
     stop_problem(text_id_bad_source())
@@ -49,7 +52,7 @@ find_roi_id <- function(rois, table = NULL, id_source = NULL, id_column = NULL) 
   }
 
   options <- do.call(rbind, lapply(sources, function(s) {
-    id_option(s, rois[[s]], table, id_column)
+    id_option(s, rois[[s]], table, id_column, match)
   }))
   class_same <- is.null(id_source) && identical(id_key(rois$name), id_key(rois$class))
   candidates <- if (!is.null(id_source)) {
@@ -77,11 +80,17 @@ find_roi_id <- function(rois, table = NULL, id_source = NULL, id_column = NULL) 
   }
 
   if (is.na(best$column)) stop_problem(text_id_bad_column(""))
-  messages <- new_messages("note", text_id_chosen(
-    best$source, best$column, best$rois_matched, n_rois, by_hand, class_same
-  ))
+  # a Spectronaut report: the ROI names are found in the sample names
+  in_samples <- match == "piece"
+  messages <- new_messages("note", if (in_samples) {
+    text_id_in_samples(best$source, best$rois_matched, n_rois, by_hand, class_same)
+  } else {
+    text_id_chosen(best$source, best$column, best$rois_matched, n_rois, by_hand, class_same)
+  })
   if (best$rois_matched == 0) {
-    messages <- add_message(messages, "warning", text_id_none_matched(best$column))
+    messages <- add_message(
+      messages, "warning", if (in_samples) text_id_none_in_samples(best$source) else text_id_none_matched(best$column)
+    )
   }
   roi_id_choice(
     best$source, best$column, if (by_hand) "set by hand" else "found", options, messages
@@ -104,15 +113,16 @@ roi_id_choice <- function(source, column, status, options, messages) {
 #' @param ids The IDs from that source, one per ROI.
 #' @param table Feature table.
 #' @param id_column Column set by hand, or `NULL` to try all columns.
+#' @param match "exact" or "piece" (see `table_id_match()`).
 #' @return A one-row data frame: `source`, `column` (the best one, `NA` if
 #'   no column can hold IDs), `rois_with_id`, `ids_matched`, `rois_matched`.
 #' @noRd
-id_option <- function(source, ids, table, id_column = NULL) {
+id_option <- function(source, ids, table, id_column = NULL, match = "exact") {
   roi_keys <- id_key(ids)
   keys <- unique(roi_keys[!is.na(roi_keys)])
   columns <- if (is.null(id_column)) id_candidate_columns(table, keys) else id_column
   scores <- vapply(columns, function(col) {
-    table_keys <- id_key(table[[col]])
+    table_keys <- table_id_match(table[[col]], keys, match)$keys
     table_keys <- table_keys[!is.na(table_keys)]
     c(sum(keys %in% table_keys), sum(roi_keys %in% table_keys))
   }, integer(2))
@@ -142,6 +152,68 @@ id_candidate_columns <- function(table, keys) {
     is_text <- is_text | vapply(table, is.numeric, logical(1))
   }
   names(table)[is_text]
+}
+
+#' Table IDs as they are compared with the ROI IDs
+#'
+#' With "exact", a table ID is compared as it is (trimmed, in lower case).
+#' With "piece" (a Spectronaut report), a table ID such as
+#' "run_tumor_1_Slot1-39" stands for the ROI ID that is a whole piece of
+#' it: "tumor_1", with no letter or digit just before or after it, so
+#' "tumor_1" is not found in "run_tumor_10". A piece inside another one
+#' found (e.g. "tumor" inside "tumor_1") does not count. A table ID with
+#' two or more ROI IDs left (e.g. "tumor_1_stroma_2") stands for none.
+#' Upper and lower case are ignored.
+#'
+#' @param table_ids The table's IDs.
+#' @param roi_keys The ROI IDs, as `id_key()` gives them.
+#' @param match "exact" or "piece".
+#' @return A list: `keys` (the ROI ID each table ID stands for, in lower
+#'   case; `NA` for none), `text` (that ID as written in the table) and
+#'   `several` (`TRUE` where a table ID has two or more ROI IDs).
+#' @noRd
+table_id_match <- function(table_ids, roi_keys, match = "exact") {
+  ids <- trim_id(table_ids)
+  keys <- tolower(ids)
+  n <- length(keys)
+  if (match == "exact") return(list(keys = keys, text = ids, several = rep(FALSE, n)))
+
+  roi_keys <- unique(roi_keys[!is.na(roi_keys)])
+  roi_keys <- roi_keys[order(-nchar(roi_keys))]
+  hits <- list() # per ROI ID: where it is in each table ID (-1 if not)
+  for (k in roi_keys) {
+    pattern <- paste0("(?<![[:alnum:]])", escape_regex(k), "(?![[:alnum:]])")
+    at <- regexpr(pattern, keys, perl = TRUE)
+    if (any(at > 0)) hits[[k]] <- as.integer(at)
+  }
+  out <- list(keys = rep(NA_character_, n), text = rep(NA_character_, n), several = rep(FALSE, n))
+  if (length(hits) == 0) return(out)
+  starts <- do.call(cbind, hits)
+  found <- names(hits)
+  for (i in which(rowSums(starts > 0) > 0)) {
+    at <- which(starts[i, ] > 0)
+    first <- starts[i, at]
+    last <- first + nchar(found[at]) - 1L
+    # a piece inside another piece found is not counted
+    inside <- vapply(seq_along(at), function(j) {
+      any(first <= first[j] & last >= last[j] & seq_along(at) != j)
+    }, logical(1))
+    at <- at[!inside]
+    if (length(at) > 1) {
+      out$several[i] <- TRUE
+      next
+    }
+    out$keys[i] <- found[at]
+    out$text[i] <- substr(ids[i], starts[i, at], starts[i, at] + nchar(found[at]) - 1L)
+  }
+  out
+}
+
+#' Text with the characters that mean something in a regular expression
+#' escaped, so it is found as it is
+#' @noRd
+escape_regex <- function(x) {
+  gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", x)
 }
 
 #' IDs without spaces at the start or end; empty IDs become NA
@@ -179,6 +251,9 @@ ids_unique <- function(ids) {
 #'   ROI.
 #' @param table,column_types From `read_feature_table()`, or `NULL`.
 #' @param id The ROI ID choice from `find_roi_id()`.
+#' @param match How table IDs match ROI IDs: "exact" or "piece" (see
+#'   `table_id_match()`). With "piece", the table rows are reported by
+#'   their full ID (e.g. the sample's name).
 #'
 #' @return A list with
 #'   * `rois`: `rois` with a first column `id` (`NA` if the ROI has no ID
@@ -192,7 +267,7 @@ ids_unique <- function(ids) {
 #'     `duplicate_roi_ids`, `duplicate_table_ids`: IDs);
 #'   * `messages`.
 #' @noRd
-link_rois <- function(rois, measurements, table = NULL, column_types = NULL, id) {
+link_rois <- function(rois, measurements, table = NULL, column_types = NULL, id, match = "exact") {
   messages <- new_messages()
   n <- nrow(rois)
   ids <- if (is.na(id$source)) rep(NA_character_, n) else trim_id(rois[[id$source]])
@@ -219,18 +294,23 @@ link_rois <- function(rois, measurements, table = NULL, column_types = NULL, id)
 
   if (!is.null(table) && !is.na(id$column)) {
     table_ids <- trim_id(table[[id$column]])
-    table_keys <- tolower(table_ids)
-    matching$duplicate_table_ids <- unique(table_ids[!is.na(table_keys) & duplicated(table_keys)])
+    # the ROI ID each row stands for, as written in the table
+    m <- table_id_match(table_ids, keys, match)
+    table_keys <- m$keys
+    if (any(m$several)) {
+      messages <- add_message(messages, "warning", text_sample_several_rois(table_ids[m$several]))
+    }
+    matching$duplicate_table_ids <- unique(m$text[!is.na(table_keys) & duplicated(table_keys)])
     if (length(matching$duplicate_table_ids) > 0) {
       messages <- add_message(messages, "warning", text_duplicate_table_ids(matching$duplicate_table_ids))
     }
 
     row <- match(keys, table_keys, incomparables = NA)
-    case_ignored <- !is.na(row) & ids != table_ids[row]
+    case_ignored <- !is.na(row) & ids != m$text[row]
     if (any(case_ignored)) {
       matching$case_ignored <- ids[case_ignored]
       messages <- add_message(messages, "warning", text_case_ignored(
-        ids[case_ignored], table_ids[row[case_ignored]]
+        ids[case_ignored], m$text[row[case_ignored]]
       ))
     }
     matching$rois_without_row <- ids[!is.na(ids) & is.na(row)]

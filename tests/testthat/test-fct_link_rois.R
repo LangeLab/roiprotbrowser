@@ -263,3 +263,34 @@ test_that("link_rois() works with no table (QuPath measurements only)", {
   expect_identical(unname(res$column_types), c("number", "number"))
   expect_identical(nrow(res$messages), 0L)
 })
+
+# ---- a ROI ID as a piece of the table ID (Spectronaut report) -------------------
+
+test_that("table_id_match() finds a ROI ID as a whole piece of a sample name", {
+  m <- table_id_match(
+    c("run_IF_roi_1_Slot1", "run_IF_ROI_10_Slot1", "run_roi_2_roi_3_x", "roi_4", "nothing", NA),
+    c("roi_1", "roi_2", "roi_3", "roi_4"), "piece"
+  )
+  # "roi_1" is not in "roi_10"; two ROI names stand for none
+  expect_identical(m$keys, c("roi_1", NA, NA, "roi_4", NA, NA))
+  expect_identical(m$several, c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE))
+  expect_identical(m$text, c("roi_1", NA, NA, "roi_4", NA, NA))
+})
+
+test_that("table_id_match() does not count a piece inside another one, and ignores case", {
+  m <- table_id_match(c("run_Tumor_1_a", "run_tumor_b"), c("tumor", "tumor_1"), "piece")
+  expect_identical(m$keys, c("tumor_1", "tumor"))
+  expect_identical(m$text, c("Tumor_1", "tumor"))
+  expect_identical(m$several, c(FALSE, FALSE))
+})
+
+test_that("table_id_match() finds ROI IDs with regular expression characters as they are", {
+  m <- table_id_match(c("run_a.b_1", "run_axb_1", "run_(x)_2"), c("a.b", "(x)"), "piece")
+  expect_identical(m$keys, c("a.b", NA, "(x)"))
+})
+
+test_that("table_id_match() compares exact IDs as before", {
+  m <- table_id_match(c(" roi_1", "ROI_2", ""), c("roi_1", "roi_2"))
+  expect_identical(m$keys, c("roi_1", "roi_2", NA))
+  expect_identical(m$text, c("roi_1", "ROI_2", NA))
+})
