@@ -17,6 +17,7 @@ app_ui <- function(request) {
 	tagList(
 		# Leave this function for adding external resources
 		golem_add_external_resources(),
+		welcome_v1(), # v1 testers only: remove for v2 (see R/welcome_v1.R)
 		bslib::page_navbar(
 			title = "ROI Protein Browser",
 			id = "page",
