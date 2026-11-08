@@ -69,3 +69,21 @@ test_that("features switched between number and category are used; unknown ones 
   expect_identical(built$dataset$column_types[["Grade"]], "category")
   expect_true(any(built$messages$level == "warning" & grepl("Grade", built$messages$text)))
 })
+
+test_that("rename_features() gives renamed features their new names", {
+  renamed <- c(Vim = "P00004", Actb = "P00005")
+  expect_identical(rename_features(c("Vim", "Other", NA), renamed), c("P00004", "Other", NA))
+  expect_identical(
+    rename_features(list(Vim = 1, Other = 2), renamed, names_of = TRUE),
+    list(P00004 = 1, Other = 2)
+  )
+  expect_identical(rename_features(list(), renamed, names_of = TRUE), list())
+  expect_identical(rename_features("Vim", character()), "Vim")
+})
+
+test_that("app_dataset() passes the Spectronaut choices on", {
+  parts <- fixture_parts()
+  parts$table <- read_feature_table(test_path("fixtures", "spectronaut_report.tsv"))
+  d <- app_dataset(parts, list(feature_names = "groups", log2 = TRUE))$dataset
+  expect_identical(d$features$P00004[1], 10)
+})

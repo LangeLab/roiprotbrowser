@@ -14,6 +14,8 @@ build_dataset(
   image_name = NULL,
   downscale = NULL,
   pixel_size_um = NULL,
+  feature_names = NULL,
+  log2 = FALSE,
   column_types = NULL,
   limits = upload_limits()
 )
@@ -41,6 +43,14 @@ instead of the project file.}
 \item{pixel_size_um}{Pixel size of the original image in \eqn{\mu}m;
 used instead of the project file's.}
 
+\item{feature_names}{For a Spectronaut report: the column the protein
+names come from, "genes" (`PG.Genes`, the default), "groups"
+(`PG.ProteinGroups`) or "names" (`PG.ProteinNames`); see
+[spectronaut_feature_names()]. Not used for other tables.}
+
+\item{log2}{For a Spectronaut report: `TRUE` shows the log2 of each
+value (values of 0 or less become missing). Not used for other tables.}
+
 \item{column_types}{Column types set by hand, e.g.
 `c(Score = "category")`; see [set_column_types()].}
 
@@ -56,6 +66,14 @@ A `roiprot_dataset`: a list with
   * `features`: data frame, one row per ROI in the same order: the
     table columns (without the ID column) and the QuPath measurements;
   * `column_types`: "number" or "category" for each feature;
+  * `feature_keys`: one key per feature that stays the same when the
+    feature names change (for a Spectronaut report, "protein:" and the
+    protein group; otherwise the name), named by feature;
+  * `feature_labels`: how each feature is shown in lists, e.g. "Nova2 -
+    A0A1W2P872" for a protein (otherwise its name), named by feature;
+  * `table`: the table's `format` ("wide", "spectronaut" or `NA` with
+    no table), and for a Spectronaut report `feature_names` and `log2`
+    as used, and `name_choices` (see `spectronaut_name_choices()`);
   * `id`: the ROI ID choice: `source`, `column`, `status` ("found",
     "set by hand", "no table" or "needs a choice") and `options` (how
     well name and class match);
@@ -94,6 +112,13 @@ end, and upper and lower case, are ignored (with a warning for case).
 If name and class match equally well, or neither matches at least half
 of the ROIs, `needs` includes "roi_id". With no table, the name is used
 if names are unique, otherwise the class.
+
+**Spectronaut report.** Each sample (a row once the report is turned
+around) is linked to the ROI whose ID is a whole piece of the sample's
+name, e.g. "tumor_1" in "run_IF_tumor_1_Slot1-39" (not in
+"run_IF_tumor_10_Slot1-52"). The proteins are named from the column
+chosen in `feature_names`, and `log2` shows log2 values instead of the
+report's.
 
 **Scale.** The downscale factor is the full-resolution size from the
 QuPath project file divided by the image size, for width and height

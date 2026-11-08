@@ -18,6 +18,13 @@
 #' of the ROIs, `needs` includes "roi_id". With no table, the name is used
 #' if names are unique, otherwise the class.
 #'
+#' **Spectronaut report.** Each sample (a row once the report is turned
+#' around) is linked to the ROI whose ID is a whole piece of the sample's
+#' name, e.g. "tumor_1" in "run_IF_tumor_1_Slot1-39" (not in
+#' "run_IF_tumor_10_Slot1-52"). The proteins are named from the column
+#' chosen in `feature_names`, and `log2` shows log2 values instead of the
+#' report's.
+#'
 #' **Scale.** The downscale factor is the full-resolution size from the
 #' QuPath project file divided by the image size, for width and height
 #' separately. If they differ (e.g. a cropped image), `needs` includes
@@ -41,6 +48,12 @@
 #'   instead of the project file.
 #' @param pixel_size_um Pixel size of the original image in \eqn{\mu}m;
 #'   used instead of the project file's.
+#' @param feature_names For a Spectronaut report: the column the protein
+#'   names come from, "genes" (`PG.Genes`, the default), "groups"
+#'   (`PG.ProteinGroups`) or "names" (`PG.ProteinNames`); see
+#'   [spectronaut_feature_names()]. Not used for other tables.
+#' @param log2 For a Spectronaut report: `TRUE` shows the log2 of each
+#'   value (values of 0 or less become missing). Not used for other tables.
 #' @param column_types Column types set by hand, e.g.
 #'   `c(Score = "category")`; see [set_column_types()].
 #' @inheritParams read_image
@@ -54,6 +67,14 @@
 #'   * `features`: data frame, one row per ROI in the same order: the
 #'     table columns (without the ID column) and the QuPath measurements;
 #'   * `column_types`: "number" or "category" for each feature;
+#'   * `feature_keys`: one key per feature that stays the same when the
+#'     feature names change (for a Spectronaut report, "protein:" and the
+#'     protein group; otherwise the name), named by feature;
+#'   * `feature_labels`: how each feature is shown in lists, e.g. "Nova2 -
+#'     A0A1W2P872" for a protein (otherwise its name), named by feature;
+#'   * `table`: the table's `format` ("wide", "spectronaut" or `NA` with
+#'     no table), and for a Spectronaut report `feature_names` and `log2`
+#'     as used, and `name_choices` (see `spectronaut_name_choices()`);
 #'   * `id`: the ROI ID choice: `source`, `column`, `status` ("found",
 #'     "set by hand", "no table" or "needs a choice") and `options` (how
 #'     well name and class match);
@@ -83,14 +104,19 @@
 build_dataset <- function(image, rois, project = NULL, table = NULL,
                           id_source = NULL, id_column = NULL,
                           image_name = NULL, downscale = NULL, pixel_size_um = NULL,
+                          feature_names = NULL, log2 = FALSE,
                           column_types = NULL, limits = upload_limits()) {
   image <- dataset_part(image, read_image, "image", limits)
   rois <- dataset_part(rois, read_rois, "rois", limits)
   if (!is.null(project)) project <- dataset_part(project, read_qupath_project, "images", limits)
-  if (!is.null(table)) table <- dataset_part(table, read_feature_table, "table", limits)
+  if (!is.null(table)) {
+    table <- dataset_part(table, read_feature_table, "table", limits)
+    table <- name_spectronaut_features(table, feature_names, log2)
+  }
 
-  id <- find_roi_id(rois$rois, table$table, id_source, id_column)
-  linked <- link_rois(rois$rois, rois$measurements, table$table, table$column_types, id)
+  match <- if (identical(table$format, "spectronaut")) "piece" else "exact"
+  id <- find_roi_id(rois$rois, table$table, id_source, id_column, match)
+  linked <- link_rois(rois$rois, rois$measurements, table$table, table$column_types, id, match)
   scale <- image_scale(
     image$width, image$height, project$images, image_name, downscale, pixel_size_um
   )
@@ -119,6 +145,9 @@ build_dataset <- function(image, rois, project = NULL, table = NULL,
       rois = shapes,
       features = linked$features,
       column_types = linked$column_types,
+      feature_keys = feature_keys(names(linked$features), table),
+      feature_labels = feature_labels(names(linked$features), table),
+      table = table_info(table),
       id = id[c("source", "column", "status", "options")],
       scale = scale[names(scale) != "messages"],
       matching = linked$matching,
@@ -130,6 +159,79 @@ build_dataset <- function(image, rois, project = NULL, table = NULL,
   )
   if (length(column_types) > 0) dataset <- set_column_types(dataset, column_types)
   dataset
+}
+
+#' Name the proteins of a Spectronaut report, and log2 values
+#'
+#' @param table The result of `read_feature_table()`.
+#' @param from "genes", "groups" or "names"; `NULL` for "genes".
+#' @param log2 `TRUE` for log2 values.
+#' @return `table`, with the feature columns renamed (and their values in
+#'   log2), and `feature_names` and `log2` as used. Other tables are
+#'   returned as they are.
+#' @noRd
+name_spectronaut_features <- function(table, from = NULL, log2 = FALSE) {
+  if (!identical(table$format, "spectronaut")) return(table)
+  from <- from %||% "genes"
+  if (!from %in% spectronaut_name_choices(table$proteins)) from <- "groups"
+  features <- setdiff(names(table$table), table$id_column)
+  new <- spectronaut_feature_names(table$proteins, from)
+  names(table$table)[match(features, names(table$table))] <- new
+  names(table$column_types)[match(features, names(table$column_types))] <- new
+  if (isTRUE(log2)) {
+    not_positive <- 0L
+    table$table[new] <- lapply(table$table[new], function(v) {
+      bad <- !is.na(v) & v <= 0
+      not_positive <<- not_positive + sum(bad)
+      v[bad] <- NA_real_
+      log2(v)
+    })
+    if (not_positive > 0) table$messages <- add_message(table$messages, "note", text_log2_not_positive(not_positive))
+  }
+  table$feature_names <- from
+  table$log2 <- isTRUE(log2)
+  table
+}
+
+#' Keys that stay the same when a Spectronaut report's names change
+#'
+#' @param features The dataset's feature names.
+#' @param table The table part (after `name_spectronaut_features()`), or
+#'   `NULL`.
+#' @noRd
+feature_keys <- function(features, table) {
+  keys <- stats::setNames(features, features)
+  if (identical(table$format, "spectronaut")) {
+    at <- match(features, setdiff(names(table$table), table$id_column))
+    keys[!is.na(at)] <- paste0("protein:", table$proteins$groups[at[!is.na(at)]])
+  }
+  keys
+}
+
+#' How features are shown in lists: a protein with its gene and protein
+#' group, e.g. "Nova2" with "A0A1W2P872"; any other feature by its name
+#' @noRd
+feature_labels <- function(features, table) {
+  labels <- stats::setNames(features, features)
+  if (identical(table$format, "spectronaut")) {
+    at <- match(features, setdiff(names(table$table), table$id_column))
+    p <- table$proteins[at[!is.na(at)], , drop = FALSE]
+    first <- function(x) trim_id(sub(";.*$", "", x))
+    parts <- cbind(first(p[[table$feature_names]]), first(p$genes), first(p$groups))
+    labels[!is.na(at)] <- apply(parts, 1, function(x) paste(unique(x[!is.na(x)]), collapse = " \u00b7 "))
+  }
+  labels
+}
+
+#' The table's format and, for a Spectronaut report, its choices in use
+#' @noRd
+table_info <- function(table) {
+  if (is.null(table)) return(list(format = NA_character_))
+  if (!identical(table$format, "spectronaut")) return(list(format = table$format %||% "wide"))
+  list(
+    format = "spectronaut", feature_names = table$feature_names, log2 = table$log2,
+    name_choices = spectronaut_name_choices(table$proteins)
+  )
 }
 
 #' A file path read with its reader, or a reader's result as it is
@@ -202,6 +304,8 @@ print.roiprot_dataset <- function(x, ...) {
     "not chosen yet"
   } else if (is.na(x$id$column)) {
     paste("from", id_source_label(x$id$source))
+  } else if (identical(x$table$format, "spectronaut")) {
+    sprintf("from %s, found in the sample names", id_source_label(x$id$source))
   } else {
     sprintf("from %s, table column \"%s\"", id_source_label(x$id$source), x$id$column)
   }
@@ -219,6 +323,12 @@ print.roiprot_dataset <- function(x, ...) {
     sprintf("  Image: %s \u00d7 %s px (%s)", format_count(x$image$width), format_count(x$image$height), x$image$format),
     sprintf("  ROIs: %s; ROI ID %s", format_count(nrow(x$rois)), id),
     sprintf("  Features: %s number, %s category", format_count(types[["number"]]), format_count(types[["category"]])),
+    if (identical(x$table$format, "spectronaut")) {
+      sprintf(
+        "  Table: Spectronaut report; proteins named from %s%s",
+        spectronaut_name_columns[[x$table$feature_names]], if (isTRUE(x$table$log2)) "; log2 values" else ""
+      )
+    },
     sprintf("  Scale: %s", scale),
     sprintf("  Messages: %s notes, %s warnings", levels[["note"]], levels[["warning"]]),
     if (length(x$needs) > 0) sprintf("  Still needed: %s", paste(needs[x$needs], collapse = "; ")),

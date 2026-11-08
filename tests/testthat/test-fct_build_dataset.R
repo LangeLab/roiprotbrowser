@@ -14,7 +14,8 @@ test_that("build_dataset() turns the four files into one aligned, matched datase
   expect_identical(
     names(d),
     c(
-      "image", "rois", "features", "column_types", "id", "scale", "matching",
+      "image", "rois", "features", "column_types", "feature_keys", "feature_labels", "table",
+      "id", "scale", "matching",
       "not_linked", "needs", "messages"
     )
   )
@@ -228,4 +229,83 @@ test_that("set_column_types() reports columns that are not there, and stops on b
   )
   expect_error(set_column_types(d, c(Gls = "text")), class = "roiprot_problem")
   expect_error(set_column_types(d, "number"), class = "roiprot_problem")
+})
+
+# ---- Spectronaut report ----------------------------------------------------------
+
+spectronaut_dataset <- function(...) {
+  parts <- fixture_parts()
+  parts$table <- read_feature_table(test_path("fixtures", "spectronaut_report.tsv"))
+  build_dataset(parts$image, parts$rois, parts$project, parts$table, ...)
+}
+
+test_that("build_dataset() links each sample of a Spectronaut report to its ROI", {
+  d <- spectronaut_dataset()
+  expect_identical(d$id$column, "Spectronaut sample")
+  expect_identical(d$id$source, "name")
+  expect_identical(d$rois$id, paste0("roi_", 1:6))
+  expect_identical(d$features$Vim, c(1024, 512, 256, 128, 64, NA))
+  expect_identical(d$matching$rois_without_row, "roi_6")
+  # reported by the sample's name: roi_10 is no ROI, roi_2_roi_3 has two
+  expect_identical(d$matching$rows_without_roi, c(
+    "20260101_XX_madeup_IF_roi_10_Slot1-6_1_1006", "20260101_XX_madeup_IF_roi_2_roi_3_Slot1-7_1_1007"
+  ))
+  expect_true(any(grepl("1 sample name has the names of more than one ROI", d$messages$text, fixed = TRUE)))
+  expect_identical(d$table$format, "spectronaut")
+  expect_identical(d$table$feature_names, "genes")
+})
+
+test_that("build_dataset() names the proteins from the chosen column, with the same keys", {
+  genes <- spectronaut_dataset()
+  groups <- spectronaut_dataset(feature_names = "groups")
+  proteins <- c("P00001", "P00002", "P00003", "P00004", "P00005")
+  expect_identical(names(groups$features)[1:5], proteins)
+  expect_identical(groups$features$P00004, genes$features$Vim)
+  expect_identical(unname(groups$feature_keys[1:5]), unname(genes$feature_keys[1:5]))
+  expect_identical(genes$feature_keys[["Vim"]], "protein:P00004")
+  # QuPath measurements keep their names as keys
+  expect_identical(genes$feature_keys[["Cells inside (QuPath)"]], "Cells inside (QuPath)")
+  expect_identical(
+    renamed_features(genes$feature_keys, groups$feature_keys),
+    c("Gls (P00001;P00001-2)" = "P00001", "Gls (P00002)" = "P00002", Vim = "P00004", Actb = "P00005")
+  )
+})
+
+test_that("build_dataset() labels each protein with its gene and protein group", {
+  d <- spectronaut_dataset()
+  expect_identical(d$feature_labels[["Vim"]], "Vim \u00b7 P00004")
+  expect_identical(d$feature_labels[["Gls (P00002)"]], "Gls \u00b7 P00002")
+  expect_identical(d$feature_labels[["P00003"]], "P00003")
+  expect_identical(spectronaut_dataset(feature_names = "names")$feature_labels[["VIME_MOUSE"]], "VIME_MOUSE \u00b7 Vim \u00b7 P00004")
+  choices <- feature_choices(d)
+  expect_identical(choices[["Vim \u00b7 P00004"]], "Vim")
+  expect_identical(choices[["Cells inside (QuPath)"]], "Cells inside (QuPath)")
+})
+
+test_that("build_dataset() shows log2 values of a Spectronaut report when asked", {
+  d <- spectronaut_dataset(log2 = TRUE)
+  expect_identical(d$features$Vim, c(10, 9, 8, 7, 6, NA))
+  # 0 has no log2 value
+  expect_identical(d$features$Actb[1:3], c(NA, 1, 2))
+  expect_true(d$table$log2)
+  expect_true(any(grepl("1 value is 0 or less", d$messages$text, fixed = TRUE)))
+})
+
+test_that("feature_names and log2 do not change a wide table", {
+  d <- do.call(build_dataset, c(fixture_parts(), list(feature_names = "groups", log2 = TRUE)))
+  expect_identical(d$features$Vim[1], 3.2)
+  expect_identical(d$table$format, "wide")
+  expect_identical(d$feature_keys[["Vim"]], "Vim")
+})
+
+test_that("build_dataset() says the ROI IDs of a Spectronaut report are in the sample names", {
+  d <- spectronaut_dataset()
+  expect_true(any(d$messages$text ==
+    "ROI ID taken from annotation name (the class is the same): 5 of 6 ROIs found in the sample names of the Spectronaut report."))
+  expect_output(print(d), "ROI ID from annotation name, found in the sample names", fixed = TRUE)
+  parts <- fixture_parts()
+  parts$rois$rois$name <- paste0("other_", seq_len(nrow(parts$rois$rois)))
+  parts$table <- read_feature_table(test_path("fixtures", "spectronaut_report.tsv"))
+  d <- build_dataset(parts$image, parts$rois, parts$project, parts$table, id_source = "name")
+  expect_true(any(grepl("None of the ROIs' annotation names are part of the sample names", d$messages$text, fixed = TRUE)))
 })
