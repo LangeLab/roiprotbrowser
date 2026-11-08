@@ -59,7 +59,7 @@
 .roiprot-figure-note {
   font-size: 0.85rem;
   color: var(--bs-secondary-color);
-  margin: 0.5rem 0 0;
+  margin: 0 0 0.5rem;
 }
 .roiprot-placeholder {
   color: var(--bs-secondary-color);

@@ -84,8 +84,8 @@ mod_figure_ui <- function(id) {
         span("Figure"), uiOutput(ns("figure_header"), inline = TRUE)
       ),
       uiOutput(ns("placeholder")),
-      ggiraph::girafeOutput(ns("figure"), height = "auto"),
-      p(class = "roiprot-figure-note", text_zoom_note())
+      p(class = "roiprot-figure-note", text_zoom_note()),
+      ggiraph::girafeOutput(ns("figure"), height = "auto")
     ),
     bslib::card(
       bslib::card_header("What the app found"),
