@@ -23,6 +23,7 @@ test_that("a cropped image gives a calm warning, and the ROIs are not drawn", {
 test_that("ROIs that reach past the image edge give a warning", {
   app <- start_app()
   upload_fixtures(app, image = "image.png", rois = "rois.geojson", table = "features.csv")
+  app$click("dataset-scale_by_hand")
   app$set_inputs(`dataset-downscale` = 15)
   app$wait_for_js("document.getElementById('figure-messages').innerText.includes('partly outside')")
   expect_match(

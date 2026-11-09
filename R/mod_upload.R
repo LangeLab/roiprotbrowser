@@ -16,6 +16,8 @@
 #'
 #' @param id Module ID.
 #' @param limits From `upload_limits()`.
+#' @param after_project UI put right under the project file's field (the
+#'   typed scale fields, `mod_dataset_scale_ui()`), or `NULL`.
 #'
 #' @return The server returns a list: one reactive per file, `image`,
 #'   `rois`, `project`, `table` (the reader's result, or `NULL`); `files`, a
@@ -25,7 +27,7 @@
 #'   `image`, `rois` and `table` as `list(path, name)` (`NULL` clears that
 #'   file), and the `project` as `list(part, fingerprint)` or `NULL`.
 #' @noRd
-mod_upload_ui <- function(id, limits = upload_limits()) {
+mod_upload_ui <- function(id, limits = upload_limits(), after_project = NULL) {
   ns <- NS(id)
   inputs <- list(
     image = list("Image (PNG, JPEG or TIFF)", c(".png", ".jpg", ".jpeg", ".tif", ".tiff")),
@@ -36,11 +38,12 @@ mod_upload_ui <- function(id, limits = upload_limits()) {
   kinds <- upload_kinds()
   tagList(lapply(names(inputs), function(kind) {
     # one block, so the sidebar's gap does not come between the field and its message
-    div(
+    block <- div(
       class = "roiprot-upload",
       upload_input(ns(kind), inputs[[kind]][[1]], inputs[[kind]][[2]], limits[[kinds[[kind]]$limit]]),
       div(class = "roiprot-upload-status", uiOutput(ns(paste0(kind, "_status"))))
     )
+    if (kind == "project") tagList(block, after_project) else block
   }))
 }
 

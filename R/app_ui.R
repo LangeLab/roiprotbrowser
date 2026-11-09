@@ -45,7 +45,8 @@ app_ui <- function(request) {
 							p(actionLink("open_guide", text_guide_link())),
 							p(actionLink("open_help", text_help_link()))
 						),
-						mod_upload_ui("upload", limits),
+						# the scale fields stand in for the project file, so they come right under it
+						mod_upload_ui("upload", limits, after_project = mod_dataset_scale_ui("dataset")),
 						mod_save_open_ui("save", limits),
 						mod_dataset_ui("dataset"),
 						h5("View"),

@@ -11,7 +11,12 @@
 #' * a picker when the QuPath project file has several images;
 #' * fields for the downscale factor and the pixel size, when there is no
 #'   project file or its sizes do not fit the image (the pixel size also
-#'   when it is not known).
+#'   when it is not known). `mod_dataset_scale_ui()` draws them; the
+#'   sidebar puts them right under the project file's upload field, since
+#'   they stand in for it. A link ("Type the downscale factor and
+#'   pixel size", with an arrow) opens and closes them; they start closed,
+#'   so all the file fields fit on the screen (open when saved work brings
+#'   numbers for them).
 #'
 #' The inputs are always in the page and only shown or hidden, so typing
 #' in a field is never interrupted by a redraw. Typed numbers are used
@@ -56,13 +61,36 @@ mod_dataset_ui <- function(id) {
       "output.show_image_name", ns = ns,
       selectInput(ns("image_name"), "Image in the QuPath project", choices = NULL)
     ),
+  )
+}
+
+#' @rdname mod_dataset_ui
+#' @noRd
+mod_dataset_scale_ui <- function(id) {
+  ns <- NS(id)
+  # each field is one block, like the upload fields around it
+  # (mod_upload_ui()); the block is inside the panel, which takes no part
+  # in the layout (display: contents), so the spacing rules can reach it
+  tagList(
+    # closed at first, so all the file fields fit on the screen
     conditionalPanel(
-      "output.show_downscale", ns = ns,
-      numericInput(ns("downscale"), "Downscale factor used in QuPath's export", value = NA, min = 1)
+      "output.show_scale_link", ns = ns, class = "roiprot-scale-panel",
+      div(class = "roiprot-scale-link", actionLink(ns("scale_by_hand"), text_scale_link(FALSE)))
     ),
     conditionalPanel(
-      "output.show_pixel_size", ns = ns,
-      numericInput(ns("pixel_size_um"), "Pixel size of the original image (\u00b5m, optional)", value = NA, min = 0)
+      "output.show_downscale", ns = ns, class = "roiprot-scale-panel",
+      div(
+        class = "roiprot-upload",
+        numericInput(ns("downscale"), text_downscale_label(), value = NA, min = 1),
+        helpText(text_scale_fields_help())
+      )
+    ),
+    conditionalPanel(
+      "output.show_pixel_size", ns = ns, class = "roiprot-scale-panel",
+      div(
+        class = "roiprot-upload",
+        numericInput(ns("pixel_size_um"), upload_label(text_pixel_size_label()), value = NA, min = 0)
+      )
     )
   )
 }
@@ -87,6 +115,9 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     })
     observeEvent(upload$project(), choices$image_name <- NULL, ignoreNULL = FALSE)
 
+    # whether the scale fields are open (see the link below)
+    opened <- reactiveVal(FALSE)
+
     typed <- debounce(reactive(list(
       downscale = typed_number(input$downscale),
       pixel_size_um = typed_number(input$pixel_size_um)
@@ -102,6 +133,8 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       choices$log2 <- if (isTRUE(saved$log2)) TRUE
       updateNumericInput(session, "downscale", value = saved$downscale)
       updateNumericInput(session, "pixel_size_um", value = saved$pixel_size_um)
+      # saved numbers are shown open, so the user sees they are in use
+      if (!is.na(saved$downscale %||% NA) || !is.na(saved$pixel_size_um %||% NA)) opened(TRUE)
     }, priority = 20)
 
     built <- reactive({
@@ -165,17 +198,28 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       project <- upload$project()
       !is.null(project) && nrow(project$images) > 1
     })
-    show_downscale <- reactive({
+    # The scale fields: while the scale is not known (no project file, or
+    # one that does not give it) or a number is typed in them (it wins), a
+    # link under the project file opens and closes them.
+    factor_needed <- reactive({
       d <- dataset()
-      !is.null(d) && (is.null(upload$project()) || d$scale$status %in% c("type factor", "does not fit") ||
-        !is.na(input$downscale))
+      is.null(upload$project()) || !is.null(typed_number(input$downscale)) ||
+        (!is.null(d) && d$scale$status %in% c("type factor", "does not fit"))
     })
-    output$show_downscale <- show_downscale
-    output$show_pixel_size <- reactive({
+    pixel_size_needed <- reactive({
       d <- dataset()
-      show_downscale() || (!is.null(d) && (is.na(d$scale$pixel_width_um) || !is.na(input$pixel_size_um)))
+      factor_needed() || !is.null(typed_number(input$pixel_size_um)) ||
+        (!is.null(d) && is.na(d$scale$pixel_width_um))
     })
-    for (name in c("show_id", "show_id_column", "show_spectronaut", "show_image_name", "show_downscale", "show_pixel_size")) {
+    observeEvent(input$scale_by_hand, opened(!opened()))
+    observeEvent(opened(), updateActionLink(session, "scale_by_hand", label = text_scale_link(opened())))
+    output$show_downscale <- reactive(factor_needed() && opened())
+    output$show_pixel_size <- reactive(pixel_size_needed() && opened())
+    output$show_scale_link <- pixel_size_needed
+    for (name in c(
+      "show_id", "show_id_column", "show_spectronaut", "show_image_name",
+      "show_downscale", "show_pixel_size", "show_scale_link"
+    )) {
       outputOptions(output, name, suspendWhenHidden = FALSE)
     }
 

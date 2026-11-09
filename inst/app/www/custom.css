@@ -82,7 +82,49 @@
 }
 /* a little less space between one upload field and the next (the
    sidebar's gap is 1.5rem); the space before "View" stays as it is */
-.roiprot-upload + .roiprot-upload {
+/* the typed scale fields under the project file (mod_dataset_scale_ui())
+   keep the space a file field keeps for its upload bar, so the fields
+   are evenly spaced */
+.roiprot-scale-panel > .roiprot-upload {
+  padding-bottom: 1.05rem;
+}
+/* the link that opens them sits close under the project file's field,
+   like a help line */
+.roiprot-scale-link {
+  margin-top: -1.25rem;
+  padding-bottom: 0.5rem;
+  font-size: 0.875rem;
+}
+/* a toggle, not a link to another page: grey like the help lines, with
+   no underline, brighter on hover (follows the light/dark switch) */
+.roiprot-scale-link a {
+  color: var(--bs-secondary-color);
+  text-decoration: none;
+}
+.roiprot-scale-link a:hover,
+.roiprot-scale-link a:focus-visible {
+  color: var(--bs-body-color);
+}
+/* its arrow: a thin chevron like the style sections' (two sides of a
+   turned square), right when closed and down when open */
+.roiprot-scale-arrow {
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin: 0 0.5em 0.15em 0.1em;
+  border-right: 0.12em solid currentColor;
+  border-bottom: 0.12em solid currentColor;
+  transform: rotate(-45deg);
+  vertical-align: middle;
+}
+.roiprot-scale-arrow.is-open {
+  transform: rotate(45deg);
+  margin-bottom: 0.3em;
+}
+.roiprot-upload + .roiprot-upload,
+.roiprot-upload + .roiprot-scale-panel > .roiprot-upload,
+.roiprot-scale-panel + .roiprot-scale-panel > .roiprot-upload,
+.roiprot-scale-panel + .roiprot-upload {
   margin-top: -0.75rem;
 }
 /* the part of a field's label in brackets, e.g. "(PNG, JPEG or TIFF)",

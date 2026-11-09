@@ -70,9 +70,60 @@ test_that("the ROI ID can be chosen by hand", {
   expect_identical(app$get_value(input = "dataset-id_source"), "class")
 })
 
+scale_link_shown <- function(app) {
+  app$get_js("document.getElementById('dataset-scale_by_hand').offsetParent !== null")
+}
+scale_arrow_open <- function(app) {
+  app$get_js("document.querySelector('#dataset-scale_by_hand .roiprot-scale-arrow').classList.contains('is-open')")
+}
+
+test_that("the scale fields open under the project file's field, from a link", {
+  app <- start_app()
+  app$wait_for_value(output = "dataset-show_scale_link")
+  # closed at first, so all the file fields fit on the screen
+  expect_true(scale_link_shown(app))
+  expect_false(is_shown(app, "dataset-downscale"))
+  expect_false(is_shown(app, "dataset-pixel_size_um"))
+  ids <- app$get_js(paste0(
+    "Array.from(document.querySelectorAll('#upload-project, #dataset-scale_by_hand, #dataset-downscale, ",
+    "#dataset-pixel_size_um, #upload-table')).map(e => e.id)"
+  ))
+  expect_identical(
+    unlist(ids),
+    c("upload-project", "dataset-scale_by_hand", "dataset-downscale", "dataset-pixel_size_um", "upload-table")
+  )
+
+  expect_false(scale_arrow_open(app))
+
+  # the link opens the fields and closes them again
+  app$click("dataset-scale_by_hand")
+  app$wait_for_js("document.getElementById('dataset-downscale').offsetParent !== null")
+  expect_true(is_shown(app, "dataset-pixel_size_um"))
+  expect_true(scale_link_shown(app))
+  expect_true(scale_arrow_open(app))
+  expect_match(
+    app$get_js("document.getElementById('dataset-downscale').closest('.roiprot-upload').innerText"),
+    "Needed when there is no QuPath project file", fixed = TRUE
+  )
+  app$click("dataset-scale_by_hand")
+  app$wait_for_js("document.getElementById('dataset-downscale').offsetParent === null")
+  expect_false(is_shown(app, "dataset-pixel_size_um"))
+  expect_false(scale_arrow_open(app))
+
+  # the project file gives the scale (and its image has a pixel size)
+  upload_fixtures(app, project = "project.qpproj")
+  expect_false(is_shown(app, "dataset-downscale"))
+  expect_false(is_shown(app, "dataset-pixel_size_um"))
+  expect_false(scale_link_shown(app))
+})
+
 test_that("without a project file, a typed downscale factor lines the ROIs up", {
   app <- start_app()
   upload_fixtures(app, image = "image.png", rois = "rois.geojson", table = "features.csv")
+  expect_true(scale_link_shown(app))
+  expect_match(app$get_text("#figure-messages"), "click \"Type the downscale factor and pixel size\"", fixed = TRUE)
+  app$click("dataset-scale_by_hand")
+  app$wait_for_idle()
   expect_true(is_shown(app, "dataset-downscale"))
   expect_true(is_shown(app, "dataset-pixel_size_um"))
   expect_identical(figure_roi_count(app), 0L)

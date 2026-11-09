@@ -29,7 +29,7 @@ You need three or four files. Export them once per image, and you're set.
 | --- | --- | --- |
 | Image | A smaller copy of the whole image, from QuPath (PNG is best) | Yes |
 | ROI file | The ROI shapes, as GeoJSON, from QuPath | Yes |
-| QuPath project file | `project.qpproj`, from your QuPath project folder | Recommended: it gives the app the image scale |
+| QuPath project file | `project.qpproj`, from your QuPath project folder | Recommended: it gives the app the image scale. Without it, you type the downscale factor yourself |
 | Feature table | Your own table, or a Spectronaut protein report | Yes, unless the ROI file has QuPath measurements |
 
 ## 1. The image
@@ -75,7 +75,7 @@ The app takes images of up to {{image_pixels_million}} million pixels (e.g. 10,0
 
 Upload `project.qpproj` from your QuPath project folder, as it is. The app only reads the image sizes, the pixel size and the image names, to line up the ROIs and draw the scale bar. If the project has several images, pick yours from the list.
 
-**No project file?** Type the downscale factor you used. You can also type the pixel size of the full-size image (µm, from QuPath's Image tab) to get a scale bar.
+**No project file?** The GeoJSON has no image scale, so click **Type the downscale factor and pixel size**, under "QuPath project file", and type the factor you used. You can also type the pixel size of the full-size image (µm, from QuPath's Image tab) to get a scale bar.
 
 <div class="roiprot-screenshot-placeholder">
 <strong>Screenshot to add:</strong> a QuPath project folder with the file project.qpproj.

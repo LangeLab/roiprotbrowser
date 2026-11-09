@@ -270,8 +270,27 @@ text_scale_typed <- function(factor, pixel_um) {
 text_scale_no_project <- function() {
   paste(
     "Without a QuPath project file the image scale is not known. Please type the",
-    "downscale factor you used when you exported the image from QuPath."
+    "downscale factor you used in QuPath's export: click \"Type the downscale factor",
+    "and pixel size\", under the QuPath project file."
   )
+}
+
+#' The link that opens and closes the scale fields, with a thin chevron
+#' like the style sections' (drawn in CSS): right when closed, down when open
+#' @noRd
+text_scale_link <- function(open) {
+  tagList(
+    tags$span(class = paste("roiprot-scale-arrow", if (open) "is-open"), `aria-hidden` = "true"),
+    "Type the downscale factor and pixel size"
+  )
+}
+
+text_downscale_label <- function() "Downscale factor used in QuPath's export"
+
+text_pixel_size_label <- function() "Pixel size of the full-size image (µm, optional, for the scale bar)"
+
+text_scale_fields_help <- function() {
+  "Needed when there is no QuPath project file, or when it does not give the image scale."
 }
 
 text_scale_image_not_in_project <- function(image_name) {
