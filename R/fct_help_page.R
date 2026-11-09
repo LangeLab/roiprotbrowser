@@ -5,7 +5,9 @@
 #' edited by hand. Words in double curly brackets there (e.g.
 #' `{{image_mb}}`) are filled in with the upload limits, so the page gives
 #' the limits the app checks. The note at the top of the file (where the
-#' screenshots go) is left out of the page.
+#' screenshots go) is left out of the page. Each section is a row, the text
+#' on the left and boxes on the right (the `.roiprot-row` and
+#' `.roiprot-box` classes in `custom.css`).
 #'
 #' @param limits From `upload_limits()`.
 #' @return The page as HTML.

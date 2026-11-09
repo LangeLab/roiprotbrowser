@@ -8,7 +8,13 @@
 
   Words in double curly brackets, e.g. {{saved_mb}}, are filled in by the
   app from its upload limits. Keep them as they are.
+
+  Each section is a row (the .roiprot-row classes in custom.css): the text
+  in <div class="roiprot-main">, and the boxes on the right in
+  <aside class="roiprot-aside">.
 -->
+
+<div class="roiprot-row"><div class="roiprot-main">
 
 <h1>How to use the app in 2 min</h1>
 
@@ -82,6 +88,46 @@ Once your files are ready, you're five steps away from a figure. Everything happ
   </div>
 </div>
 
+</div>
+<aside class="roiprot-aside">
+  <div class="roiprot-box">
+    <div class="roiprot-box-label">Before you start</div>
+    <h4>You'll need</h4>
+    <ul class="roiprot-check">
+      <li>The image, exported from QuPath</li>
+      <li>The ROI file (GeoJSON)</li>
+      <li>The QuPath project file (recommended)</li>
+      <li>Your feature table, or a Spectronaut report</li>
+    </ul>
+    <p class="roiprot-box-note">Not exported yet? <a href="#" onclick="Shiny.setInputValue('open_help', Date.now(), {priority: 'event'}); return false;">How to prepare your files</a></p>
+  </div>
+  <div class="roiprot-box">
+    <div class="roiprot-box-label">Example workflow</div>
+    <h4>One figure for a paper</h4>
+    <ol class="roiprot-flow">
+      <li>Upload your four files and check <strong>What the app found</strong>.</li>
+      <li>Under <strong>View</strong>, type the protein you want, e.g. <code>Vim</code>.</li>
+      <li>Under <strong>Style</strong>, set the colors and the legend, and crop to the region you want to show.</li>
+      <li>Under <strong>Export</strong>, set the journal's column width in mm, 300 dpi, and download a TIFF.</li>
+      <li>Save <strong>Style only</strong>, so your next figures match this one.</li>
+    </ol>
+  </div>
+  <div class="roiprot-box">
+    <div class="roiprot-box-label">Example workflow</div>
+    <h4>Many proteins at once</h4>
+    <ol class="roiprot-flow">
+      <li>Set up the look once, on one protein.</li>
+      <li>Click a few ROIs to see their highest and lowest features.</li>
+      <li>Under <strong>Batch Export</strong>, pick all the features you want.</li>
+      <li>Download one zip, with one figure per feature, all in the same style.</li>
+    </ol>
+  </div>
+</aside>
+</div>
+
+<div class="roiprot-row">
+<div class="roiprot-main">
+
 <h2>Good to know</h2>
 
 <div class="roiprot-guide-tips">
@@ -117,6 +163,28 @@ Once your files are ready, you're five steps away from a figure. Everything happ
   </div>
 </div>
 
+</div>
+<aside class="roiprot-aside">
+  <div class="roiprot-box">
+    <div class="roiprot-box-label">Typical sizes</div>
+    <h4>Sizes for a journal</h4>
+    <table>
+      <thead><tr><th>Width</th><th>About</th></tr></thead>
+      <tbody>
+        <tr><td>One column</td><td>85&ndash;90 mm</td></tr>
+        <tr><td>1.5 columns</td><td>115&ndash;140 mm</td></tr>
+        <tr><td>Full page width</td><td>170&ndash;190 mm</td></tr>
+      </tbody>
+    </table>
+    <p>300 dpi is the usual ask for images. PNG or TIFF for most journals; PDF or SVG if you'd like to keep editing the figure in a drawing program.</p>
+    <p class="roiprot-box-note">These vary: check your journal's guide for authors.</p>
+  </div>
+</aside>
+</div>
+
+<div class="roiprot-row">
+<div class="roiprot-main">
+
 <h2 id="coming-back-later">Coming back later</h2>
 
 <p>Under <strong>Save your work</strong>, pick what to keep:</p>
@@ -134,4 +202,16 @@ Once your files are ready, you're five steps away from a figure. Everything happ
     <h3>Style only</h3>
     <p>Just the look: colors, fonts, sizes. Handy when you want your next figure, with other data, to match this one.</p>
   </div>
+</div>
+
+</div>
+<aside class="roiprot-aside">
+  <div class="roiprot-box">
+    <div class="roiprot-box-label">Which one?</div>
+    <h4>Pick by what comes next</h4>
+    <div class="roiprot-symptom"><strong>Back tomorrow, same computer</strong>Settings only: your files are still there to upload again.</div>
+    <div class="roiprot-symptom"><strong>Another computer, or for a colleague</strong>Everything: one zip with the files inside.</div>
+    <div class="roiprot-symptom"><strong>A new slide that should look the same</strong>Style only: open it with the new files.</div>
+  </div>
+</aside>
 </div>

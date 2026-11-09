@@ -10,7 +10,9 @@ test_that("the help page has the QuPath export steps, the downscale rule and the
                  "JPEG also works", "does not have the same shape",
                  # the Spectronaut report: the columns it needs, and how samples find their ROI
                  "PG.ProteinGroups", "one <code>PG.Quantity</code> column per sample", "tab-separated",
-                 "must contain its QuPath ROI name", "Feature names from", "Show log2 values")) {
+                 "must contain its QuPath ROI name", "Feature names from", "Show log2 values",
+                 # the values are not normalized by the app: that is chosen in Spectronaut
+                 "does not normalize them", "cross-run normalization", "is your responsibility")) {
     expect_match(page, step, fixed = TRUE, label = step)
   }
 })

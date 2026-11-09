@@ -161,11 +161,276 @@
   margin-bottom: 1rem;
 }
 
-/* The "Prepare your files" tab: text at a width that is easy to read. */
-.roiprot-help {
-  max-width: 50rem;
+/* Both help tabs ("How to use" and "Prepare your files"): each section is
+   a row, the text on the left at a width that is easy to read, and boxes
+   beside it on the right (a checklist, a visual example, an example
+   workflow). In a narrow window the boxes go under their section. */
+.roiprot-help,
+.roiprot-guide {
+  max-width: 80rem;
   padding: 1.5rem 1.5rem 3rem;
 }
+.roiprot-row {
+  display: grid;
+  grid-template-columns: minmax(0, 50rem) minmax(16rem, 24rem);
+  column-gap: 2.5rem;
+  align-items: start;
+  margin-top: 2.2rem;
+}
+.roiprot-row:first-child {
+  margin-top: 0;
+}
+.roiprot-row > .roiprot-main > :first-child {
+  margin-top: 0;
+}
+.roiprot-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  font-size: 0.92rem;
+}
+@media (max-width: 992px) {
+  .roiprot-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .roiprot-aside {
+    max-width: 50rem;
+    margin-top: 1rem;
+  }
+}
+
+/* a box on the right: a small purple label (Checklist, Example ...), a
+   title and a few lines */
+.roiprot-box {
+  padding: 0.9rem 1.1rem;
+  border-left: 3px solid var(--bs-purple);
+  border-radius: 8px;
+  background: var(--bs-tertiary-bg);
+}
+.roiprot-box-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bs-purple);
+  margin-bottom: 0.2rem;
+}
+[data-bs-theme="dark"] .roiprot-box-label {
+  color: color-mix(in srgb, var(--bs-purple) 40%, #fff);
+}
+.roiprot-box h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+.roiprot-box p {
+  margin-bottom: 0.5rem;
+}
+.roiprot-box > :last-child,
+.roiprot-box p:last-child {
+  margin-bottom: 0;
+}
+.roiprot-box ul,
+.roiprot-box ol {
+  padding-left: 1.2rem;
+  margin-bottom: 0.5rem;
+}
+.roiprot-box code {
+  font-size: 0.85em;
+}
+.roiprot-box-note {
+  font-size: 0.82rem;
+  color: var(--bs-secondary-color);
+}
+
+/* a checklist: an empty square before each line */
+.roiprot-box ul.roiprot-check {
+  list-style: none;
+  padding-left: 0;
+}
+.roiprot-check li {
+  position: relative;
+  padding-left: 1.6rem;
+  margin-bottom: 0.35rem;
+}
+.roiprot-check li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.2rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid var(--bs-purple);
+  border-radius: 3px;
+}
+
+/* an example workflow: small purple numbers joined by a line */
+.roiprot-box ol.roiprot-flow {
+  list-style: none;
+  padding-left: 0;
+  counter-reset: roiprot-flow;
+}
+.roiprot-flow li {
+  position: relative;
+  padding: 0 0 0.6rem 2rem;
+  counter-increment: roiprot-flow;
+}
+.roiprot-flow li::before {
+  content: counter(roiprot-flow);
+  position: absolute;
+  left: 0;
+  top: 0.05rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background: var(--bs-purple);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3rem;
+  text-align: center;
+}
+.roiprot-flow li::after {
+  content: "";
+  position: absolute;
+  left: calc(0.65rem - 1px);
+  top: 1.5rem;
+  bottom: 0.15rem;
+  width: 2px;
+  background: color-mix(in srgb, var(--bs-purple) 40%, transparent);
+}
+.roiprot-flow li:last-child {
+  padding-bottom: 0;
+}
+.roiprot-flow li:last-child::after {
+  display: none;
+}
+
+/* where the files come from: file chips, an arrow, the app */
+.roiprot-sources-head {
+  font-size: 0.8rem;
+  color: var(--bs-secondary-color);
+  margin: 0.4rem 0 0.3rem;
+}
+.roiprot-file {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.35rem 0.6rem;
+  margin-bottom: 0.3rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 6px;
+  background: var(--bs-body-bg);
+}
+.roiprot-file-optional {
+  border-style: dashed;
+}
+.roiprot-sources-arrow {
+  text-align: center;
+  color: var(--bs-purple);
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+.roiprot-sources-app {
+  padding: 0.45rem 0.6rem;
+  border-radius: 6px;
+  background: var(--bs-purple);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* matches and misses, each with a tick or a cross */
+.roiprot-match {
+  display: grid;
+  grid-template-columns: 1.2rem 1fr;
+  column-gap: 0.4rem;
+  margin-bottom: 0.45rem;
+}
+.roiprot-match::before {
+  font-weight: 700;
+}
+.roiprot-match.roiprot-yes::before {
+  content: "\2713";
+  color: var(--bs-success);
+}
+.roiprot-match.roiprot-no::before {
+  content: "\2717";
+  color: var(--bs-danger);
+}
+.roiprot-match-why {
+  grid-column: 2;
+  font-size: 0.82rem;
+  color: var(--bs-secondary-color);
+}
+
+/* ROI names in QuPath, joined to the rows of the table */
+.roiprot-link-ids {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.3rem 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.roiprot-link-ids-head {
+  font-size: 0.78rem;
+  color: var(--bs-secondary-color);
+}
+.roiprot-link-ids-arrow {
+  color: var(--bs-purple);
+}
+.roiprot-link-ids-none {
+  color: var(--bs-secondary-color);
+  font-style: italic;
+}
+
+/* a folder, as a small tree, with the file to upload marked */
+.roiprot-tree {
+  margin: 0 0 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  background: var(--bs-body-bg);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.roiprot-tree mark {
+  padding: 0 0.2rem;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--bs-purple) 25%, transparent);
+  color: inherit;
+  font-weight: 700;
+}
+
+/* a small table in a box */
+.roiprot-box table {
+  width: 100%;
+  margin-bottom: 0.4rem;
+}
+.roiprot-box table th,
+.roiprot-box table td {
+  border-bottom: 1px solid var(--bs-border-color);
+  padding: 0.2rem 0.5rem 0.2rem 0;
+  vertical-align: top;
+}
+.roiprot-box table th {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+}
+
+/* a symptom, then what to check */
+.roiprot-symptom {
+  margin-bottom: 0.6rem;
+}
+.roiprot-symptom:last-child {
+  margin-bottom: 0;
+}
+.roiprot-symptom strong {
+  display: block;
+}
+
+/* The "Prepare your files" tab. */
 .roiprot-help h2 {
   margin-top: 2rem;
 }
@@ -204,10 +469,6 @@
 /* The "How to use" tab (inst/app/help/use_the_app.html): a little drawing
    of the app, the five steps as cards, tips with icons. Purple, like the
    upload bar; the Bootstrap colors follow the light/dark switch. */
-.roiprot-guide {
-  max-width: 56rem;
-  padding: 1.5rem 1.5rem 3rem;
-}
 .roiprot-guide h2 {
   margin-top: 2.2rem;
   margin-bottom: 1rem;

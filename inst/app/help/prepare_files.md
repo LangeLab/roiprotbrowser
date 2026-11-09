@@ -8,6 +8,16 @@
   app from its upload limits (upload_limits() in R/utils_limits.R), so the
   page always gives the limits the app checks. Keep them as they are.
 
+  LAYOUT: each section is a row, the text on the left and boxes on the
+  right (the .roiprot-row classes in custom.css):
+    <div class="roiprot-row"><div class="roiprot-main">
+    (blank line, then the Markdown text, then a blank line)
+    </div><aside class="roiprot-aside">
+    (the boxes, in HTML)
+    </aside></div>
+  Keep the blank lines around the Markdown text, and NO blank lines inside
+  the boxes: a blank line there ends the HTML and the rest shows as text.
+
   SCREENSHOTS: each box marked "Screenshot to add" is a placeholder. To add
   a screenshot:
     1. Save the picture as a PNG in the folder inst/app/www/help/, under
@@ -20,6 +30,7 @@
   published image.
 -->
 
+<div class="roiprot-row"><div class="roiprot-main">
 
 # Prepare your files
 
@@ -31,6 +42,24 @@ You need three or four files. Export them once per image, and you're set.
 | ROI file | The ROI shapes, as GeoJSON, from QuPath | Yes |
 | QuPath project file | `project.qpproj`, from your QuPath project folder | Recommended: it gives the app the image scale. Without it, you type the downscale factor yourself |
 | Feature table | Your own table, or a Spectronaut protein report | Yes, unless the ROI file has QuPath measurements |
+
+</div><aside class="roiprot-aside">
+<div class="roiprot-box">
+<div class="roiprot-box-label">At a glance</div>
+<h4>Where each file comes from</h4>
+<div class="roiprot-sources-head">From QuPath</div>
+<div class="roiprot-file"><span>Image</span><code>.png</code></div>
+<div class="roiprot-file"><span>ROI file</span><code>.geojson</code></div>
+<div class="roiprot-file roiprot-file-optional"><span>Project file</span><code>project.qpproj</code></div>
+<div class="roiprot-sources-head">From your analysis</div>
+<div class="roiprot-file"><span>Feature table</span><code>.csv / .tsv</code></div>
+<div class="roiprot-sources-arrow" aria-hidden="true">&darr;</div>
+<div class="roiprot-sources-app">ROI Protein Browser</div>
+<p class="roiprot-box-note" style="margin-top: 0.5rem;">Dashed: recommended, not needed.</p>
+</div>
+</aside></div>
+
+<div class="roiprot-row"><div class="roiprot-main">
 
 ## 1. The image
 
@@ -58,6 +87,25 @@ Take the longer side of the full-size image in pixels (QuPath's Image tab shows 
 
 The app takes images of up to {{image_pixels_million}} million pixels (e.g. 10,000 × 10,000). If yours is too big, the app tells you which factor to use. Not uploading the project file? Write the factor down, the app will ask for it.
 
+</div><aside class="roiprot-aside">
+<div class="roiprot-box">
+<div class="roiprot-box-label">Examples</div>
+<h4>Downscale factor, worked out</h4>
+<table>
+<thead><tr><th>Longer side</th><th>&divide; 10,000</th><th>Factor</th></tr></thead>
+<tbody>
+<tr><td>9,000 px</td><td>0.9</td><td><strong>1</strong></td></tr>
+<tr><td>18,500 px</td><td>1.85</td><td><strong>2</strong></td></tr>
+<tr><td>38,700 px</td><td>3.87</td><td><strong>4</strong></td></tr>
+<tr><td>61,000 px</td><td>6.1</td><td><strong>7</strong></td></tr>
+</tbody>
+</table>
+<p class="roiprot-box-note">Always round up, even from 6.1.</p>
+</div>
+</aside></div>
+
+<div class="roiprot-row"><div class="roiprot-main">
+
 ## 2. The ROI file (GeoJSON)
 
 1. **File › Object data… › Export as GeoJSON.**
@@ -71,6 +119,23 @@ The app takes images of up to {{image_pixels_million}} million pixels (e.g. 10,0
 <br>File: <code>qupath-export-geojson.png</code>
 </div>
 
+</div><aside class="roiprot-aside">
+<div class="roiprot-box">
+<div class="roiprot-box-label">Visual example</div>
+<h4>How an ROI finds its row</h4>
+<div class="roiprot-link-ids">
+<div class="roiprot-link-ids-head">Name in QuPath</div><div></div><div class="roiprot-link-ids-head">ROI column of the table</div>
+<code>tumor_1</code><span class="roiprot-link-ids-arrow" aria-hidden="true">&rarr;</span><code>tumor_1</code>
+<code>tumor_2</code><span class="roiprot-link-ids-arrow" aria-hidden="true">&rarr;</span><code>tumor_2</code>
+<code>stroma_1</code><span class="roiprot-link-ids-arrow" aria-hidden="true">&rarr;</span><code>stroma_1</code>
+<span class="roiprot-link-ids-none">Tissue outline, no name</span><span aria-hidden="true"></span><span class="roiprot-link-ids-none">no row: can be hidden</span>
+</div>
+<p class="roiprot-box-note">The same idea works with the class instead of the name, if that's where your IDs are.</p>
+</div>
+</aside></div>
+
+<div class="roiprot-row"><div class="roiprot-main">
+
 ## 3. The QuPath project file
 
 Upload `project.qpproj` from your QuPath project folder, as it is. The app only reads the image sizes, the pixel size and the image names, to line up the ROIs and draw the scale bar. If the project has several images, pick yours from the list.
@@ -81,6 +146,23 @@ Upload `project.qpproj` from your QuPath project folder, as it is. The app only 
 <strong>Screenshot to add:</strong> a QuPath project folder with the file project.qpproj.
 <br>File: <code>qupath-project-folder.png</code>
 </div>
+
+</div><aside class="roiprot-aside">
+<div class="roiprot-box">
+<div class="roiprot-box-label">Visual example</div>
+<h4>Which file in the project folder</h4>
+<pre class="roiprot-tree">My QuPath project/
+├── classifiers/
+├── data/
+├── thumbnails/
+├── <mark>project.qpproj</mark>   ← this one
+└── project.qpproj.backup
+</pre>
+<p class="roiprot-box-note">Not the <code>.backup</code> copy. The project file is small: the images stay where they are.</p>
+</div>
+</aside></div>
+
+<div class="roiprot-row"><div class="roiprot-main">
 
 ## 4. The feature table
 
@@ -116,6 +198,32 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 
 **Good to know:** gene names are used as feature names at first. You can switch to protein groups or protein names with **Feature names from**, below your files. Values are PG.Quantity as in the report; tick **Show log2 values** to see them as log2. `NaN` and `Filtered` are missing values.
 
+**Normalization is up to you.** The app shows the values as they are in the report and does not normalize them, and depending on your Spectronaut settings they may not be normalized. If you want them normalized across runs, choose **cross-run normalization** in your Spectronaut analysis settings before you export the report. Checking that the values suit your question is your responsibility.
+
+</div><aside class="roiprot-aside">
+<div class="roiprot-box">
+<div class="roiprot-box-label">Examples</div>
+<h4>Which sample goes with ROI <code>tumor_1</code>?</h4>
+<div class="roiprot-match roiprot-yes"><code>run_tumor_1_slot3</code><span class="roiprot-match-why">contains <code>tumor_1</code> as a whole piece</span></div>
+<div class="roiprot-match roiprot-yes"><code>tumor_1</code><span class="roiprot-match-why">the same name: the simplest</span></div>
+<div class="roiprot-match roiprot-no"><code>run_tumor_10_slot3</code><span class="roiprot-match-why">that's <code>tumor_10</code>, not <code>tumor_1</code></span></div>
+<div class="roiprot-match roiprot-no"><code>run_tumor_1_tumor_2</code><span class="roiprot-match-why">fits two ROIs, so it's listed for you to check</span></div>
+</div>
+<div class="roiprot-box">
+<div class="roiprot-box-label">Example workflow</div>
+<h4>From Spectronaut to a figure</h4>
+<ol class="roiprot-flow">
+<li>In Spectronaut, choose cross-run normalization if you want normalized values, then export the protein report as a <code>.tsv</code>.</li>
+<li>Upload it as the feature table, as it is.</li>
+<li>Check <strong>What the app found</strong>: any sample without an ROI is listed there.</li>
+<li>Pick gene or protein names under <strong>Feature names from</strong>.</li>
+<li>Tick <strong>Show log2 values</strong>, then type a gene name to see it on the map.</li>
+</ol>
+</div>
+</aside></div>
+
+<div class="roiprot-row"><div class="roiprot-main">
+
 ## What the app checks
 
 After you upload, **What the app found** (under the figure) tells you what it noticed, and what to do about it. For example:
@@ -124,6 +232,19 @@ After you upload, **What the app found** (under the figure) tells you what it no
 - **ROIs reach past the edge of the image:** the downscale factor may be wrong.
 - **ROIs without a table row, rows without an ROI, or IDs used twice.**
 - **Files that are too large** are stopped before they're sent.
+
+</div><aside class="roiprot-aside">
+<div class="roiprot-box">
+<div class="roiprot-box-label">Troubleshooting</div>
+<h4>Something looks off?</h4>
+<div class="roiprot-symptom"><strong>The ROIs are not drawn</strong>Export the image again with nothing selected, and nothing cropped.</div>
+<div class="roiprot-symptom"><strong>The ROIs are too big, too small or shifted</strong>Check the downscale factor: it must be the one used in the export.</div>
+<div class="roiprot-symptom"><strong>Many ROIs have no value</strong>Their IDs don't match the table. Check the ROI ID choice, and the names in QuPath.</div>
+<div class="roiprot-symptom"><strong>No scale bar</strong>Upload the project file, or type the pixel size of the full-size image.</div>
+</div>
+</aside></div>
+
+<div class="roiprot-row"><div class="roiprot-main">
 
 ## Size limits
 
@@ -135,3 +256,18 @@ After you upload, **What the app found** (under the figure) tells you what it no
 | Feature table | {{table_mb}} MB |
 | Saved work with your files (zip) | {{saved_mb}} MB |
 | Saved settings or style | {{settings_mb}} MB |
+
+</div><aside class="roiprot-aside">
+<div class="roiprot-box">
+<div class="roiprot-box-label">Checklist</div>
+<h4>Before you upload</h4>
+<ul class="roiprot-check">
+<li>Annotations and detections hidden in the image</li>
+<li>Nothing selected when exporting the image</li>
+<li>Downscale factor written down</li>
+<li>GeoJSON: annotations only, as a FeatureCollection</li>
+<li>ROI names (or classes) match the IDs in the table</li>
+<li><code>project.qpproj</code> at hand, if you have it</li>
+</ul>
+</div>
+</aside></div>
