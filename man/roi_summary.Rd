@@ -25,20 +25,43 @@ roi_summary(dataset, roi_id, feature = NA_character_, n = 10)
   * `proteins`: `TRUE` if every feature is a protein of a Spectronaut
     report (so the popup can say "proteins");
   * `log2`: `TRUE` if the values are log2;
+  * `fold_change`: `TRUE` if `above_others` is a log2 fold change (a
+    Spectronaut report), `FALSE` if it is a difference in values;
   * `n_categories`: the number of category features (not ranked);
   * `shown`: `NULL` without a feature, else `feature`, `type`, `value`,
     and for a number with a value `rank` (1 for the highest, ties
     share the best rank) and `of` (the ROIs with an ID and a value);
-  * `highest`, `lowest`: data frames with `feature` and `value`.
+  * `above_others`: a data frame with `feature`, `value` (in this ROI,
+    as on the map), `median` (of the other ROIs, on the same scale as
+    `value`) and `above` (the log2 fold change or the difference),
+    largest first;
+  * `highest`: a data frame with `feature` and `value`, highest first.
 }
 \description{
 What the popup shows when an ROI is clicked (#27): how many features
 have a value in this ROI and how many are missing, the value of the
-feature shown and its place among the ROIs, and the number features
-with the highest and lowest values in this ROI, by the ROI's own values
-(most and least abundant; not compared with the other ROIs).
+feature shown and its place among the ROIs, the number features most
+above the other ROIs, and the number features with the highest values
+in this ROI.
 }
 \details{
+**Most above the other ROIs** (`above_others`): each number feature's
+value in this ROI against the median of the other ROIs with a value
+(the other ROIs with an ID and a table row). For a Spectronaut report
+this is the log2 fold change (the log2 of the values is taken when the
+dataset is not log2 already; a value of 0 or less has no log2 and is
+left out). For another table, whose scale the app does not know, it is
+the difference in the table's values (so log values work best). A
+feature is listed only if it is above that median and has a value in
+at least half of the other ROIs, so a feature found in only one or two
+ROIs does not top the list on noise.
+
+**Highest in this ROI** (`highest`): by the ROI's own values (for
+proteins, the most abundant), as on the map. These are much the same in
+every ROI, hence the list above. The lowest values are not listed
+(dropped Nov 9, 2026): for proteins they are the ones near the
+detection limit, the noisiest.
+
 The counts and the lists are about the table's features: the QuPath
 measurements (areas, cell counts) are left out, since their sizes have
 nothing to do with the table's values, unless there is no table (then
@@ -46,10 +69,8 @@ they are the features). The feature shown is given whatever it is.
 
 Values are the dataset's, as on the map: log2 when the dataset was
 built with `log2 = TRUE`; the order is the same either way. Category
-features are counted but not ranked. When the ROI has fewer than `2 * n`
-number features with a value, the lowest list holds only those not in
-the highest list, so no feature is listed twice. Ties keep the
-features' order by name.
+features are counted but not ranked. Ties keep the features' order by
+name.
 }
 \examples{
 \dontrun{

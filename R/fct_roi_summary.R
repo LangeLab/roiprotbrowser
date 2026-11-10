@@ -2,9 +2,26 @@
 #'
 #' What the popup shows when an ROI is clicked (#27): how many features
 #' have a value in this ROI and how many are missing, the value of the
-#' feature shown and its place among the ROIs, and the number features
-#' with the highest and lowest values in this ROI, by the ROI's own values
-#' (most and least abundant; not compared with the other ROIs).
+#' feature shown and its place among the ROIs, the number features most
+#' above the other ROIs, and the number features with the highest values
+#' in this ROI.
+#'
+#' **Most above the other ROIs** (`above_others`): each number feature's
+#' value in this ROI against the median of the other ROIs with a value
+#' (the other ROIs with an ID and a table row). For a Spectronaut report
+#' this is the log2 fold change (the log2 of the values is taken when the
+#' dataset is not log2 already; a value of 0 or less has no log2 and is
+#' left out). For another table, whose scale the app does not know, it is
+#' the difference in the table's values (so log values work best). A
+#' feature is listed only if it is above that median and has a value in
+#' at least half of the other ROIs, so a feature found in only one or two
+#' ROIs does not top the list on noise.
+#'
+#' **Highest in this ROI** (`highest`): by the ROI's own values (for
+#' proteins, the most abundant), as on the map. These are much the same in
+#' every ROI, hence the list above. The lowest values are not listed
+#' (dropped Nov 9, 2026): for proteins they are the ones near the
+#' detection limit, the noisiest.
 #'
 #' The counts and the lists are about the table's features: the QuPath
 #' measurements (areas, cell counts) are left out, since their sizes have
@@ -13,10 +30,8 @@
 #'
 #' Values are the dataset's, as on the map: log2 when the dataset was
 #' built with `log2 = TRUE`; the order is the same either way. Category
-#' features are counted but not ranked. When the ROI has fewer than `2 * n`
-#' number features with a value, the lowest list holds only those not in
-#' the highest list, so no feature is listed twice. Ties keep the
-#' features' order by name.
+#' features are counted but not ranked. Ties keep the features' order by
+#' name.
 #'
 #' @param dataset A dataset from [build_dataset()].
 #' @param roi_id The ROI's ID.
@@ -32,11 +47,17 @@
 #'   * `proteins`: `TRUE` if every feature is a protein of a Spectronaut
 #'     report (so the popup can say "proteins");
 #'   * `log2`: `TRUE` if the values are log2;
+#'   * `fold_change`: `TRUE` if `above_others` is a log2 fold change (a
+#'     Spectronaut report), `FALSE` if it is a difference in values;
 #'   * `n_categories`: the number of category features (not ranked);
 #'   * `shown`: `NULL` without a feature, else `feature`, `type`, `value`,
 #'     and for a number with a value `rank` (1 for the highest, ties
 #'     share the best rank) and `of` (the ROIs with an ID and a value);
-#'   * `highest`, `lowest`: data frames with `feature` and `value`.
+#'   * `above_others`: a data frame with `feature`, `value` (in this ROI,
+#'     as on the map), `median` (of the other ROIs, on the same scale as
+#'     `value`) and `above` (the log2 fold change or the difference),
+#'     largest first;
+#'   * `highest`: a data frame with `feature` and `value`, highest first.
 #' @export
 #' @examples
 #' \dontrun{
@@ -56,28 +77,88 @@ roi_summary <- function(dataset, roi_id, feature = NA_character_, n = 10) {
   has_value <- !vapply(in_roi, is.na, logical(1))
 
   number <- names_all[types == "number" & has_value]
+  number <- number[order(number, method = "radix")]
   values <- stats::setNames(as.numeric(unlist(in_roi[number])), number)
-  by_name <- order(number, method = "radix")
-  values <- values[by_name]
   high <- values[order(values, decreasing = TRUE, method = "radix")][seq_len(min(n, length(values)))]
-  rest <- values[setdiff(names(values), names(high))]
-  low <- rest[order(rest, method = "radix")][seq_len(min(n, length(rest)))]
+
+  without_row <- dataset$matching$rois_without_row
+  fold_change <- identical(dataset$table$format, "spectronaut")
+  log2_values <- isTRUE(dataset$table$log2)
+  others <- setdiff(which(!is.na(ids) & !ids %in% without_row), row)
+  above <- above_other_rois(features[number], row, others, n, log = fold_change && !log2_values)
 
   keys <- dataset$feature_keys[names_all]
   list(
     id = ids[row],
-    in_table = !isTRUE(ids[row] %in% dataset$matching$rois_without_row),
+    in_table = !isTRUE(ids[row] %in% without_row),
     n_features = length(names_all),
     n_values = sum(has_value),
     n_missing = sum(!has_value),
     n_measurements = length(measured),
     proteins = length(keys) > 0 && all(startsWith(as.character(keys), "protein:") %in% TRUE),
-    log2 = isTRUE(dataset$table$log2),
+    log2 = log2_values,
+    fold_change = fold_change,
     n_categories = sum(types == "category"),
     shown = shown_feature(dataset, row, feature),
-    highest = data.frame(feature = names(high), value = unname(high)),
-    lowest = data.frame(feature = names(low), value = unname(low))
+    above_others = above,
+    highest = data.frame(feature = names(high), value = unname(high))
   )
+}
+
+#' The number features most above the other ROIs, in one ROI
+#'
+#' @param features The number features with a value in this ROI (columns,
+#'   one value per ROI), in name order.
+#' @param row This ROI's row.
+#' @param others The rows of the other ROIs to compare with.
+#' @param n How many to list.
+#' @param log `TRUE` to compare the log2 of the values (values of 0 or less
+#'   are left out); the median is then given back on the values' scale.
+#' @return A data frame with `feature`, `value`, `median` and `above`,
+#'   largest `above` first; only features above the median, with a value
+#'   in at least half of the other ROIs.
+#' @noRd
+above_other_rois <- function(features, row, others, n, log = FALSE) {
+  empty <- data.frame(feature = character(), value = numeric(), median = numeric(), above = numeric())
+  if (length(features) == 0 || length(others) == 0) return(empty)
+  needed <- max(1, ceiling(length(others) / 2))
+  # one matrix (ROIs x features) and the medians of all columns at once
+  # (a median per feature took about 0.15 s for 4,500 proteins)
+  m <- vapply(features, as.numeric, numeric(length(features[[1]])))
+  if (!is.matrix(m)) m <- matrix(m, ncol = length(features), dimnames = list(NULL, names(features)))
+  if (log) {
+    m[!is.na(m) & m <= 0] <- NA
+    m <- log2(m)
+  }
+  here <- m[row, ]
+  medians <- column_medians(m[others, , drop = FALSE])
+  counts <- colSums(!is.na(m[others, , drop = FALSE]))
+  diffs <- here - medians
+  diffs[counts < needed] <- NA
+  keep <- names(features)[!is.na(diffs) & diffs > 0]
+  if (length(keep) == 0) return(empty)
+  top <- keep[order(diffs[keep], decreasing = TRUE, method = "radix")][seq_len(min(n, length(keep)))]
+  data.frame(
+    feature = top,
+    value = vapply(top, function(f) as.numeric(features[[f]][[row]]), numeric(1), USE.NAMES = FALSE),
+    median = unname(if (log) 2^medians[top] else medians[top]),
+    above = unname(diffs[top])
+  )
+}
+
+#' The median of each column of a matrix, without its missing values (`NA`
+#' for a column without values), all columns at once
+#' @noRd
+column_medians <- function(m) {
+  k <- colSums(!is.na(m))
+  # each column sorted, missing values last
+  sorted <- matrix(m[order(col(m), m, na.last = TRUE)], nrow = nrow(m))
+  start <- (seq_len(ncol(m)) - 1) * nrow(m)
+  low <- sorted[start + pmax((k + 1) %/% 2, 1)]
+  high <- sorted[start + pmax(k %/% 2 + 1, 1)]
+  medians <- (low + high) / 2
+  medians[k == 0] <- NA
+  stats::setNames(medians, colnames(m))
 }
 
 #' The feature shown on the map, in one ROI: its value and, for a number,

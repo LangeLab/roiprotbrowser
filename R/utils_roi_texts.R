@@ -64,11 +64,36 @@ ordinal <- function(n) {
   paste0(format_count(n), suffix)
 }
 
-#' A list's heading, e.g. "The 10 highest proteins"
+#' A list's heading, e.g. "The 10 proteins most above the other ROIs" or
+#' "The 10 highest proteins in this ROI"
 #' @noRd
-text_roi_list_title <- function(n, which = c("highest", "lowest"), proteins = FALSE) {
+text_roi_list_title <- function(n, which = c("above", "highest"), proteins = FALSE) {
   which <- match.arg(which)
-  sprintf("The %s %s %s", format_count(n), which, if (proteins) "proteins" else "features")
+  what <- if (proteins) "proteins" else "features"
+  if (which == "above") {
+    sprintf("The %s %s most above the other ROIs", format_count(n), what)
+  } else {
+    sprintf("The %s highest %s in this ROI", format_count(n), what)
+  }
+}
+
+#' How far above the other ROIs, e.g. "+2.3"
+#' @noRd
+text_roi_above <- function(x) {
+  paste0("+", format_value(x, digits = 2))
+}
+
+#' A name's tooltip in the list above the other ROIs, e.g. "In this ROI:
+#' 12.5; median of the other ROIs: 10.3"
+#' @noRd
+text_roi_above_tooltip <- function(value, median) {
+  sprintf("In this ROI: %s; median of the other ROIs: %s", format_value(value), format_value(median))
+}
+
+#' When no feature is above the other ROIs
+#' @noRd
+text_roi_none_above <- function(proteins = FALSE) {
+  sprintf("No %s to list: none is above the other ROIs with a value in at least half of them.", if (proteins) "proteins" else "features")
 }
 
 text_roi_none_ranked <- function() {
@@ -76,10 +101,19 @@ text_roi_none_ranked <- function() {
 }
 
 #' The line under the lists (empty when there is nothing to say)
+#'
+#' @param fold_change `TRUE` when "most above the other ROIs" is a log2
+#'   fold change (a Spectronaut report), `FALSE` for a difference in values.
 #' @noRd
-text_roi_lists_help <- function(ranked, n_categories, log2 = FALSE, n_measurements = 0) {
+text_roi_lists_help <- function(ranked, n_categories, log2 = FALSE, n_measurements = 0, fold_change = FALSE, proteins = FALSE) {
+  what <- if (proteins) "proteins" else "features"
+  above <- if (fold_change) {
+    sprintf("Most above the other ROIs: the log2 fold change from their median, for %s with a value in at least half of them.", what)
+  } else {
+    sprintf("Most above the other ROIs: the difference from their median (log values work best), for %s with a value in at least half of them.", what)
+  }
   paste(c(
-    if (ranked) "Click a name to show it on the map.",
+    if (ranked) c(above, "Click a name to show it on the map."),
     if (n_categories > 0) "Category features are not ranked.",
     if (n_measurements > 0) "QuPath measurements are not counted or ranked.",
     if (log2) "Values are log2, as on the map."

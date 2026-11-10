@@ -51,7 +51,9 @@ test_that("a click on an ROI opens its details, and the popup closes with the cl
   expect_match(text, "ROI roi_1", fixed = TRUE)
   expect_match(text, "Features with a value: 5 of 5 (none missing)", fixed = TRUE)
   expect_match(text, "Vim: 3.2, 3rd highest of 4 ROIs", fixed = TRUE)
-  expect_match(text, "The 4 highest features", fixed = TRUE)
+  expect_match(text, "The 3 features most above the other ROIs", fixed = TRUE)
+  expect_match(text, "The 4 highest features in this ROI", fixed = TRUE)
+  expect_no_match(text, "lowest", fixed = TRUE)
   expect_match(text, "Category features are not ranked.", fixed = TRUE)
   expect_match(text, "QuPath measurements are not counted or ranked.", fixed = TRUE)
   # the figure is not drawn again, and the ROI keeps no selected look

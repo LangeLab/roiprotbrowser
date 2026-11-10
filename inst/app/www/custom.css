@@ -736,6 +736,7 @@
   margin-left: 0.5rem;
   font-variant-numeric: tabular-nums;
 }
-.roiprot-roi-no-row {
+.roiprot-roi-no-row,
+.roiprot-roi-none {
   color: var(--bs-secondary-color);
 }

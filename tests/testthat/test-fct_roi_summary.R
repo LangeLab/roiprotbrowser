@@ -39,7 +39,7 @@ test_that("roi_summary() counts the features with and without a value", {
   # roi_2 has no Gls.1
   s <- roi_summary(d, "roi_2")
   expect_identical(c(s$n_values, s$n_missing), c(4L, 1L))
-  expect_false("Gls.1" %in% c(s$highest$feature, s$lowest$feature))
+  expect_false("Gls.1" %in% c(s$highest$feature, s$above_others$feature))
   expect_identical(s$n_categories, 1L)
   expect_false(s$proteins)
   expect_false(s$log2)
@@ -78,40 +78,76 @@ test_that("category features are not ranked", {
   expect_identical(s$shown$type, "category")
   expect_identical(s$shown$value, "low")
   expect_true(is.na(s$shown$rank))
-  expect_false("Grade" %in% c(s$highest$feature, s$lowest$feature))
+  expect_false("Grade" %in% c(s$highest$feature, s$above_others$feature))
 })
 
-test_that("roi_summary() lists the 10 highest and the 10 lowest number features, by the ROI's own values", {
+test_that("roi_summary() lists the 10 highest number features, by the ROI's own values", {
   d <- many_features_dataset(25)
   s <- roi_summary(d, "roi_1")
   expect_identical(s$highest$feature, sprintf("f%02d", 25:16))
   expect_equal(s$highest$value, 25:16)
-  expect_identical(s$lowest$feature, sprintf("f%02d", 1:10))
-  expect_equal(s$lowest$value, 1:10)
-  expect_false("Kind" %in% c(s$highest$feature, s$lowest$feature))
+  expect_lte(nrow(s$above_others), 10)
+  expect_false("Kind" %in% s$highest$feature)
+  expect_null(s$lowest)
   # by this ROI's values, not by the other ROIs'
-  s <- roi_summary(d, "roi_2")
-  expect_identical(s$highest$feature[1], "f01")
-  expect_identical(s$lowest$feature[1], "f25")
+  expect_identical(roi_summary(d, "roi_2")$highest$feature[1], "f01")
   # another number of features
   s <- roi_summary(d, "roi_1", n = 3)
   expect_identical(s$highest$feature, c("f25", "f24", "f23"))
-  expect_identical(s$lowest$feature, c("f01", "f02", "f03"))
-})
-
-test_that("with few number features, none is listed twice", {
-  # roi_1: Actb 101.4, Gls 12.5, Gls.1 11.9, Vim 3.2
-  s <- roi_summary(fixture_dataset(), "roi_1", n = 3)
-  expect_identical(s$highest$feature, c("Actb", "Gls", "Gls.1"))
-  expect_identical(s$lowest$feature, "Vim")
+  expect_lte(nrow(s$above_others), 3)
+  # fewer number features than that: all of them
   s <- roi_summary(fixture_dataset(), "roi_1")
   expect_identical(s$highest$feature, c("Actb", "Gls", "Gls.1", "Vim"))
-  expect_identical(nrow(s$lowest), 0L)
+})
+
+test_that("roi_summary() lists the features most above the median of the other ROIs", {
+  # roi_1 against roi_2 to roi_5 (roi_6 has no row): Actb 101.4 against
+  # 98.2 (median of 98.2, 110.9, 95.0), Gls 12.5 against 10.3, Gls.1 11.9
+  # against 10.1; Vim 3.2 is below 4.7, so not listed
+  d <- fixture_dataset()
+  s <- roi_summary(d, "roi_1")
+  expect_false(s$fold_change)
+  a <- s$above_others
+  expect_identical(a$feature, c("Actb", "Gls", "Gls.1"))
+  expect_equal(a$above, c(3.2, 2.2, 1.8))
+  expect_equal(a$value, c(101.4, 12.5, 11.9))
+  expect_equal(a$median, c(98.2, 10.3, 10.1))
+  expect_false("Grade" %in% a$feature)
+  # roi_5 has the highest Vim of all
+  expect_identical(roi_summary(d, "roi_5")$above_others$feature[1], "Vim")
+  # a value in at least half of the other ROIs (2 of 4) is needed
+  d$features$Vim <- c(9, NA, NA, NA, 1, NA)
+  expect_false("Vim" %in% roi_summary(d, "roi_1")$above_others$feature)
+  d$features$Vim <- c(9, NA, NA, 2, 1, NA)
+  a <- roi_summary(d, "roi_1")$above_others
+  expect_identical(a$feature[1], "Vim")
+  expect_equal(a$above[1], 7.5)
+  # an ROI without a row is not one of the others: roi_6's NA does not count
+  expect_false(any(is.na(a$median)))
+  # n
+  expect_identical(roi_summary(fixture_dataset(), "roi_1", n = 1)$above_others$feature, "Actb")
+})
+
+test_that("for a Spectronaut report, the features above the other ROIs are a log2 fold change, log2 ticked or not", {
+  plain <- spectronaut_summary_dataset()
+  logged <- spectronaut_summary_dataset(log2 = TRUE)
+  id <- plain$rois$id[1]
+  a <- roi_summary(plain, id)
+  b <- roi_summary(logged, id)
+  expect_true(a$fold_change)
+  expect_true(b$fold_change)
+  expect_gt(nrow(a$above_others), 0)
+  expect_identical(a$above_others$feature, b$above_others$feature)
+  expect_equal(a$above_others$above, b$above_others$above)
+  expect_equal(a$above_others$above, log2(a$above_others$value / a$above_others$median))
+  # the values and medians as on the map
+  expect_equal(b$above_others$value, log2(a$above_others$value))
+  expect_equal(b$above_others$median, log2(a$above_others$median))
 })
 
 test_that("the QuPath measurements are left out, unless there is no table", {
   s <- roi_summary(fixture_dataset(), "roi_1")
-  expect_false(any(grepl("QuPath", c(s$highest$feature, s$lowest$feature))))
+  expect_false(any(grepl("QuPath", c(s$highest$feature, s$above_others$feature))))
   # the feature shown is given whatever it is (cells: 112, 48, 203, 77,
   # 340, 15)
   expect_identical(roi_summary(fixture_dataset(), "roi_1", "Cells inside (QuPath)")$shown$rank, 3L)
@@ -127,6 +163,7 @@ test_that("an ROI without a table row says so", {
   expect_false(s$in_table)
   expect_identical(c(s$n_values, s$n_missing), c(0L, 5L))
   expect_identical(nrow(s$highest), 0L)
+  expect_identical(nrow(s$above_others), 0L)
   expect_true(is.na(s$shown$value))
 })
 
@@ -172,9 +209,14 @@ test_that("the popup's texts read as planned", {
   expect_identical(text_roi_shown(list(feature = "Grade", type = "category", value = "low", rank = NA, of = NA)), "Grade: low")
   expect_identical(vapply(c(1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111), ordinal, ""),
                    c("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "101st", "111th"))
-  expect_identical(text_roi_list_title(10, "highest", proteins = TRUE), "The 10 highest proteins")
-  expect_identical(text_roi_list_title(3, "lowest"), "The 3 lowest features")
-  expect_identical(text_roi_lists_help(TRUE, 0), "Click a name to show it on the map.")
+  expect_identical(text_roi_list_title(10, "highest", proteins = TRUE), "The 10 highest proteins in this ROI")
+  expect_identical(text_roi_list_title(10, "above", proteins = TRUE), "The 10 proteins most above the other ROIs")
+  expect_identical(text_roi_list_title(3, "above"), "The 3 features most above the other ROIs")
+  expect_identical(text_roi_above(2.2789), "+2.3")
+  expect_identical(text_roi_above_tooltip(12.5, 10.3), "In this ROI: 12.5; median of the other ROIs: 10.3")
+  expect_match(text_roi_none_above(TRUE), "^No proteins to list")
+  expect_match(text_roi_lists_help(TRUE, 0), "difference from their median.*Click a name to show it on the map.$")
+  expect_match(text_roi_lists_help(TRUE, 0, fold_change = TRUE, proteins = TRUE), "log2 fold change from their median, for proteins")
   expect_identical(text_roi_lists_help(FALSE, 0), "")
   expect_match(text_roi_lists_help(TRUE, 1, log2 = TRUE, n_measurements = 2), "not ranked.*QuPath.*log2")
   expect_identical(text_back_to("Cd3e"), "\u2190 Back to Cd3e")
@@ -187,11 +229,33 @@ test_that("the popup shows the counts, the feature shown and the lists with clic
   expect_match(html, "Features with a value: 5 of 5 (none missing)", fixed = TRUE)
   expect_match(html, "QuPath measurements are not counted or ranked.", fixed = TRUE)
   expect_match(html, "Vim: 3.2, 3rd highest of 4 ROIs", fixed = TRUE)
-  expect_match(html, "The 2 highest features", fixed = TRUE)
-  expect_match(html, "data-feature-input=\"figure-details_feature\" data-feature=\"Vim\"", fixed = TRUE)
+  expect_match(html, "The 2 highest features in this ROI", fixed = TRUE)
+  expect_match(html, "The 2 features most above the other ROIs", fixed = TRUE)
+  expect_match(html, "+3.2", fixed = TRUE)
+  expect_match(html, "In this ROI: 101.4; median of the other ROIs: 98.2", fixed = TRUE)
+  expect_no_match(html, "lowest", fixed = TRUE)
+  expect_match(html, "data-feature-input=\"figure-details_feature\" data-feature=\"Actb\"", fixed = TRUE)
   expect_match(html, "Category features are not ranked.", fixed = TRUE)
   expect_match(html, "btn-close", fixed = TRUE)
   expect_no_match(html, "No values for this ROI", fixed = TRUE)
   html <- as.character(roi_details_modal(roi_summary(d, "roi_6", "Vim"), "x"))
   expect_match(html, "No values for this ROI in the table.", fixed = TRUE)
+  # nothing above the other ROIs: says so (roi_4 is below the others'
+  # median for each of its features)
+  s <- roi_summary(d, "roi_4")
+  expect_identical(nrow(s$above_others), 0L)
+  html <- as.character(roi_details_modal(s, "x"))
+  expect_match(html, "No features to list", fixed = TRUE)
+  expect_match(html, "The 3 highest features in this ROI", fixed = TRUE)
+})
+
+test_that("column_medians() gives each column's median without its missing values", {
+  set.seed(2)
+  m <- matrix(round(rnorm(60), 2), nrow = 6, dimnames = list(NULL, paste0("c", 1:10)))
+  m[sample(60, 20)] <- NA
+  m[, 1] <- NA
+  m[, 2] <- c(NA, 3, NA, NA, NA, NA)
+  expected <- apply(m, 2, function(v) if (all(is.na(v))) NA_real_ else stats::median(v, na.rm = TRUE))
+  expect_equal(column_medians(m), expected)
+  expect_equal(column_medians(matrix(c(1, 4, 2, 9), ncol = 1, dimnames = list(NULL, "a"))), c(a = 3))
 })

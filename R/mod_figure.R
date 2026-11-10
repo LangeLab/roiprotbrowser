@@ -633,16 +633,23 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
 #' @noRd
 roi_details_modal <- function(summary, input_id) {
   s <- summary
+  # the list above the other ROIs shows how far above (the values in a
+  # tooltip); the highest list shows the values
   feature_list <- function(rows, which) {
-    if (nrow(rows) == 0) return(NULL)
+    above <- which == "above"
+    if (nrow(rows) == 0) {
+      if (!above) return(NULL)
+      return(div(class = "roiprot-roi-list", p(class = "roiprot-roi-none", text_roi_none_above(s$proteins))))
+    }
     div(
       class = "roiprot-roi-list",
       h6(text_roi_list_title(nrow(rows), which, s$proteins)),
       tags$ol(lapply(seq_len(nrow(rows)), function(i) {
         f <- rows$feature[i]
         tags$li(
+          title = if (above) text_roi_above_tooltip(rows$value[i], rows$median[i]),
           feature_link(input_id, f, f),
-          span(class = "roiprot-roi-value", format_value(rows$value[i]))
+          span(class = "roiprot-roi-value", if (above) text_roi_above(rows$above[i]) else format_value(rows$value[i]))
         )
       }))
     )
@@ -659,13 +666,13 @@ roi_details_modal <- function(summary, input_id) {
       if (!s$in_table) p(class = "roiprot-roi-no-row", text_roi_no_row()),
       if (!is.null(s$shown)) p(strong(text_roi_shown(s$shown))),
       if (ranked) {
-        div(class = "roiprot-roi-lists", feature_list(s$highest, "highest"), feature_list(s$lowest, "lowest"))
+        div(class = "roiprot-roi-lists", feature_list(s$above_others, "above"), feature_list(s$highest, "highest"))
       } else if (s$in_table) {
         p(text_roi_none_ranked())
       },
-      if (nzchar(help <- text_roi_lists_help(ranked, s$n_categories, s$log2, s$n_measurements))) helpText(help)
+      if (nzchar(help <- text_roi_lists_help(ranked, s$n_categories, s$log2, s$n_measurements, s$fold_change, s$proteins))) helpText(help)
     ),
-    footer = NULL, easyClose = TRUE
+    footer = NULL, easyClose = TRUE, size = "l"
   )
 }
 
