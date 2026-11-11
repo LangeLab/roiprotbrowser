@@ -21,7 +21,8 @@ app_ui <- function(request) {
 		golem_add_external_resources(),
 		welcome_v1(), # v1 testers only: remove for v2 (see R/welcome_v1.R)
 		bslib::page_navbar(
-			title = "ROI Protein Browser",
+			title = app_brand(),
+			window_title = "ROI Protein Browser",
 			id = "page",
 			theme = bslib::bs_theme(version = 5),
 			# the main tab fills the window, so the sidebar and the main
@@ -75,6 +76,21 @@ app_ui <- function(request) {
 			bslib::nav_spacer(),
 			bslib::nav_item(bslib::input_dark_mode(id = "dark_mode", mode = "dark"))
 		)
+	)
+}
+
+#' The app's name in the top bar, with the hex logo before it
+#'
+#' The logo is `inst/app/www/logo.png`, a small copy of
+#' `man/figures/logo.png` with see-through corners, so no white box shows
+#' around it in dark mode. It is decoration next to the name, so it has
+#' no alt text of its own.
+#' @noRd
+app_brand <- function() {
+	tags$span(
+		class = "roiprot-brand",
+		tags$img(src = "www/logo.png", alt = "", class = "roiprot-brand-logo"),
+		"ROI Protein Browser"
 	)
 }
 

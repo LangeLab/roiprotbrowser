@@ -40,3 +40,31 @@ test_that("with APP_USER and APP_PASSWORD, the app asks for them first, and the 
   expect_no_match(page, "made-up-password-for-tests", fixed = TRUE)
   expect_false(identical(locked_server(app_server, app_login()), app_server))
 })
+
+# The same page, with what goes in its <head> (title, tab icon).
+first_page_with_head <- function(app) {
+  ui <- environment(app$httpHandler)$ui
+  page <- htmltools::renderTags(if (is.function(ui)) ui(list(QUERY_STRING = "")) else ui)
+  paste(page$head, page$html)
+}
+
+test_that("the hex logo is in the top bar and on the login page, from the app's own folder", {
+  logo <- app_sys("app/www/logo.png")
+  expect_true(file.exists(logo))
+  expect_true(file.exists(app_sys("app/www/favicon.ico")))
+  # see-through corners, so no white box shows in dark mode
+  corner <- as.integer(magick::image_read(logo)[[1]])[1, 1, ]
+  expect_length(corner, 4)
+  expect_equal(corner[4], 0)
+
+  withr::local_envvar(APP_USER = NA, APP_PASSWORD = NA)
+  page <- first_page_with_head(run_app())
+  expect_match(page, "class=\"roiprot-brand-logo\"", fixed = TRUE)
+  expect_match(page, "src=\"www/logo.png\"", fixed = TRUE)
+  expect_match(page, "<title>ROI Protein Browser</title>", fixed = TRUE)
+
+  withr::local_envvar(APP_USER = "made-up-user-for-tests", APP_PASSWORD = "made-up-password-for-tests")
+  page <- first_page_with_head(run_app())
+  expect_match(page, "class=\"roiprot-login-logo\"", fixed = TRUE)
+  expect_match(page, "www/favicon.ico", fixed = TRUE)
+})

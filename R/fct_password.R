@@ -38,12 +38,20 @@ has_login <- function(login) {
 #' @noRd
 locked_ui <- function(ui, login) {
   if (!has_login(login)) return(ui)
+  # the login page comes before app_ui(), which adds the app's "www" folder,
+  # so the logo and the tab icon need it here too
+  golem::add_resource_path("www", app_sys("app/www"))
   shinymanager::secure_app(
     ui,
-    tags_top = tags$h3(text_login_title()),
+    tags_top = tagList(
+      tags$img(src = "www/logo.png", alt = "", class = "roiprot-login-logo"),
+      tags$h3(text_login_title())
+    ),
     # the app's theme and fonts, not shinymanager's own
     theme = bslib::bs_theme(version = 5),
     head_auth = tagList(
+      golem::favicon(),
+      tags$style(HTML(".roiprot-login-logo { height: 96px; display: block; margin: 0 auto 0.5rem; }")),
       tags$script(HTML("document.documentElement.setAttribute('data-bs-theme', 'dark');")),
       # shinymanager's login covers the page in white (its stylesheet comes
       # after this one, hence `html`)

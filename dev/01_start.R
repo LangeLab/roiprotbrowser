@@ -61,6 +61,6 @@
 # usethis::use_news_md()          # add when there are releases
 # golem::use_recommended_tests()  # own test instead (see above)
 # golem::use_utils_ui() / golem::use_utils_server()  # add if needed
-# golem::use_favicon()            # keeping golem's default icon for now
+# golem::use_favicon()            # done by hand: the hex logo, inst/app/www/favicon.ico (Nov 11, 2026)
 
 # Next: dev/02_dev.R

@@ -740,3 +740,14 @@
 .roiprot-roi-none {
   color: var(--bs-secondary-color);
 }
+
+/* The hex logo before the app's name in the top bar (app_brand()). */
+.roiprot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.roiprot-brand-logo {
+  height: 2rem;
+  width: auto;
+}
