@@ -48,7 +48,7 @@ welcome_v1 <- function() {
 					div(
 						class = "modal-body",
 						p(
-							"Thank you for helping me test the RoiProteinBrowser! The goal is to make",
+							"Thank you for helping test the ROI Protein Browser! The goal is to make",
 							"spatial omics figures as easy as possible to create, without taking away",
 							"your freedom to customize them."
 						),
