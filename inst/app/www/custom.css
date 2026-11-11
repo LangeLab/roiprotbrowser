@@ -448,15 +448,6 @@
   border: 1px solid var(--bs-border-color);
   margin: 0.5rem 0 1rem;
 }
-/* A screenshot still to add (see the note at the top of prepare_files.md). */
-.roiprot-screenshot-placeholder {
-  border: 2px dashed var(--bs-secondary);
-  border-radius: 4px;
-  background: var(--bs-tertiary-bg);
-  color: var(--bs-secondary-color);
-  padding: 1.5rem 1rem;
-  margin: 0.5rem 0 1rem;
-}
 /* the two links at the top of the sidebar, one under the other */
 .roiprot-help-links {
   font-size: 0.9rem;

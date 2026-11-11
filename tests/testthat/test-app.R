@@ -201,7 +201,6 @@ test_that("the help tab shows how to prepare the files, and the figure works aft
   help <- app$get_text(".roiprot-help")
   expect_match(help, "Rendered RGB (with overlays)", fixed = TRUE)
   expect_match(help, "100 million pixels", fixed = TRUE)
-  expect_identical(app$get_js("document.querySelectorAll('.roiprot-help .roiprot-screenshot-placeholder').length"), 4L)
   expect_false(is_shown(app, "figure-feature"))
 
   # the How to use tab, from its link in the sidebar

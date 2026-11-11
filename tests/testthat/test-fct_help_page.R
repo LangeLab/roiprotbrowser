@@ -29,18 +29,15 @@ test_that("the help page gives the app's limits", {
   expect_match(changed, "<td>1,000 MB</td>", fixed = TRUE)
 })
 
-test_that("each screenshot still to add is marked on the page, with its own file name", {
+test_that("the screenshots still to add are a note in the file, not shown on the page", {
   page <- as.character(help_page())
-  boxes <- regmatches(page, gregexpr("(?s)<div class=\"roiprot-screenshot-placeholder\">.*?</div>", page, perl = TRUE))[[1]]
-  expect_length(boxes, 4)
-  for (box in boxes) expect_match(box, "Screenshot to add:", fixed = TRUE)
-  files <- regmatches(boxes, regexpr("qupath-[a-z-]+\\.png", boxes))
-  expect_length(unique(files), 4)
-  # the note on where the screenshots go stays in the file, not on the page
+  expect_no_match(page, "Screenshot to add", fixed = TRUE)
   expect_no_match(page, "unpublished data", fixed = TRUE)
   source <- readLines(app_sys("app", "help", "prepare_files.md"), encoding = "UTF-8")
   expect_true(any(grepl("must show NO unpublished data", source, fixed = TRUE)))
   expect_true(any(grepl("inst/app/www/help/", source, fixed = TRUE)))
+  files <- unique(unlist(regmatches(source, gregexpr("qupath-[a-z-]+\\.png", source))))
+  expect_length(files, 4)
 })
 
 test_that("the How to use page has the five steps, the tips and the three ways to save", {

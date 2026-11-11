@@ -18,12 +18,21 @@
   Keep the blank lines around the Markdown text, and NO blank lines inside
   the boxes: a blank line there ends the HTML and the rest shows as text.
 
-  SCREENSHOTS: each box marked "Screenshot to add" is a placeholder. To add
-  a screenshot:
+  SCREENSHOTS, TO ADD LATER (by hand). Four are planned:
+    - qupath-hide-objects.png: QuPath's toolbar with annotations and
+      detections hidden (in "1. The image", after the steps);
+    - qupath-export-image.png: QuPath's "Export image" dialog with Rendered
+      RGB (with overlays), PNG and the downscale factor (in "1. The image",
+      before "Which downscale factor?");
+    - qupath-export-geojson.png: QuPath's GeoJSON export dialog with
+      annotations only and FeatureCollection (end of "2. The ROI file");
+    - qupath-project-folder.png: a QuPath project folder with the file
+      project.qpproj (end of "3. The QuPath project file").
+  To add one:
     1. Save the picture as a PNG in the folder inst/app/www/help/, under
-       the file name given in the box (e.g. qupath-export-image.png).
-    2. Replace the whole <div class="roiprot-screenshot-placeholder"> ... </div>
-       block with one line like this:
+       the file name above.
+    2. Put one line like this where it goes, with a blank line before and
+       after it:
        ![QuPath's "Export image" dialog](www/help/qupath-export-image.png)
   The screenshots must show NO unpublished data: no real image, and no
   real slide, file, project, ROI or protein names. Use a made-up or a
@@ -71,16 +80,6 @@ In QuPath, open the image, then:
 4. **File › Export images… › Rendered RGB (with overlays)**, as **PNG** (TIFF works too; JPEG also works, but can look blurry).
 5. **Downscale factor:** see below.
 
-<div class="roiprot-screenshot-placeholder">
-<strong>Screenshot to add:</strong> QuPath's toolbar with annotations and detections hidden.
-<br>File: <code>qupath-hide-objects.png</code>
-</div>
-
-<div class="roiprot-screenshot-placeholder">
-<strong>Screenshot to add:</strong> QuPath's "Export image" dialog with Rendered RGB (with overlays), PNG and the downscale factor.
-<br>File: <code>qupath-export-image.png</code>
-</div>
-
 ### Which downscale factor?
 
 Take the longer side of the full-size image in pixels (QuPath's Image tab shows it), divide it by 10,000 and round up. For example, 38,700 px gives 4, and 9,000 px gives 1 (no downscale).
@@ -114,11 +113,6 @@ The app takes images of up to {{image_pixels_million}} million pixels (e.g. 10,0
 
 **The ROI ID:** each ROI's **name** or **class** in QuPath must match the IDs in your table. The app works out which one it is, and you can change it. Annotations without an ID (e.g. a tissue outline) can be hidden.
 
-<div class="roiprot-screenshot-placeholder">
-<strong>Screenshot to add:</strong> QuPath's GeoJSON export dialog with annotations only and FeatureCollection.
-<br>File: <code>qupath-export-geojson.png</code>
-</div>
-
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
 <div class="roiprot-box-label">Visual example</div>
@@ -141,11 +135,6 @@ The app takes images of up to {{image_pixels_million}} million pixels (e.g. 10,0
 Upload `project.qpproj` from your QuPath project folder, as it is. The app only reads the image sizes, the pixel size and the image names, to line up the ROIs and draw the scale bar. If the project has several images, pick yours from the list.
 
 **No project file?** The GeoJSON has no image scale, so click **Type the downscale factor and pixel size**, under "QuPath project file", and type the factor you used. You can also type the pixel size of the full-size image (µm, from QuPath's Image tab) to get a scale bar.
-
-<div class="roiprot-screenshot-placeholder">
-<strong>Screenshot to add:</strong> a QuPath project folder with the file project.qpproj.
-<br>File: <code>qupath-project-folder.png</code>
-</div>
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
