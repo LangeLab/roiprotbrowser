@@ -444,7 +444,7 @@ format_value <- function(x, digits = 4) {
 category_levels <- function(values) {
   levels <- unique(as.character(values[!is.na(values)]))
   numbers <- suppressWarnings(as.numeric(levels))
-  if (length(levels) > 0 && !anyNA(numbers)) levels[order(numbers)] else sort(levels, method = "radix")
+  if (length(levels) > 0 && !anyNA(numbers)) levels[order(numbers)] else sort_text(levels)
 }
 
 #' Values outside the color range get the end colors

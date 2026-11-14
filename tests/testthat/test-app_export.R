@@ -24,7 +24,7 @@ test_that("the figure downloads as a PNG at the chosen dpi", {
   expect_match(app$get_text("#export-size"), "Text and shapes stay sharp", fixed = TRUE)
   file <- app$get_download("export-download")
   expect_identical(basename(file), "Vim.svg")
-  expect_match(paste(readLines(file), collapse = "\n"), ">Vim</text>", fixed = TRUE)
+  expect_match(paste(readLines(file, encoding = "UTF-8"), collapse = "\n"), ">Vim</text>", fixed = TRUE)
 })
 
 test_that("several features download as one zip, one file each", {

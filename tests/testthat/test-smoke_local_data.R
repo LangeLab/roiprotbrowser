@@ -535,9 +535,9 @@ test_that("smoke: work saved from the real files opens again the same", {
     open_s <- system.time(opened <- read_saved_work(file))[["elapsed"]]
     text <- if (type == "everything") {
       zip::unzip(file, files = "settings.json", exdir = folder)
-      paste(readLines(file.path(folder, "settings.json")), collapse = "\n")
+      paste(readLines(file.path(folder, "settings.json"), encoding = "UTF-8"), collapse = "\n")
     } else {
-      paste(readLines(file), collapse = "\n")
+      paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
     }
     # no folder path from the project file or this computer
     expect_false(grepl("file:", text, fixed = TRUE))

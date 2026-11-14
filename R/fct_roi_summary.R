@@ -77,7 +77,7 @@ roi_summary <- function(dataset, roi_id, feature = NA_character_, n = 10) {
   has_value <- !vapply(in_roi, is.na, logical(1))
 
   number <- names_all[types == "number" & has_value]
-  number <- number[order(number, method = "radix")]
+  number <- sort_text(number)
   values <- stats::setNames(as.numeric(unlist(in_roi[number])), number)
   high <- values[order(values, decreasing = TRUE, method = "radix")][seq_len(min(n, length(values)))]
 

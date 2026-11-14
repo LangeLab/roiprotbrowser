@@ -31,3 +31,14 @@ test_that("escape_html() makes text safe for a tooltip", {
   expect_identical(escape_html("a<b & \"c\">"), "a&lt;b &amp; &quot;c&quot;&gt;")
   expect_identical(escape_html(c("plain", NA)), c("plain", NA))
 })
+
+test_that("sort_text() sorts text in the computer's own encoding", {
+  # as on Windows computers where R does not run in UTF-8: the first text
+  # has a "µ" that is not marked as UTF-8 (radix sorting alone stops here)
+  x <- enc2native(c("µm (QuPath)", "Vim", "Area"))
+  Encoding(x) <- "unknown"
+  expect_error(order(x, method = "radix"), "encoding")
+  expect_identical(enc2utf8(sort_text(x)), c("Area", "Vim", "µm (QuPath)"))
+  expect_identical(sort_text(c("b", "a", NA)), c("a", "b", NA))
+  expect_identical(sort_text(character()), character())
+})

@@ -54,7 +54,7 @@ test_that("without files, settings are saved with empty file parts", {
 test_that("a style file holds only the look, and opens again the same", {
   file <- withr::local_tempfile(fileext = ".json")
   write_saved_work(fixture_saved_work("style"), file)
-  json <- paste(readLines(file), collapse = "\n")
+  json <- paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
   expect_false(grepl("Vim|roi_1|Tumor|image\\.png|md5|crop|seed", json))
 
   content <- read_saved_work(file)$content
@@ -143,14 +143,14 @@ test_that("no saved file holds a folder path", {
   for (type in c("settings", "style")) {
     file <- withr::local_tempfile(fileext = ".json")
     write_saved_work(fixture_saved_work(type), file)
-    expect_false(holds_path(paste(readLines(file), collapse = "\n")))
+    expect_false(holds_path(paste(readLines(file, encoding = "UTF-8"), collapse = "\n")))
   }
   file <- withr::local_tempfile(fileext = ".zip")
   write_saved_work(fixture_saved_work("everything"), file, data_files = fixture_data_files())
   expect_false(any(grepl("/", zip::zip_list(file)$filename)))
   folder <- withr::local_tempdir()
   zip::unzip(file, files = "settings.json", exdir = folder)
-  expect_false(holds_path(paste(readLines(file.path(folder, "settings.json")), collapse = "\n")))
+  expect_false(holds_path(paste(readLines(file.path(folder, "settings.json"), encoding = "UTF-8"), collapse = "\n")))
   # the project file itself is never in the zip
   expect_false(any(grepl("qpproj", zip::zip_list(file)$filename)))
 })

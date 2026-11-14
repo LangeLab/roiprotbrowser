@@ -23,7 +23,7 @@ test_that("each format is written at the figure's size and opens", {
   expect_identical(pdf_font_names(pdf_file), pdf_fonts_here("Liberation Sans"))
 
   svg_file <- export_figure(d, s, file.path(folder, "a.svg"))$file
-  svg <- paste(readLines(svg_file), collapse = "\n")
+  svg <- paste(readLines(svg_file, encoding = "UTF-8"), collapse = "\n")
   expect_match(svg, "<svg", fixed = TRUE)
   expect_match(svg, ">roi_1</text>", fixed = TRUE) # text stays text
   expect_identical(lengths(regmatches(svg, gregexpr("<path", svg))), 6L) # one shape per ROI
@@ -57,7 +57,7 @@ test_that("the PDF and SVG files use the shipped fonts (or, in a PDF on Windows,
 
   # both font files are inside the SVG, as data
   export_figure(d, s, file.path(folder, "a.svg"))
-  svg <- paste(readLines(file.path(folder, "a.svg")), collapse = "\n")
+  svg <- paste(readLines(file.path(folder, "a.svg"), encoding = "UTF-8"), collapse = "\n")
   faces <- regmatches(svg, gregexpr("@font-face \\{ font-family: \"[^\"]+\"; src: url\\(\"data:font/ttf;base64,", svg))[[1]]
   expect_length(faces, 2)
   expect_match(svg, "font-family: \"Liberation Serif\"", fixed = TRUE)
@@ -75,12 +75,12 @@ test_that("cairo is pointed to the shipped fonts, keeping the usual font setting
   withr::local_envvar(FONTCONFIG_FILE = base)
   config <- cairo_font_config(folder)
   expect_identical(Sys.getenv("FONTCONFIG_FILE"), config)
-  text <- readLines(config)
+  text <- readLines(config, encoding = "UTF-8")
   expect_true(any(grepl(sprintf("<dir>%s</dir>", system.file("fonts", package = "roiprotbrowser")), text, fixed = TRUE)))
   expect_true(any(grepl(sprintf("<include ignore_missing=\"yes\">%s</include>", base), text, fixed = TRUE)))
   # made again, it does not include itself
   cairo_font_config(folder)
-  expect_false(any(grepl(sprintf(">%s<", config), readLines(config), fixed = TRUE)))
+  expect_false(any(grepl(sprintf(">%s<", config), readLines(config, encoding = "UTF-8"), fixed = TRUE)))
 })
 
 test_that("a PDF with other fonts gets a warning", {
@@ -209,7 +209,7 @@ test_that("the screen and the export draw the same shapes and texts in the same 
   screen <- screen_figure(d, s, figure_image(d, s, width_px = 100), url = "IMAGE")$x$html
   file <- withr::local_tempfile(fileext = ".svg")
   export_figure(d, s, file)
-  export <- paste(readLines(file), collapse = "\n")
+  export <- paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
 
   # the image's place and size
   image_box <- function(svg) {
@@ -334,7 +334,7 @@ test_that("several features: each figure has its own legend title", {
   export_figures(d, s, zip_file)
   folder <- withr::local_tempdir()
   zip::unzip(zip_file, exdir = folder)
-  svg_text <- function(name) paste(readLines(file.path(folder, name), warn = FALSE), collapse = "\n")
+  svg_text <- function(name) paste(readLines(file.path(folder, name), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   expect_match(svg_text("Vim.svg"), ">Vimentin (a.u.)<", fixed = TRUE)
   expect_match(svg_text("Gls.svg"), ">Gls<", fixed = TRUE)
   expect_false(grepl("Vimentin", svg_text("Gls.svg"), fixed = TRUE))

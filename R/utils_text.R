@@ -1,3 +1,19 @@
+#' Sort text the same way on every computer
+#'
+#' Sorts by the letters' bytes ("radix"), so the order does not depend on
+#' the computer's language. The text is turned into UTF-8 first: radix
+#' sorting stops with "Character encoding must be UTF-8, Latin-1 or bytes"
+#' when the first text has letters such as "\u00b5" in the computer's own
+#' encoding, which happens on Windows computers where R does not run in
+#' UTF-8 (e.g. Windows Server 2019).
+#'
+#' @param x Character vector.
+#' @return `x`, sorted (the values as given, not converted).
+#' @noRd
+sort_text <- function(x) {
+  x[order(enc2utf8(as.character(x)), method = "radix")]
+}
+
 #' Format a whole number with thousands separators
 #'
 #' @param x A number.
