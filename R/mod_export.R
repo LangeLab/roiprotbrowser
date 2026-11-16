@@ -44,7 +44,7 @@ mod_export_ui <- function(id) {
     download_button(ns("download"), "Download the figure", text_download_busy_figure()),
     helpText(text_export_help()),
     selectizeInput(
-      ns("batch_features"), "Several features, one file each", choices = NULL, multiple = TRUE,
+      ns("batch_features"), "Batch Export", choices = NULL, multiple = TRUE,
       options = list(placeholder = "Type to search")
     ),
     textInput(ns("zip_name"), text_zip_name_label(), value = zip_default_name()),
