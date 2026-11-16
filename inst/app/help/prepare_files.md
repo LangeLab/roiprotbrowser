@@ -187,7 +187,7 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 
 **Good to know:** gene names are used as feature names at first. You can switch to protein groups or protein names with **Feature names from**, below your files. Values are PG.Quantity as in the report; tick **Show log2 values** to see them as log2. `NaN` and `Filtered` are missing values.
 
-**Normalization is up to you.** The app shows the values as they are in the report and does not normalize them, and depending on your Spectronaut settings they may not be normalized. The app allows conversion to log2 only. If you want them normalized across runs, choose **cross-run normalization** in your Spectronaut analysis settings before you export the report. This also matters when you click an ROI: its list of proteins most above the other ROIs compares the ROIs' values as they are. Checking that the values suit your question is your responsibility.
+**Normalization is up to you.** The app shows the values as they are in the report and does not normalize them, and depending on your Spectronaut settings they may not be normalized. The app offers the option to log2 convert only to address the scaling. If you want them normalized across runs, choose **cross-run normalization** in your Spectronaut analysis settings before you export the report. This also matters when you click an ROI: its list of proteins most above the other ROIs compares the ROIs' values as they are. Checking that the values suit your question is your responsibility.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
