@@ -117,11 +117,11 @@ test_that("the scale fields open under the project file's field, from a link", {
   expect_false(scale_link_shown(app))
 })
 
-test_that("without a project file, a typed downscale factor lines the ROIs up", {
+test_that("without a project file, a typed downsample factor lines the ROIs up", {
   app <- start_app()
   upload_fixtures(app, image = "image.png", rois = "rois.geojson", table = "features.csv")
   expect_true(scale_link_shown(app))
-  expect_match(app$get_text("#figure-messages"), "click \"Type the downscale factor and pixel size\"", fixed = TRUE)
+  expect_match(app$get_text("#figure-messages"), "click \"Type the downsample factor and pixel size\"", fixed = TRUE)
   app$click("dataset-scale_by_hand")
   app$wait_for_idle()
   expect_true(is_shown(app, "dataset-downscale"))

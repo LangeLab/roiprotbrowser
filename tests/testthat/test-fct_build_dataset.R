@@ -104,7 +104,7 @@ test_that("build_dataset() without a project file needs a typed factor", {
   expect_identical(d$scale$status, "type factor")
   # not aligned yet: still in full-resolution pixels
   expect_equal(as.numeric(sf::st_bbox(d$rois)), as.numeric(sf::st_bbox(p$rois$rois)))
-  expect_true(any(grepl("Please type the downscale factor", d$messages$text)))
+  expect_true(any(grepl("Please type the downsample factor", d$messages$text)))
 
   d <- build_dataset(p$image, p$rois, table = p$table, downscale = 20)
   expect_identical(d$needs, character())
@@ -139,7 +139,7 @@ test_that("build_dataset() warns when ROIs reach outside the image", {
   warning <- d$messages$text[d$messages$level == "warning"]
   expect_identical(warning, paste(
     "3 ROIs lie partly outside the image (roi_3, roi_5, roi_6). The image may be",
-    "cropped, or the downscale factor may be wrong."
+    "cropped, or the downsample factor may be wrong."
   ))
 })
 

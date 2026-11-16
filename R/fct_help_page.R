@@ -13,7 +13,9 @@
 #' @return The page as HTML.
 #' @noRd
 help_page <- function(limits = upload_limits()) {
-  html <- markdown::mark(text = help_file_text("prepare_files.md", limits))
+  # The screenshots are linked (served from www/help), not embedded: the
+  # Markdown renderer would look for them from the working directory.
+  html <- markdown::mark(text = help_file_text("prepare_files.md", limits), options = "-embed_resources")
   Encoding(html) <- "UTF-8"
   HTML(html)
 }

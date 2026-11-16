@@ -8,14 +8,14 @@
 #'
 #' The sizes come from the QuPath project file. If it has several images,
 #' the one to use is given by name. Without a project file (or without
-#' sizes in it), the downscale factor used in QuPath's export dialog is
+#' sizes in it), the downsample factor used in QuPath's export dialog is
 #' typed instead, with an optional pixel size. Typed values win over the
 #' project file.
 #'
 #' @param image_width,image_height Size of the uploaded image, in pixels.
 #' @param project_images Images from `read_qupath_project()`, or `NULL`.
 #' @param image_name Name of the project image to use, if there are several.
-#' @param downscale Typed downscale factor, or `NULL`.
+#' @param downscale Typed downsample factor, or `NULL`.
 #' @param pixel_size_um Typed pixel size of the original image, in
 #'   \eqn{\mu}m, or `NULL`.
 #'
@@ -29,7 +29,7 @@
 #' @noRd
 image_scale <- function(image_width, image_height, project_images = NULL, image_name = NULL,
                         downscale = NULL, pixel_size_um = NULL) {
-  check_typed_number(downscale, "downscale factor")
+  check_typed_number(downscale, "downsample factor")
   check_typed_number(pixel_size_um, "pixel size")
   typed_pixel_um <- if (is.null(pixel_size_um)) NA_real_ else pixel_size_um
 
@@ -133,7 +133,7 @@ check_typed_number <- function(x, what) {
 
 #' Line the ROIs up with the image
 #'
-#' Divides the coordinates by the downscale factor and flips y: QuPath
+#' Divides the coordinates by the downsample factor and flips y: QuPath
 #' counts y from the top of the image, the figure counts from the bottom.
 #' Afterwards the image covers x from 0 to its width and y from 0 to its
 #' height.

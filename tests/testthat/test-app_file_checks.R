@@ -28,7 +28,7 @@ test_that("ROIs that reach past the image edge give a warning", {
   app$wait_for_js("document.getElementById('figure-messages').innerText.includes('partly outside')")
   expect_match(
     app$get_text("#figure-messages"),
-    "3 ROIs lie partly outside the image (roi_3, roi_5, roi_6). The image may be cropped, or the downscale factor may be wrong.",
+    "3 ROIs lie partly outside the image (roi_3, roi_5, roi_6). The image may be cropped, or the downsample factor may be wrong.",
     fixed = TRUE
   )
 })
@@ -41,7 +41,7 @@ test_that("an image over the pixel limit is not loaded, with a message saying wh
   upload_fixtures(app, image = "image.png")
   status <- app$get_text("#upload-image_status")
   expect_match(status, "pixels (0.04 million); the limit is 0.01 million", fixed = TRUE)
-  expect_match(status, "Please export it again from QuPath with a downscale factor about 2", fixed = TRUE)
+  expect_match(status, "Please export it again from QuPath with a downsample factor about 2", fixed = TRUE)
   expect_match(app$get_text("#figure-placeholder"), "appears here once the image", fixed = TRUE)
 })
 

@@ -28,7 +28,7 @@ A list with
 }
 \description{
 Reads the annotations from a GeoJSON file exported from QuPath
-(File > Object data > Export as GeoJSON). Areas (polygons, including
+(File > Export objects as GeoJSON). Areas (polygons, including
 ROIs with holes and ROIs in several parts) become the ROI shapes. Lines
 and points are not drawn; they are listed apart. Detections (e.g. cells)
 are left out.

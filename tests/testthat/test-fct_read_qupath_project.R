@@ -63,7 +63,7 @@ test_that("read_qupath_project() warns when the file has no image sizes", {
   res <- read_qupath_project(path)
   expect_identical(nrow(res$images), 0L)
   expect_identical(res$messages$level, "warning")
-  expect_match(res$messages$text, "downscale factor")
+  expect_match(res$messages$text, "downsample factor")
 
   jsonlite::write_json(
     list(images = list(list(imageName = "a.tif"))), path, auto_unbox = TRUE

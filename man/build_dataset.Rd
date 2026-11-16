@@ -37,7 +37,7 @@ or `NULL` (possible when the GeoJSON has QuPath measurements).}
 
 \item{image_name}{Project image to use, if the project has several.}
 
-\item{downscale}{Downscale factor used in QuPath's export dialog; used
+\item{downscale}{Downsample factor used in QuPath's export dialog; used
 instead of the project file.}
 
 \item{pixel_size_um}{Pixel size of the original image in \eqn{\mu}m;
@@ -122,7 +122,7 @@ name, e.g. "tumor_1" in "run_IF_tumor_1_Slot1-39" (not in
 chosen in `feature_names`, and `log2` shows log2 values instead of the
 report's.
 
-**Scale.** The downscale factor is the full-resolution size from the
+**Scale.** The downsample factor is the full-resolution size from the
 QuPath project file divided by the image size, for width and height
 separately. If they differ (e.g. a cropped image), `needs` includes
 "scale" and the ROIs are not aligned. Without a project file, a typed

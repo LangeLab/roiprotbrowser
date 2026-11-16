@@ -9,11 +9,11 @@
 #' * for a Spectronaut report: "Feature names from" (gene names, protein
 #'   groups or protein names) and the box "Show log2 values";
 #' * a picker when the QuPath project file has several images;
-#' * fields for the downscale factor and the pixel size, when there is no
+#' * fields for the downsample factor and the pixel size, when there is no
 #'   project file or its sizes do not fit the image (the pixel size also
 #'   when it is not known). `mod_dataset_scale_ui()` draws them; the
 #'   sidebar puts them right under the project file's upload field, since
-#'   they stand in for it. A link ("Type the downscale factor and
+#'   they stand in for it. A link ("Type the downsample factor and
 #'   pixel size", with an arrow) opens and closes them; they start closed,
 #'   so all the file fields fit on the screen (open when saved work brings
 #'   numbers for them).

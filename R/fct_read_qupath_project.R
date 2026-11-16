@@ -45,7 +45,7 @@ read_qupath_project <- function(path, limits = upload_limits()) {
   if (nrow(images) == 0) {
     return(list(images = images, messages = add_message(messages, "warning", paste(
       "The QuPath project file has no image sizes, so the image scale cannot be",
-      "worked out from it. You can type the downscale factor instead."
+      "worked out from it. You can type the downsample factor instead."
     ))))
   }
   if (nrow(images) > 1) {
@@ -60,7 +60,7 @@ read_qupath_project <- function(path, limits = upload_limits()) {
     messages <- add_message(messages, "warning", sprintf(
       paste(
         "The QuPath project file has no size for image \"%s\".",
-        "If you use this image, you can type the downscale factor instead."
+        "If you use this image, you can type the downsample factor instead."
       ),
       label[i]
     ))

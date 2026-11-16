@@ -1,12 +1,13 @@
-test_that("the help page has the QuPath export steps, the downscale rule and the checks", {
+test_that("the help page has the QuPath export steps, the downsample rule and the checks", {
   page <- as.character(help_page())
-  for (heading in c("Prepare your files", "1. The image", "Which downscale factor?", "2. The ROI file (GeoJSON)",
+  for (heading in c("Prepare your files", "1. The image", "Which downsample factor?", "2. The ROI file (GeoJSON)",
                     "3. The QuPath project file", "4. The feature table", "Option A: your own table",
                     "Option B: a Spectronaut protein report", "What the app checks", "Size limits")) {
     expect_match(page, sprintf(">%s</h", heading), fixed = TRUE, label = heading)
   }
   for (step in c("Rendered RGB (with overlays)", "Hide all annotations and detections", "nothing is selected",
-                 "divide it by 10,000 and round up", "Export as GeoJSON", "annotations only", "FeatureCollection",
+                 "divide it by 10,000 and round up", "Export objects as GeoJSON", "All objects",
+                 "Selected objects", "FeatureCollection",
                  "JPEG also works", "does not have the same shape",
                  # the Spectronaut report: the columns it needs, and how samples find their ROI
                  "PG.ProteinGroups", "one <code>PG.Quantity</code> column per sample", "tab-separated",
@@ -29,15 +30,13 @@ test_that("the help page gives the app's limits", {
   expect_match(changed, "<td>1,000 MB</td>", fixed = TRUE)
 })
 
-test_that("the screenshots still to add are a note in the file, not shown on the page", {
-  page <- as.character(help_page())
-  expect_no_match(page, "Screenshot to add", fixed = TRUE)
-  expect_no_match(page, "unpublished data", fixed = TRUE)
-  source <- readLines(app_sys("app", "help", "prepare_files.md"), encoding = "UTF-8")
-  expect_true(any(grepl("must show NO unpublished data", source, fixed = TRUE)))
-  expect_true(any(grepl("inst/app/www/help/", source, fixed = TRUE)))
-  files <- unique(unlist(regmatches(source, gregexpr("qupath-[a-z-]+\\.png", source))))
+test_that("the page shows the four QuPath screenshots, linked from www/help, and not the note about them", {
+  page <- expect_no_warning(as.character(help_page()))
+  files <- unique(unlist(regmatches(page, gregexpr("www/help/screenshot_[0-9]+\\.png", page))))
   expect_length(files, 4)
+  expect_true(all(file.exists(app_sys("app", files))))
+  expect_no_match(page, "unpublished", fixed = TRUE)
+  expect_no_match(page, "SCREENSHOTS:", fixed = TRUE)
 })
 
 test_that("the How to use page has the five steps, the tips and the three ways to save", {

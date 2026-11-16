@@ -31,7 +31,7 @@ and run `source("dev/make_fixtures.R")` from the package folder.
 | | `Gls` and `Gls.1`. | The "features may share a name" note. |
 | | `roi_7` has no shape in `rois.geojson`. | Reporting table rows with no ROI. |
 | `image.png` | 200 × 200 px picture: dark background with a colored shape where each ROI is (`roi_3` with its hole). | Reading the image; ROIs line up with the image after scaling (a misaligned overlay is easy to see). |
-| `project.qpproj` | QuPath 0.7.0-style project file with one image: 4,000 × 4,000 px, 0.225 µm per pixel, made-up folder paths. | Reading full-resolution size and pixel size; downscale factor = 4000 ÷ 200 = 20; folder paths are ignored. |
+| `project.qpproj` | QuPath 0.7.0-style project file with one image: 4,000 × 4,000 px, 0.225 µm per pixel, made-up folder paths. | Reading full-resolution size and pixel size; downsample factor = 4000 ÷ 200 = 20; folder paths are ignored. |
 | `image.jpg` | The same picture as JPEG (quality 90). Pixels differ a little, because JPEG is lossy. | Reading JPEG; the JPEG note. |
 | `image.tif` | The same picture as TIFF (LZW, lossless). Pixels are the same as in `image.png`. | Reading TIFF; TIFF and PNG give the same pixels. |
 | `rois_extra.geojson` | QuPath-style GeoJSON with the cases `rois.geojson` does not have. | |

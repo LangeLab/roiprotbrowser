@@ -270,7 +270,7 @@ text_scale_typed <- function(factor, pixel_um) {
 text_scale_no_project <- function() {
   paste(
     "Without a QuPath project file the image scale is not known. Please type the",
-    "downscale factor you used in QuPath's export: click \"Type the downscale factor",
+    "downsample factor you used in QuPath's export: click \"Type the downsample factor",
     "and pixel size\", under the QuPath project file."
   )
 }
@@ -281,11 +281,11 @@ text_scale_no_project <- function() {
 text_scale_link <- function(open) {
   tagList(
     tags$span(class = paste("roiprot-scale-arrow", if (open) "is-open"), `aria-hidden` = "true"),
-    "Type the downscale factor and pixel size"
+    "Type the downsample factor and pixel size"
   )
 }
 
-text_downscale_label <- function() "Downscale factor used in QuPath's export"
+text_downscale_label <- function() "Downsample factor used in QuPath's export"
 
 text_pixel_size_label <- function() "Pixel size of the full-size image (µm, optional, for the scale bar)"
 
@@ -325,14 +325,14 @@ text_rois_outside <- function(ids) {
   n <- length(ids)
   sprintf(paste(
     "%s partly outside the image (%s). The image may be cropped, or the",
-    "downscale factor may be wrong."
+    "downsample factor may be wrong."
   ),
   if (n == 1) "1 ROI lies" else paste(format_count(n), "ROIs lie"),
   format_examples(ids)
   )
 }
 
-#' A downscale factor for messages: "4", "3.5"
+#' A downsample factor for messages: "4", "3.5"
 #' @noRd
 format_factor <- function(x) {
   format(round(x, 2), nsmall = 0, trim = TRUE)

@@ -84,7 +84,7 @@ test_that("image_scale() asks for a typed factor without a project file", {
   }
   s <- image_scale(200, 200)
   expect_identical(s$messages$level, "warning")
-  expect_match(s$messages$text, "Please type the\ndownscale factor|Please type the downscale factor")
+  expect_match(s$messages$text, "Please type the\ndownsample factor|Please type the downsample factor")
 })
 
 test_that("image_scale() uses a typed factor and pixel size", {
@@ -112,7 +112,7 @@ test_that("image_scale() uses a typed factor and pixel size", {
 
 test_that("image_scale() stops calmly on typed values that are not numbers above 0", {
   expect_error(image_scale(200, 200, downscale = 0), class = "roiprot_problem")
-  expect_error(image_scale(200, 200, downscale = "4"), "downscale factor must be a number", fixed = TRUE)
+  expect_error(image_scale(200, 200, downscale = "4"), "downsample factor must be a number", fixed = TRUE)
   expect_error(image_scale(200, 200, downscale = 4, pixel_size_um = -1), "pixel size", fixed = TRUE)
 })
 

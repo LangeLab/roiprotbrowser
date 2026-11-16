@@ -25,7 +25,7 @@
 #' chosen in `feature_names`, and `log2` shows log2 values instead of the
 #' report's.
 #'
-#' **Scale.** The downscale factor is the full-resolution size from the
+#' **Scale.** The downsample factor is the full-resolution size from the
 #' QuPath project file divided by the image size, for width and height
 #' separately. If they differ (e.g. a cropped image), `needs` includes
 #' "scale" and the ROIs are not aligned. Without a project file, a typed
@@ -44,7 +44,7 @@
 #' @param id_source Where the ROI ID is: "name" or "class". `NULL` finds it.
 #' @param id_column Table column with the ROI IDs. `NULL` finds it.
 #' @param image_name Project image to use, if the project has several.
-#' @param downscale Downscale factor used in QuPath's export dialog; used
+#' @param downscale Downsample factor used in QuPath's export dialog; used
 #'   instead of the project file.
 #' @param pixel_size_um Pixel size of the original image in \eqn{\mu}m;
 #'   used instead of the project file's.

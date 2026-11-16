@@ -113,7 +113,7 @@ saved_work <- function(type, settings, app = list(), inputs = list(), dataset = 
   }
   files <- list()
   for (kind in upload_file_kinds()) files[kind] <- list(inputs$files[[kind]][c("name", "md5")])
-  # a choice the app could not use (e.g. a typed downscale factor of 0) is
+  # a choice the app could not use (e.g. a typed downsample factor of 0) is
   # not saved, so the file always opens again
   given <- Filter(function(v) length(v) == 1 && !is.na(v), inputs$choices)
   choices <- check_group(given[intersect(names(given), names(choice_specs()))], choice_specs(), "choices")$value
@@ -459,7 +459,7 @@ choice_specs <- function() {
     ),
     log2 = spec_flag("log2 values", FALSE),
     image_name = spec_text("image in the QuPath project", NA_character_),
-    downscale = spec_positive("downscale factor"),
+    downscale = spec_positive("downsample factor"),
     pixel_size_um = spec_positive("pixel size")
   )
 }
@@ -472,8 +472,8 @@ scale_specs <- function() {
     image_name = spec_text("image name", NA_character_),
     full_width = spec_positive("full-resolution width"),
     full_height = spec_positive("full-resolution height"),
-    factor_x = spec_positive("downscale factor across"),
-    factor_y = spec_positive("downscale factor up"),
+    factor_x = spec_positive("downsample factor across"),
+    factor_y = spec_positive("downsample factor up"),
     pixel_width_um = spec_positive("pixel width"),
     pixel_height_um = spec_positive("pixel height")
   )

@@ -3,7 +3,7 @@
 #' Like [build_dataset()], but it never stops: the app needs a dataset to
 #' show, or a calm message saying what is missing. The image and the ROI
 #' file are needed; the project file and the table are optional. A choice
-#' made in the app that cannot be used (e.g. a typed downscale factor of
+#' made in the app that cannot be used (e.g. a typed downsample factor of
 #' 0) becomes a problem message, and the dataset is built without it:
 #' first without the typed scale values, then without any choice.
 #'

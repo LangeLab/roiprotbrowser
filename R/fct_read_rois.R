@@ -1,7 +1,7 @@
 #' Read the ROI shapes
 #'
 #' Reads the annotations from a GeoJSON file exported from QuPath
-#' (File > Object data > Export as GeoJSON). Areas (polygons, including
+#' (File > Export objects as GeoJSON). Areas (polygons, including
 #' ROIs with holes and ROIs in several parts) become the ROI shapes. Lines
 #' and points are not drawn; they are listed apart. Detections (e.g. cells)
 #' are left out.
@@ -38,7 +38,7 @@ read_rois <- function(path, limits = upload_limits()) {
     error = function(e) {
       stop_problem(paste(
         "This file could not be read as GeoJSON. Please export the ROIs from",
-        "QuPath with File > Object data > Export as GeoJSON."
+        "QuPath with File > Export objects as GeoJSON."
       ))
     }
   )
@@ -47,7 +47,7 @@ read_rois <- function(path, limits = upload_limits()) {
   if (length(features) == 0) {
     stop_problem(paste(
       "This file has no ROIs. Please export the annotations from QuPath with",
-      "File > Object data > Export as GeoJSON."
+      "File > Export objects as GeoJSON."
     ))
   }
 
@@ -67,7 +67,7 @@ read_rois <- function(path, limits = upload_limits()) {
   if (length(annotations) == 0) {
     stop_problem(paste(
       "This file has only detections (e.g. cells), no annotations. Please export",
-      "the annotations from QuPath with File > Object data > Export as GeoJSON."
+      "the annotations from QuPath with File > Export objects as GeoJSON."
     ))
   }
 

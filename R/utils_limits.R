@@ -36,7 +36,7 @@ upload_kinds <- function() {
   list(
     image = list(
       limit = "image_mb", what = "This image",
-      advice = "Please export it from QuPath as PNG, or with a larger downscale factor."
+      advice = "Please export it from QuPath as PNG, or with a larger downsample factor."
     ),
     rois = list(
       limit = "geojson_mb", what = "This ROI file",
