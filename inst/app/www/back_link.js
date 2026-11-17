@@ -1,8 +1,9 @@
 // The back link at the top right.
 //
-// Some links on the help tabs lead to another tab: the "You'll need" lines
-// and "How to prepare your files" on "How to use", "Go to upload" on
-// "Prepare your files" (help_checklists.js). The user then loses where
+// Some links on the help tabs lead to another tab: the "You'll need" lines,
+// "How to prepare your files", "Save your work" and "Continue saved work"
+// on "How to use", "Go to upload" on "Prepare your files"
+// (help_checklists.js). The user then loses where
 // they were, so once the new tab is shown, a link "← Back to <tab>" shows
 // at the top right of the top bar. A click on it shows that help tab
 // again, scrolled to where it was, with the keyboard focus on the link

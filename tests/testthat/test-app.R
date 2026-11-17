@@ -478,3 +478,46 @@ test_that("on a narrow screen, the back link is at the top right and stays when 
   app$wait_for_value(input = "page", ignore = list("figure"))
   expect_identical(app$get_value(input = "page"), "guide")
 })
+
+test_that("Continue saved work and Save your work on How to use go to their part of the sidebar, with the back link", {
+  app <- start_app()
+  app$click("open_guide")
+  app$wait_for_js("document.querySelector('.roiprot-guide').offsetParent !== null")
+
+  # "Continue saved work": its upload field, like a "You'll need" line
+  app$run_js("document.querySelector('.roiprot-guide [data-roiprot-upload=\"saved\"]').click()")
+  expect_identical(outlined_field(app), "save-open")
+  expect_identical(app$get_value(input = "page"), "figure")
+  expect_identical(app$get_js("document.activeElement.id"), "save-open")
+  expect_true(wait_for_field_in_view(app, "save-open"))
+  app$wait_for_js("!document.getElementById('roiprot-back').hidden")
+  expect_identical(back_link_text(app), "← Back to How to use")
+  app$wait_for_js("document.querySelector('.roiprot-flash') === null", timeout = 5000)
+
+  # back, then "Save your work": the whole block is outlined and in view,
+  # and the chosen option of "What to save" has the focus
+  app$run_js("document.getElementById('roiprot-back').click()")
+  app$wait_for_value(input = "page", ignore = list("figure"))
+  app$run_js("document.querySelector('.roiprot-guide [data-roiprot-upload=\"save\"]').click()")
+  app$wait_for_js("document.querySelector('.roiprot-flash') !== null")
+  expect_true(app$get_js("document.querySelector('.roiprot-flash').matches('.roiprot-save')"))
+  expect_identical(app$get_js("document.activeElement.name"), "save-type")
+  expect_true(app$get_js("document.activeElement.checked"))
+  app$wait_for_js(
+    "(() => { const b = document.querySelector('.roiprot-save').getBoundingClientRect();
+              return b.height > 0 && b.top >= 0 && b.bottom <= window.innerHeight; })()"
+  )
+  expect_identical(back_link_text(app), "← Back to How to use")
+  expect_identical(app$get_value(input = "save-type"), "settings")
+  app$wait_for_js("document.querySelector('.roiprot-flash') === null", timeout = 5000)
+
+  # a card's "Save this way": the same, with its option chosen
+  app$run_js("document.getElementById('roiprot-back').click()")
+  app$wait_for_value(input = "page", ignore = list("figure"))
+  app$run_js("document.querySelector('.roiprot-guide [data-roiprot-save-type=\"everything\"]').click()")
+  app$wait_for_js("document.querySelector('.roiprot-save.roiprot-flash') !== null")
+  app$wait_for_value(input = "save-type", ignore = list("settings"))
+  expect_identical(app$get_value(input = "save-type"), "everything")
+  expect_identical(app$get_js("document.activeElement.value"), "everything")
+  expect_identical(back_link_text(app), "← Back to How to use")
+})

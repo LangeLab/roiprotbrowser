@@ -3,9 +3,15 @@
 // "You'll need" ("How to use"): each line is a link to its upload field,
 // and so is "Go to upload" under "Before you upload" ("Prepare your
 // files"). Such a link has data-roiprot-upload="image", "rois", "project"
-// or "table". A click asks the server to show the "Browse and make
+// or "table". "Save your work" and "Continue saved work" under "Coming
+// back later" ("How to use") work the same way, with "save" and "saved"
+// (the "Save your work" block is outlined, and its chosen option gets the
+// focus). Each card's "Save this way" there also has
+// data-roiprot-save-type, and first chooses that option of "What to
+// save". A click asks the server to show the "Browse and make
 // figures" tab (input "go_to_upload"); the server then sends
-// "roiprot_show_upload" with the field's id. Once the tab is shown, the
+// "roiprot_show_upload" with the field's id (sidebar_field_ids() in R).
+// Once the tab is shown, the
 // sidebar is opened if it is closed (as on a narrow screen); once the
 // field has stopped moving, it is scrolled into view, outlined in purple
 // for a moment, and gets the keyboard focus, so Enter or Space opens the
@@ -25,8 +31,19 @@
     var link = event.target.closest && event.target.closest("a[data-roiprot-upload]");
     if (!link) return;
     event.preventDefault();
+    var saveType = link.getAttribute("data-roiprot-save-type");
+    if (saveType) chooseSaveType(saveType);
     Shiny.setInputValue("go_to_upload", link.getAttribute("data-roiprot-upload"), { priority: "event" });
   });
+
+  // "Save this way" on a card: chooses that option of "What to save", as
+  // a click would (the change event tells Shiny)
+  function chooseSaveType(value) {
+    var option = document.querySelector('#save-type input[type="radio"][value="' + value + '"]');
+    if (!option || option.checked) return;
+    option.checked = true;
+    option.dispatchEvent(new Event("change", { bubbles: true }));
+  }
 
   // calls done() once the element is shown and has kept its place for a
   // few frames, or after about 1.5 s
@@ -83,9 +100,12 @@
   }
 
   Shiny.addCustomMessageHandler("roiprot_show_upload", function (id) {
-    var input = document.getElementById(id);
-    var field = input && input.closest(".roiprot-upload");
+    var element = document.getElementById(id);
+    var field = element && element.closest(".roiprot-upload, .roiprot-save");
     if (!field) return;
+    // a file field takes the focus itself; "What to save" through its chosen option
+    var input = element.matches("input") ? element : element.querySelector("input:checked") || element.querySelector("input");
+    if (!input) return;
     openSidebar(field, function () {
       whenSettled(field, function () {
         var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

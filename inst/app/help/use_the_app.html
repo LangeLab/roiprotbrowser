@@ -15,9 +15,14 @@
 
   The "You'll need" lines are links to their upload fields
   (data-roiprot-upload="image", "rois", "project" or "table"), and each
-  is ticked once its file is in (help_checklists.js). "How to prepare your
-  files" opens that tab (data-roiprot-tab="help"). After any of these
-  links, a back link at the top right comes back here (back_link.js).
+  is ticked once its file is in (help_checklists.js). Under "Coming back
+  later", "Save your work" and "Continue saved work" go to their part of
+  the sidebar the same way (data-roiprot-upload="save" and "saved"; not
+  ticked), and each card's "Save this way" goes to "Save your work" with
+  its option chosen (data-roiprot-save-type: "settings", "everything" or
+  "style", the values of "What to save"). "How to prepare your files" opens that tab
+  (data-roiprot-tab="help"). After any of these links, a back link at the
+  top right comes back here (back_link.js).
 -->
 
 <div class="roiprot-row"><div class="roiprot-main">
@@ -112,7 +117,7 @@ Once your files are ready, you're five steps away from a figure. Everything happ
     <h4>One figure for a paper</h4>
     <ol class="roiprot-flow">
       <li>Upload your files and check <strong>What the app found</strong>.</li>
-      <li>Under <strong>View</strong>, type the protein you want, e.g. <code>Vim</code>.</li>
+      <li>Under <strong>View</strong>, type the protein you want, e.g. <code>Stat3</code>.</li>
       <li>Under <strong>Style</strong>, set the colors and the legend, and crop to the region you want to show.</li>
       <li>Under <strong>Export</strong>, set the journal's column width in mm, 300 dpi, and download a TIFF.</li>
       <li>Save <strong>Style only</strong>, so your next figures match this one.</li>
@@ -177,7 +182,7 @@ Once your files are ready, you're five steps away from a figure. Everything happ
 
 <h2 id="coming-back-later">Coming back later</h2>
 
-<p>Under <strong>Save your work</strong>, pick what to keep:</p>
+<p>Under <a href="#" data-roiprot-upload="save" title="Go to Save your work"><strong>Save your work</strong></a>, pick what to keep:</p>
 
 </div>
 </div>
@@ -189,15 +194,18 @@ Once your files are ready, you're five steps away from a figure. Everything happ
 <div class="roiprot-guide-saves">
   <div class="roiprot-guide-save">
     <h3>Settings only</h3>
-    <p>A small file. Next time, drop it in <strong>Continue saved work</strong> (under <strong>Your files</strong>) and upload the same files, before or after. You're back where you stopped.</p>
+    <p>A small file. Next time, drop it in <a href="#" data-roiprot-upload="saved" title="Go to its upload field"><strong>Continue saved work</strong></a> (under <strong>Your files</strong>) and upload the same files, before or after. You're back where you stopped.</p>
+    <p class="roiprot-guide-save-link"><a href="#" data-roiprot-upload="save" data-roiprot-save-type="settings">Save this way&nbsp;&rarr;</a></p>
   </div>
   <div class="roiprot-guide-save">
     <h3>Everything</h3>
-    <p>One zip with your files inside (up to {{saved_mb}} MB). Drop it in <strong>Continue saved work</strong> and that's it, no need to upload anything else.</p>
+    <p>One zip with your files inside (up to {{saved_mb}} MB). Drop it in <a href="#" data-roiprot-upload="saved" title="Go to its upload field"><strong>Continue saved work</strong></a> and that's it, no need to upload anything else.</p>
+    <p class="roiprot-guide-save-link"><a href="#" data-roiprot-upload="save" data-roiprot-save-type="everything">Save this way&nbsp;&rarr;</a></p>
   </div>
   <div class="roiprot-guide-save">
     <h3>Style only</h3>
-    <p>Just the look: colors, fonts, sizes. Upload your new files and drop it in <strong>Continue saved work</strong>. Handy when you want your next figure, with other data, to match this one.</p>
+    <p>Just the look: colors, fonts, sizes. Upload your new files and drop it in <a href="#" data-roiprot-upload="saved" title="Go to its upload field"><strong>Continue saved work</strong></a>. Handy when you want your next figure, with other data, to match this one.</p>
+    <p class="roiprot-guide-save-link"><a href="#" data-roiprot-upload="save" data-roiprot-save-type="style">Save this way&nbsp;&rarr;</a></p>
   </div>
 </div>
 

@@ -19,15 +19,17 @@ app_server <- function(input, output, session) {
 		if (length(tab) == 1 && tab %in% c("figure", "guide", "help")) bslib::nav_select("page", tab)
 	})
 
-	# a "You'll need" line on "How to use", or "Go to upload" on "Prepare
-	# your files", shows that upload field: the main tab; the page then
+	# a "You'll need" line on "How to use", "Go to upload" on "Prepare
+	# your files", or "Save your work" and "Continue saved work" on "How to
+	# use", shows that part of the sidebar: the main tab; the page then
 	# opens the sidebar if it is closed (as on a narrow screen), scrolls to
 	# the field and outlines it (inst/app/www/help_checklists.js)
 	observeEvent(input$go_to_upload, {
 		kind <- input$go_to_upload
-		if (!(length(kind) == 1 && kind %in% names(files_in(list())))) return()
+		fields <- sidebar_field_ids()
+		if (!(length(kind) == 1 && kind %in% names(fields))) return()
 		bslib::nav_select("page", "figure")
-		session$sendCustomMessage("roiprot_show_upload", paste0("upload-", kind))
+		session$sendCustomMessage("roiprot_show_upload", fields[[kind]])
 	})
 
 	# features switched between number and category: chosen next to the
@@ -46,4 +48,17 @@ app_server <- function(input, output, session) {
 	figure <- mod_figure_server("figure", found$dataset, messages, upload$image, column_types, by_link, restore)
 	settings <- mod_export_server("export", found$dataset, figure$settings, limits, restore)
 	restored_messages <- mod_save_server("save", upload, found, settings, figure$app, column_types, restore, limits)
+}
+
+#' The parts of the sidebar a help tab's link can go to
+#'
+#' The four upload fields, "Continue saved work" (`saved`) and "Save your
+#' work" (`save`, its "What to save" choice), by the name a link gives
+#' (`data-roiprot-upload`, see `inst/app/www/help_checklists.js`).
+#'
+#' @return A named vector of element ids.
+#' @noRd
+sidebar_field_ids <- function() {
+	kinds <- names(files_in(list()))
+	c(stats::setNames(paste0("upload-", kinds), kinds), saved = "save-open", save = "save-type")
 }

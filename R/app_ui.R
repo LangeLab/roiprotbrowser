@@ -57,8 +57,8 @@ app_ui <- function(request) {
 						h5("Export"),
 						mod_figure_size_ui("figure"),
 						mod_export_ui("export"),
-						h5("Save your work"),
-						mod_save_ui("save", limits)
+						# one block, outlined after "Save your work" on "How to use"
+						div(class = "roiprot-save", h5("Save your work"), mod_save_ui("save", limits))
 					),
 					mod_figure_ui("figure")
 				)

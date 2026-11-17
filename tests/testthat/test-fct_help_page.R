@@ -71,6 +71,18 @@ test_that("the help pages' checklists link to the upload fields, and Before you 
   # "Not exported yet?": a link to the other help tab, which the back link can undo
   expect_match(guide, "<a href=\"#\" data-roiprot-tab=\"help\">How to prepare your files</a>", fixed = TRUE)
   expect_no_match(guide, "onclick", fixed = TRUE)
+  # "Coming back later": "Save your work" once, "Continue saved work" in each of the three cards
+  expect_match(guide, "<a href=\"#\" data-roiprot-upload=\"save\" title=\"Go to Save your work\"><strong>Save your work</strong></a>", fixed = TRUE)
+  saved <- "<a href=\"#\" data-roiprot-upload=\"saved\" title=\"Go to its upload field\"><strong>Continue saved work</strong></a>"
+  expect_identical(lengths(regmatches(guide, gregexpr(saved, guide, fixed = TRUE))), 3L)
+  # each card's "Save this way" chooses its own option of "What to save", in the cards' order
+  ways <- regmatches(guide, gregexpr("data-roiprot-upload=\"save\" data-roiprot-save-type=\"[a-z]+\">Save this way", guide))[[1]]
+  expect_identical(sub(".*type=\"([a-z]+)\".*", "\\1", ways), unname(save_type_choices()))
+  # each link has its place in the sidebar
+  expect_setequal(
+    unique(unlist(regmatches(guide, gregexpr("(?<=data-roiprot-upload=\")[a-z]+", guide, perl = TRUE)))),
+    names(sidebar_field_ids())
+  )
 
   # "Before you upload": six checkboxes, each in its label, and a link to the uploads
   help <- as.character(help_page())
