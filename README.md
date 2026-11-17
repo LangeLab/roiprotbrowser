@@ -32,6 +32,20 @@ The app opens in your browser. The "How to use" tab gives the steps at a
 glance, and "Prepare your files" shows how to export the files from QuPath
 (and which feature tables work, including a Spectronaut protein report).
 
+## If you want to test with the demo data
+
+Lab testers can ask for the demo data (a zip). Unzip it and then, in the app:
+
+- **To start from scratch:** upload the image, the ROI file, the QuPath
+  project file and one of the two feature tables (the Spectronaut report
+  or the log2 normalized CSV).
+- **To continue saved work:** open `roiprot-work-example.zip` in
+  "Continue saved work". It puts back a figure that has already been
+  customized (feature, colors, labels, legend titles, export settings).
+
+The `README.txt` in the zip says what is real and what is made up. The
+demo data is for the lab only: please don't share it.
+
 ## Details
 
 - Built with [golem](https://thinkr-open.github.io/golem/).
