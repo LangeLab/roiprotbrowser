@@ -17,10 +17,16 @@
     </aside></div>
   A row can also have no boxes: end it with </div></div> right after the
   text.
-  The heading can go on a line of its own, in <div class="roiprot-head">
-  before the text's <div class="roiprot-main">, so the box starts level
-  with the first line under it (sections 2 and 4). Section 4 is two rows:
-  its first box is beside the intro and Option A, the workflow box beside
+  The four numbered sections open and close, and start closed. Each is
+  wrapped in <details>, with its heading and a short line about it in
+  the <summary> (in HTML, as the heading is not Markdown there):
+    <details class="roiprot-section">
+    <summary><h2>1. The image</h2><span class="roiprot-section-gist">The short line.</span></summary>
+    (the section's rows)
+    </details>
+  The short line shows while the section is closed. A section's box
+  starts level with its first line of text. Section 4 is two rows: its
+  first box is beside the intro and Option A, the workflow box beside
   Option B.
   With class="roiprot-row roiprot-row-fill" (section 1), the numbered
   steps spread out so the last one ends level with the box beside them.
@@ -97,9 +103,9 @@ You need three or four files. Export them once per image, and you're set.
 </div>
 </aside></div>
 
+<details class="roiprot-section">
+<summary><h2>1. The image</h2><span class="roiprot-section-gist">Export the whole image from QuPath as a PNG, and note the downsample factor.</span></summary>
 <div class="roiprot-row roiprot-row-fill"><div class="roiprot-main">
-
-## 1. The image
 
 In QuPath, open your project and the image with your ROIs, then:
 
@@ -133,12 +139,11 @@ In QuPath, open your project and the image with your ROIs, then:
 ![QuPath's File › Export images… › Rendered RGB (with overlays), and the Export image region dialog with PNG and a downsample factor of 4](www/help/screenshot_2.png)
 
 </div></div>
+</details>
 
-<div class="roiprot-row roiprot-row-beside"><div class="roiprot-head">
-
-## 2. The ROI file (GeoJSON)
-
-</div><div class="roiprot-main">
+<details class="roiprot-section">
+<summary><h2>2. The ROI file (GeoJSON)</h2><span class="roiprot-section-gist">Export the ROIs from QuPath as GeoJSON. Their names (or classes) must match the ROI IDs in your table.</span></summary>
+<div class="roiprot-row roiprot-row-beside"><div class="roiprot-main">
 
 1. **Only some ROIs?** Select them first: in the **Annotations** tab, Ctrl+click each one (Cmd+click on a Mac). Exporting all of them? Skip this step.
 2. **File › Export objects as GeoJSON…**
@@ -172,10 +177,11 @@ In QuPath, open your project and the image with your ROIs, then:
 **The ROI ID:** each ROI's **name** or **class** in QuPath must match the ROI IDs in your feature table. The app works out whether to use the name or the class, and which table column has the IDs. If it picks wrong, change it under **Your files**: **ROI ID from** and **Table column with the ROI ID**. Annotations without an ID (e.g. a tissue outline) can be hidden: untick **Show annotations without an ROI ID** under **Style › ROIs**.
 
 </div></div>
+</details>
 
+<details class="roiprot-section">
+<summary><h2>3. The QuPath project file</h2><span class="roiprot-section-gist">Recommended: upload <code>project.qpproj</code> as it is, for the image scale and the scale bar.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
-
-## 3. The QuPath project file
 
 Upload `project.qpproj` from your QuPath project folder, as it is. The app only reads the image sizes, the pixel size and the image names, to line up the ROIs and draw the scale bar. A project usually has several images, and the project file lists them all. If yours has more than one, pick the image you exported under **Your files › Image in the QuPath project**.
 
@@ -199,12 +205,11 @@ Upload `project.qpproj` from your QuPath project folder, as it is. The app only 
 ![A QuPath project folder, with the file project.qpproj selected](www/help/screenshot_4.png)
 
 </div></div>
+</details>
 
-<div class="roiprot-row"><div class="roiprot-head">
-
-## 4. The feature table
-
-</div><div class="roiprot-main">
+<details class="roiprot-section">
+<summary><h2>4. The feature table</h2><span class="roiprot-section-gist">Your own CSV or TSV table, one row per ROI, or a Spectronaut protein report as it is.</span></summary>
+<div class="roiprot-row"><div class="roiprot-main">
 
 Two options: your own table, or a Spectronaut report straight out of Spectronaut.
 
@@ -266,6 +271,7 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 </ol>
 </div>
 </aside></div>
+</details>
 
 <div class="roiprot-row"><div class="roiprot-main">
 

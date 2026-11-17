@@ -530,6 +530,65 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--bs-purple) 30%, transparent);
   outline: none;
 }
+/* The four sections open and close (#31): a <details>, its heading and a
+   short line under it in the <summary>, with a thin chevron like the
+   sidebar's toggle, right when closed and down when open. The short line
+   shows only while it is closed. */
+.roiprot-section {
+  margin-top: 2.2rem;
+}
+.roiprot-section > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.roiprot-section > summary::-webkit-details-marker {
+  display: none;
+}
+.roiprot-section > summary::before {
+  content: "";
+  width: 0.6rem;
+  height: 0.6rem;
+  margin: 0 0.1rem 0.15rem 0.2rem;
+  border-right: 0.14rem solid currentColor;
+  border-bottom: 0.14rem solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+.roiprot-section[open] > summary::before {
+  transform: rotate(45deg);
+  margin-bottom: 0.4rem;
+}
+.roiprot-section > summary h2 {
+  grid-column: 2;
+  margin: 0;
+  transition: color 0.15s;
+}
+.roiprot-section-gist {
+  grid-column: 2;
+  margin-top: 0.3rem;
+  color: var(--bs-secondary-color);
+}
+.roiprot-section[open] .roiprot-section-gist {
+  display: none;
+}
+.roiprot-section > summary:hover,
+.roiprot-section > summary:hover h2 {
+  color: var(--bs-purple);
+}
+.roiprot-section > summary:focus-visible {
+  outline: 2px solid var(--bs-purple);
+  outline-offset: 4px;
+}
+.roiprot-section > summary + .roiprot-row {
+  margin-top: 1.2rem;
+}
 /* "1. The image": the steps spread out so the last one ends level with
    the box beside them (only while the box is beside the text) */
 @media (min-width: 993px) {
@@ -548,14 +607,8 @@
     margin-bottom: 0;
   }
 }
-/* "2. The ROI file": the heading on a line of its own, then the box beside
-   the steps, from the first step to the end of the last one */
-.roiprot-head {
-  grid-column: 1 / -1;
-}
-.roiprot-row > .roiprot-head > :first-child {
-  margin-top: 0;
-}
+/* "2. The ROI file": the box beside the steps, from the first step to
+   the end of the last one */
 .roiprot-row-beside > .roiprot-main > ol:last-child,
 .roiprot-row-beside > .roiprot-main > ol:last-child > li:last-child > p:last-child {
   margin-bottom: 0;

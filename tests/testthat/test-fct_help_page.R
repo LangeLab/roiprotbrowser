@@ -21,6 +21,27 @@ test_that("the help page has the QuPath export steps, the downsample rule and th
   }
 })
 
+test_that("the four numbered sections open and close, start closed, and say in a line what they are about", {
+  page <- as.character(help_page())
+  sections <- regmatches(page, gregexpr("<details class=\"roiprot-section\">\\s*<summary>.*?</summary>", page, perl = TRUE))[[1]]
+  expect_length(sections, 4)
+  headings <- sub(".*<h2[^>]*>(.*?)</h2>.*", "\\1", sections)
+  expect_identical(headings, c("1. The image", "2. The ROI file (GeoJSON)", "3. The QuPath project file", "4. The feature table"))
+  expect_true(all(grepl("<span class=\"roiprot-section-gist\">[^<]+", sections)))
+  # none starts open; every section is closed again before the next one
+  expect_no_match(page, "<details[^>]* open", perl = TRUE)
+  expect_identical(lengths(regmatches(page, gregexpr("</details>", page, fixed = TRUE))), 4L)
+  # the overview at the top, What the app checks and Size limits are not in one
+  for (heading in c("Prepare your files", "What the app checks", "Size limits")) {
+    before <- substr(page, 1, regexpr(sprintf(">%s</h", heading), page, fixed = TRUE))
+    expect_identical(
+      lengths(regmatches(before, gregexpr("<details", before, fixed = TRUE))),
+      lengths(regmatches(before, gregexpr("</details>", before, fixed = TRUE))),
+      label = heading
+    )
+  }
+})
+
 test_that("the help page gives the app's limits", {
   page <- as.character(help_page())
   expect_no_match(page, "{{", fixed = TRUE)

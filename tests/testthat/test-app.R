@@ -219,10 +219,53 @@ test_that("the help tab shows how to prepare the files, and the figure works aft
 
 zoom_open <- function(app) app$get_js("document.querySelector('.roiprot-zoom') !== null")
 
+# Opens the four sections of "Prepare your files", which start closed.
+open_help_sections <- function(app) {
+  app$run_js("document.querySelectorAll('.roiprot-help .roiprot-section').forEach(d => d.open = true)")
+}
+
+# TRUE for each section of "Prepare your files" that is open.
+help_sections_open <- function(app) {
+  unlist(app$get_js("Array.from(document.querySelectorAll('.roiprot-help .roiprot-section')).map(d => d.open)"))
+}
+
+test_that("the sections of Prepare your files start closed, and open and close with the mouse or the keyboard", {
+  app <- start_app()
+  app$click("open_help")
+  app$wait_for_js("document.querySelector('.roiprot-help .roiprot-section')?.offsetParent != null")
+  expect_identical(help_sections_open(app), rep(FALSE, 4))
+  # closed: the short line shows, the steps and screenshots don't
+  expect_true(app$get_js("document.querySelector('.roiprot-section-gist').offsetParent !== null"))
+  # (checkVisibility: Chrome hides a closed section's content without
+  # display: none, so offsetParent is set even then)
+  expect_false(app$get_js("Array.from(document.querySelectorAll('.roiprot-help img')).some(i => i.checkVisibility())"))
+
+  # a click on the heading opens its section, a second one closes it
+  app$run_js("document.querySelectorAll('.roiprot-help .roiprot-section > summary')[1].click()")
+  expect_identical(help_sections_open(app), c(FALSE, TRUE, FALSE, FALSE))
+  expect_true(app$get_js("document.querySelectorAll('.roiprot-help img')[2].checkVisibility()"))
+  expect_false(app$get_js("document.querySelector('.roiprot-section[open] .roiprot-section-gist').offsetParent !== null"))
+  app$run_js("document.querySelectorAll('.roiprot-help .roiprot-section > summary')[1].click()")
+  expect_identical(help_sections_open(app), rep(FALSE, 4))
+
+  # Enter on the focused heading, as a real key press, opens and closes it
+  app$run_js("document.querySelectorAll('.roiprot-help .roiprot-section > summary')[3].focus()")
+  browser <- app$get_chromote_session()
+  press_enter <- function() {
+    browser$Input$dispatchKeyEvent(type = "keyDown", key = "Enter", code = "Enter", windowsVirtualKeyCode = 13, text = "\r")
+    browser$Input$dispatchKeyEvent(type = "keyUp", key = "Enter", code = "Enter", windowsVirtualKeyCode = 13)
+  }
+  press_enter()
+  expect_identical(help_sections_open(app), c(FALSE, FALSE, FALSE, TRUE))
+  press_enter()
+  expect_identical(help_sections_open(app), rep(FALSE, 4))
+})
+
 test_that("a screenshot on the help tab opens big, at full size on a click, and closes", {
   app <- start_app()
   app$set_window_size(1200, 800)
   app$click("open_help")
+  open_help_sections(app)
   app$wait_for_js("document.querySelector('.roiprot-help img').offsetParent !== null")
   # each screenshot can be reached with the keyboard
   expect_identical(app$get_js("document.querySelectorAll('.roiprot-help img[tabindex=\"0\"]').length"), 4L)
@@ -267,6 +310,7 @@ test_that("the screenshots on the help tab are shown wider than the text, to be 
   app <- start_app()
   app$set_window_size(1440, 900)
   app$click("open_help")
+  open_help_sections(app)
   app$wait_for_js("Array.from(document.querySelectorAll('.roiprot-help img')).every(i => i.complete && i.offsetParent)")
   text <- app$get_js("document.querySelector('.roiprot-help .roiprot-main').clientWidth")
   widths <- unlist(app$get_js("Array.from(document.querySelectorAll('.roiprot-help img')).map(i => i.clientWidth)"))
