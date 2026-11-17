@@ -91,11 +91,14 @@ stop_edge <- function(profile) {
 # default). They are set in the app's own R process, because that process
 # reads a .Renviron file when it starts, which would win over a value set
 # here.
+#
+# `width` and `height` are the browser window's size when the app starts
+# (the sidebar starts closed below 576 px).
 start_app <- function(app_fn = function() {
                         library(roiprotbrowser)
                         run_app()
                       },
-                      env = parent.frame(), user = "", password = "") {
+                      env = parent.frame(), user = "", password = "", width = 1300, height = 1000) {
   skip_on_cran()
   skip_if_not_installed("shinytest2")
   skip_if(
@@ -108,7 +111,7 @@ start_app <- function(app_fn = function() {
   }), globalenv())
   app <- shinytest2::AppDriver$new(
     with_password,
-    name = "app", load_timeout = 60000, timeout = 20000, width = 1300, height = 1000
+    name = "app", load_timeout = 60000, timeout = 20000, width = width, height = height
   )
   withr::defer(app$stop(), envir = env)
   app

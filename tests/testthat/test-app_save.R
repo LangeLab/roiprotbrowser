@@ -44,6 +44,8 @@ test_that("everything comes back in a new session from the zip alone", {
   for (field in c("image", "rois", "project", "table")) {
     expect_match(app$get_text(sprintf("#upload-%s_status", field)), "From your saved work", fixed = TRUE)
   }
+  # the four files are in: their "You'll need" lines on "How to use" are ticked
+  expect_identical(app$get_js("document.querySelectorAll('.roiprot-guide .roiprot-check li.roiprot-done').length"), 4L)
   # nothing changed since it was saved: no warning before closing the tab
   app$wait_for_idle()
   expect_false(app$get_js("window.roiprotUnsavedWork"))

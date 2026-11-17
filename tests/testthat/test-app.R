@@ -272,3 +272,97 @@ test_that("the screenshots on the help tab are shown wider than the text, to be 
   widths <- unlist(app$get_js("Array.from(document.querySelectorAll('.roiprot-help img')).map(i => i.clientWidth)"))
   expect_true(all(widths > text + 200))
 })
+
+# The "You'll need" lines on "How to use": TRUE for each one that is ticked.
+files_ticked <- function(app) {
+  unlist(app$get_js(
+    "Array.from(document.querySelectorAll('.roiprot-guide .roiprot-check li')).map(l => l.classList.contains('roiprot-done'))"
+  ))
+}
+# The id of the upload field outlined after a link on a help tab.
+outlined_field <- function(app) {
+  app$wait_for_js("document.querySelector('.roiprot-flash') !== null")
+  app$get_js("document.querySelector('.roiprot-flash input[type=file]').id")
+}
+# TRUE once the upload field is in the window (it may scroll there smoothly).
+wait_for_field_in_view <- function(app, id) {
+  app$wait_for_js(sprintf(
+    "(() => { const b = document.getElementById('%s').closest('.roiprot-upload').getBoundingClientRect();
+              return b.height > 0 && b.top >= 0 && b.bottom <= window.innerHeight && b.left >= 0 && b.right <= window.innerWidth; })()",
+    id
+  ))
+  TRUE
+}
+sidebar_closed <- function(app) {
+  app$get_js("document.querySelector('.bslib-sidebar-layout').classList.contains('sidebar-collapsed')")
+}
+
+test_that("the You'll need lines are ticked once each file is in, and each one goes to its upload field", {
+  app <- start_app()
+  app$click("open_guide")
+  app$wait_for_js("document.querySelectorAll('.roiprot-guide .roiprot-file-state').length === 4")
+  expect_identical(files_ticked(app), rep(FALSE, 4))
+  expect_match(app$get_text(".roiprot-guide .roiprot-check li:first-child"), "(not uploaded yet)", fixed = TRUE)
+
+  # a file with a problem is not ticked
+  upload_fixtures(app, image = "image.png", rois = "features.csv")
+  expect_identical(files_ticked(app), c(TRUE, FALSE, FALSE, FALSE))
+  expect_match(app$get_text(".roiprot-guide .roiprot-check li:first-child"), "(uploaded)", fixed = TRUE)
+  upload_fixtures(app, rois = "rois.geojson", table = "features.csv")
+  expect_identical(files_ticked(app), c(TRUE, TRUE, FALSE, TRUE))
+
+  # a click on a line: the main tab, with its field in view, outlined and
+  # with the keyboard focus; the outline goes after a moment
+  app$run_js("document.querySelector('.roiprot-guide [data-roiprot-upload=\"project\"]').click()")
+  expect_identical(outlined_field(app), "upload-project")
+  expect_identical(app$get_value(input = "page"), "figure")
+  expect_identical(app$get_js("document.activeElement.id"), "upload-project")
+  expect_true(wait_for_field_in_view(app, "upload-project"))
+  app$wait_for_js("document.querySelector('.roiprot-flash') === null", timeout = 5000)
+
+  # a closed sidebar is opened
+  app$set_inputs(page = "guide")
+  app$run_js("document.querySelector('.bslib-sidebar-layout .collapse-toggle').click()")
+  app$wait_for_js("document.querySelector('.bslib-sidebar-layout').classList.contains('sidebar-collapsed')")
+  app$run_js("document.querySelector('.roiprot-guide [data-roiprot-upload=\"table\"]').click()")
+  expect_identical(outlined_field(app), "upload-table")
+  expect_false(sidebar_closed(app))
+  expect_true(wait_for_field_in_view(app, "upload-table"))
+})
+
+test_that("on a narrow screen, Go to upload opens the sidebar and shows the image's field", {
+  app <- start_app(width = 420, height = 850)
+  expect_true(sidebar_closed(app))
+  app$set_inputs(page = "help")
+  app$run_js("document.querySelector('.roiprot-help [data-roiprot-upload]').click()")
+  expect_identical(outlined_field(app), "upload-image")
+  expect_identical(app$get_value(input = "page"), "figure")
+  expect_false(sidebar_closed(app))
+  expect_true(wait_for_field_in_view(app, "upload-image"))
+})
+
+test_that("the Before you upload lines can be ticked with the mouse or the keyboard, and Shiny leaves them alone", {
+  app <- start_app()
+  app$click("open_help")
+  app$wait_for_js("document.querySelector('.roiprot-check-tick').offsetParent !== null")
+  ticked <- function() unlist(app$get_js("Array.from(document.querySelectorAll('.roiprot-check-tick input')).map(i => i.checked)"))
+  expect_identical(ticked(), rep(FALSE, 6))
+
+  # a click on the words ticks the line, a second one unticks it
+  app$run_js("document.querySelectorAll('.roiprot-check-tick label')[0].click()")
+  expect_identical(ticked(), c(TRUE, rep(FALSE, 5)))
+  app$run_js("document.querySelectorAll('.roiprot-check-tick label')[0].click()")
+  expect_identical(ticked(), rep(FALSE, 6))
+
+  # Space on the focused checkbox, as a real key press
+  app$run_js("document.querySelectorAll('.roiprot-check-tick input')[2].focus()")
+  browser <- app$get_chromote_session()
+  browser$Input$dispatchKeyEvent(type = "keyDown", key = " ", code = "Space", windowsVirtualKeyCode = 32)
+  browser$Input$dispatchKeyEvent(type = "keyUp", key = " ", code = "Space", windowsVirtualKeyCode = 32)
+  expect_identical(ticked(), c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE))
+
+  # not Shiny inputs: nothing is sent to the server
+  expect_true(app$get_js(
+    "Array.from(document.querySelectorAll('.roiprot-check-tick input')).every(i => !$(i).data('shiny-input-binding'))"
+  ))
+})

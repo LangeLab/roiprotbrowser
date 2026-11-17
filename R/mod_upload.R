@@ -121,6 +121,21 @@ mod_upload_server <- function(id, limits = upload_limits()) {
   })
 }
 
+#' Which of the four files are in
+#'
+#' A file is in when the app has it and could read it: no file, or a file
+#' with a problem, is not in. Files from saved work are in too. The
+#' "You'll need" lines on the "How to use" tab are ticked from this
+#' (`inst/app/www/help_checklists.js`).
+#'
+#' @param files The list given by `files()` of `mod_upload_server()`.
+#' @return A named logical vector: `image`, `rois`, `project`, `table`.
+#' @noRd
+files_in <- function(files) {
+  kinds <- c("image", "rois", "project", "table")
+  vapply(kinds, function(kind) !is.null(files[[kind]]), logical(1))
+}
+
 #' Delete an upload folder
 #'
 #' Only a folder inside R's temporary folder (where Shiny puts uploads) is

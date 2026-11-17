@@ -20,6 +20,22 @@ test_that("each upload is read once, and a file that cannot be used shows its pr
   })
 })
 
+test_that("a file is in once it was read without a problem", {
+  expect_identical(
+    files_in(list()),
+    c(image = FALSE, rois = FALSE, project = FALSE, table = FALSE)
+  )
+  testServer(mod_upload_server, {
+    session$setInputs(image = fake_upload("image.png"), rois = fake_upload("features.csv"))
+    expect_identical(files_in(session$returned$files()), c(image = TRUE, rois = FALSE, project = FALSE, table = FALSE))
+    session$setInputs(rois = fake_upload("rois.geojson"))
+    expect_true(files_in(session$returned$files())[["rois"]])
+    # a file with a problem in place of a good one: not in any more
+    session$setInputs(image = fake_upload("features.csv"))
+    expect_false(files_in(session$returned$files())[["image"]])
+  })
+})
+
 test_that("a file stopped in the browser gets the size message, and the last good file stays", {
   testServer(mod_upload_server, {
     session$setInputs(table = fake_upload("features.csv"))

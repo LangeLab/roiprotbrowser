@@ -42,6 +42,19 @@ test_that("the page shows the four QuPath screenshots, linked from www/help, and
   expect_no_match(page, "SCREENSHOTS:", fixed = TRUE)
 })
 
+test_that("the help pages' checklists link to the upload fields, and Before you upload can be ticked", {
+  # "You'll need": one link per upload field, in the sidebar's order
+  guide <- as.character(guide_page())
+  links <- regmatches(guide, gregexpr("<li><a href=\"#\" data-roiprot-upload=\"[a-z]+\"", guide))[[1]]
+  expect_identical(sub(".*=\"([a-z]+)\"$", "\\1", links), c("image", "rois", "project", "table"))
+
+  # "Before you upload": six checkboxes, each in its label, and a link to the uploads
+  help <- as.character(help_page())
+  expect_identical(lengths(regmatches(help, gregexpr("<li><label><input type=\"checkbox\" autocomplete=\"off\">", help, fixed = TRUE))), 6L)
+  expect_match(help, "<ul class=\"roiprot-check roiprot-check-tick\">", fixed = TRUE)
+  expect_match(help, "<a href=\"#\" data-roiprot-upload=\"image\">Go to upload</a>", fixed = TRUE)
+})
+
 test_that("the How to use page has the five steps, the tips and the three ways to save", {
   page <- as.character(guide_page())
   for (heading in c("How to use the app in 2 min", "Your files", "View", "Style", "Export", "Save your work",

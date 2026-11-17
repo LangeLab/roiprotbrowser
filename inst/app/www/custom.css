@@ -121,6 +121,29 @@
   transform: rotate(45deg);
   margin-bottom: 0.3em;
 }
+/* an upload field reached from a help tab's checklist
+   (help_checklists.js): a purple outline that fades */
+.roiprot-upload {
+  --roiprot-flash: color-mix(in srgb, var(--bs-purple) 75%, transparent);
+  border-radius: 6px;
+}
+[data-bs-theme="dark"] .roiprot-upload {
+  --roiprot-flash: color-mix(in srgb, var(--bs-purple) 45%, #fff);
+}
+.roiprot-upload.roiprot-flash {
+  animation: roiprot-flash 2.2s ease-out;
+}
+@keyframes roiprot-flash {
+  0%,
+  45% {
+    outline: 2px solid var(--roiprot-flash);
+    outline-offset: 5px;
+  }
+  100% {
+    outline: 2px solid transparent;
+    outline-offset: 5px;
+  }
+}
 .roiprot-upload + .roiprot-upload,
 .roiprot-upload + .roiprot-scale-panel > .roiprot-upload,
 .roiprot-scale-panel + .roiprot-scale-panel > .roiprot-upload,
@@ -243,7 +266,11 @@
   color: var(--bs-secondary-color);
 }
 
-/* a checklist: an empty square before each line */
+/* a checklist: a square before each line, filled with a white tick when
+   done (help_checklists.js). "You'll need" ("How to use"): each line is a
+   link to its upload field, ticked once its file is in. "Before you
+   upload" ("Prepare your files", roiprot-check-tick): real checkboxes,
+   drawn the same, ticked by hand. */
 .roiprot-box ul.roiprot-check {
   list-style: none;
   padding-left: 0;
@@ -252,8 +279,10 @@
   position: relative;
   padding-left: 1.6rem;
   margin-bottom: 0.35rem;
+  --roiprot-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.3l2.2 2.2 4.6-4.9' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
-.roiprot-check li::before {
+.roiprot-check li::before,
+.roiprot-check-tick input[type="checkbox"] {
   content: "";
   position: absolute;
   left: 0;
@@ -262,6 +291,50 @@
   height: 0.95rem;
   border: 2px solid var(--bs-purple);
   border-radius: 3px;
+  background: transparent center / 100% no-repeat;
+}
+.roiprot-check li.roiprot-done::before,
+.roiprot-check-tick input[type="checkbox"]:checked {
+  background-color: var(--bs-purple);
+  background-image: var(--roiprot-tick);
+}
+/* the links: the text's own color, with a dotted line under it, so the
+   list still reads as a checklist; purple when pointed at */
+.roiprot-check a {
+  color: inherit;
+  text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.2em;
+}
+.roiprot-check a:hover,
+.roiprot-check a:focus-visible {
+  color: var(--bs-purple);
+  text-decoration-color: currentColor;
+}
+[data-bs-theme="dark"] .roiprot-check a:hover,
+[data-bs-theme="dark"] .roiprot-check a:focus-visible {
+  color: color-mix(in srgb, var(--bs-purple) 40%, #fff);
+}
+/* the checkboxes: the square is the checkbox itself, and the whole line
+   (the label) ticks it */
+.roiprot-check-tick li::before {
+  display: none;
+}
+.roiprot-check-tick label {
+  display: block;
+  cursor: pointer;
+}
+.roiprot-check-tick input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  cursor: pointer;
+}
+.roiprot-check-tick input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--bs-purple);
+  outline-offset: 2px;
+}
+.roiprot-check-tick label:has(input:checked) {
+  color: var(--bs-secondary-color);
 }
 
 /* an example workflow: small purple numbers joined by a line */

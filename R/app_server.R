@@ -13,6 +13,17 @@ app_server <- function(input, output, session) {
 	observeEvent(input$open_guide, bslib::nav_select("page", "guide"))
 	observeEvent(input$open_help, bslib::nav_select("page", "help"))
 
+	# a "You'll need" line on "How to use", or "Go to upload" on "Prepare
+	# your files", shows that upload field: the main tab; the page then
+	# opens the sidebar if it is closed (as on a narrow screen), scrolls to
+	# the field and outlines it (inst/app/www/help_checklists.js)
+	observeEvent(input$go_to_upload, {
+		kind <- input$go_to_upload
+		if (!(length(kind) == 1 && kind %in% names(files_in(list())))) return()
+		bslib::nav_select("page", "figure")
+		session$sendCustomMessage("roiprot_show_upload", paste0("upload-", kind))
+	})
+
 	# features switched between number and category: chosen next to the
 	# figure, used when the dataset is built
 	column_types <- reactiveVal(list())
@@ -21,6 +32,8 @@ app_server <- function(input, output, session) {
 	restore <- reactiveVal(NULL)
 
 	upload <- mod_upload_server("upload", limits)
+	# ticks the "You'll need" lines of the files that are in
+	observe(session$sendCustomMessage("roiprot_files_in", as.list(files_in(upload$files()))))
 	found <- mod_dataset_server("dataset", upload, column_types, limits, restore)
 	# the dataset's messages, and those about saved work put back
 	messages <- reactive(rbind(found$messages(), restored_messages()))

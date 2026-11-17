@@ -16,11 +16,15 @@
     (the boxes, in HTML)
     </aside></div>
   A row can also have no boxes: end it with </div></div> right after the
-  text (section 4 does this, so its boxes start next to Option B).
+  text.
+  The heading can go on a line of its own, in <div class="roiprot-head">
+  before the text's <div class="roiprot-main">, so the box starts level
+  with the first line under it (sections 2 and 4). Section 4 is two rows:
+  its first box is beside the intro and Option A, the workflow box beside
+  Option B.
   With class="roiprot-row roiprot-row-fill" (section 1), the numbered
   steps spread out so the last one ends level with the box beside them.
-  With class="roiprot-row roiprot-row-beside" (section 2), the heading
-  goes in <div class="roiprot-head"> on a line of its own, and the box
+  With class="roiprot-row roiprot-row-beside" (section 2), the box
   beside the steps runs from the first step to the end of the last one.
   Screenshots go on a line of their own across the whole row (text and
   boxes), so they are shown big enough to read:
@@ -32,6 +36,12 @@
   "The ROI ID", under its screenshot).
   Keep the blank lines around the Markdown text, and NO blank lines inside
   the boxes: a blank line there ends the HTML and the rest shows as text.
+  The "Before you upload" box has real checkboxes (roiprot-check-tick):
+  each line is
+    <li><label><input type="checkbox" autocomplete="off">The text</label></li>
+  (autocomplete="off", or Firefox ticks them again after a reload). Its
+  "Go to upload" link goes to the image's upload field
+  (data-roiprot-upload="image"; help_checklists.js).
 
   SCREENSHOTS: PNGs in the folder inst/app/www/help/. There are four:
     - screenshot_1.png: QuPath's toolbar, the buttons that hide annotations
@@ -190,9 +200,11 @@ Upload `project.qpproj` from your QuPath project folder, as it is. The app only 
 
 </div></div>
 
-<div class="roiprot-row"><div class="roiprot-main">
+<div class="roiprot-row"><div class="roiprot-head">
 
 ## 4. The feature table
+
+</div><div class="roiprot-main">
 
 Two options: your own table, or a Spectronaut report straight out of Spectronaut.
 
@@ -207,7 +219,16 @@ Two options: your own table, or a Spectronaut report straight out of Spectronaut
 | roi_1 | 12.5 | 0.8 | high |
 | roi_2 | 9.1 | | low |
 
-</div></div>
+</div><aside class="roiprot-aside">
+<div class="roiprot-box">
+<div class="roiprot-box-label">Examples</div>
+<h4>Which sample goes with ROI <code>tumor_1</code>?</h4>
+<div class="roiprot-match roiprot-yes"><code>run_tumor_1_slot3</code><span class="roiprot-match-why">contains <code>tumor_1</code> as a whole piece</span></div>
+<div class="roiprot-match roiprot-yes"><code>tumor_1</code><span class="roiprot-match-why">the same name: the simplest</span></div>
+<div class="roiprot-match roiprot-no"><code>run_tumor_10_slot3</code><span class="roiprot-match-why">that's <code>tumor_10</code>, not <code>tumor_1</code></span></div>
+<div class="roiprot-match roiprot-no"><code>run_tumor_1_tumor_2</code><span class="roiprot-match-why">fits two ROIs, so it's listed for you to check</span></div>
+</div>
+</aside></div>
 
 <div class="roiprot-row"><div class="roiprot-main">
 
@@ -233,14 +254,6 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 **Normalization is up to you.** The app shows the values as they are in the report and does not normalize them. Depending on your Spectronaut settings, they may not be normalized either. Want them normalized across runs? Choose **cross-run normalization** in Spectronaut's analysis settings before you export the report. **Show log2 values** only changes the scale; it does not normalize. This also matters when you click an ROI: its list of proteins most above the other ROIs compares the values as they are. Checking that the values suit your question is your responsibility.
 
 </div><aside class="roiprot-aside">
-<div class="roiprot-box">
-<div class="roiprot-box-label">Examples</div>
-<h4>Which sample goes with ROI <code>tumor_1</code>?</h4>
-<div class="roiprot-match roiprot-yes"><code>run_tumor_1_slot3</code><span class="roiprot-match-why">contains <code>tumor_1</code> as a whole piece</span></div>
-<div class="roiprot-match roiprot-yes"><code>tumor_1</code><span class="roiprot-match-why">the same name: the simplest</span></div>
-<div class="roiprot-match roiprot-no"><code>run_tumor_10_slot3</code><span class="roiprot-match-why">that's <code>tumor_10</code>, not <code>tumor_1</code></span></div>
-<div class="roiprot-match roiprot-no"><code>run_tumor_1_tumor_2</code><span class="roiprot-match-why">fits two ROIs, so it's listed for you to check</span></div>
-</div>
 <div class="roiprot-box">
 <div class="roiprot-box-label">Example workflow</div>
 <h4>From Spectronaut to a figure</h4>
@@ -296,13 +309,14 @@ After you upload, **What the app found** (under the figure) tells you what it no
 <div class="roiprot-box">
 <div class="roiprot-box-label">Checklist</div>
 <h4>Before you upload</h4>
-<ul class="roiprot-check">
-<li>Annotations and detections hidden in the image</li>
-<li>Nothing selected when exporting the image</li>
-<li>Downsample factor written down</li>
-<li>GeoJSON: all or selected annotations, as a FeatureCollection</li>
-<li>ROI names (or classes) match the IDs in the table</li>
-<li><code>project.qpproj</code> at hand, if you have it</li>
+<ul class="roiprot-check roiprot-check-tick">
+<li><label><input type="checkbox" autocomplete="off">Annotations and detections hidden in the image</label></li>
+<li><label><input type="checkbox" autocomplete="off">Nothing selected when exporting the image</label></li>
+<li><label><input type="checkbox" autocomplete="off">Downsample factor written down</label></li>
+<li><label><input type="checkbox" autocomplete="off">GeoJSON: all or selected annotations, as a FeatureCollection</label></li>
+<li><label><input type="checkbox" autocomplete="off">ROI names (or classes) match the IDs in the table</label></li>
+<li><label><input type="checkbox" autocomplete="off"><code>project.qpproj</code> at hand, if you have it</label></li>
 </ul>
+<p class="roiprot-box-note">Ready? <a href="#" data-roiprot-upload="image">Go to upload</a></p>
 </div>
 </aside></div>
