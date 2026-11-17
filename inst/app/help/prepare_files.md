@@ -15,23 +15,43 @@
     </div><aside class="roiprot-aside">
     (the boxes, in HTML)
     </aside></div>
+  A row can also have no boxes: end it with </div></div> right after the
+  text (section 4 does this, so its boxes start next to Option B).
+  With class="roiprot-row roiprot-row-fill" (section 1), the numbered
+  steps spread out so the last one ends level with the box beside them.
+  With class="roiprot-row roiprot-row-beside" (section 2), the heading
+  goes in <div class="roiprot-head"> on a line of its own, and the box
+  beside the steps runs from the first step to the end of the last one.
+  Screenshots go on a line of their own across the whole row (text and
+  boxes), so they are shown big enough to read:
+    <div class="roiprot-shots">
+    (blank line, the screenshots, blank line)
+    </div>
+  inside the row, after </aside> or after the text's </div>. Text after
+  them goes in a new <div class="roiprot-main"> (section 2 does this for
+  "The ROI ID", under its screenshot).
   Keep the blank lines around the Markdown text, and NO blank lines inside
   the boxes: a blank line there ends the HTML and the rest shows as text.
 
   SCREENSHOTS: PNGs in the folder inst/app/www/help/. There are four:
     - screenshot_1.png: QuPath's toolbar, the buttons that hide annotations
-      and detections (in "1. The image", after the steps);
+      and detections (in "1. The image", under the steps and the box);
     - screenshot_2.png: File > Export images > Rendered RGB (with overlays)
       and the "Export image region" dialog, PNG and downsample factor (in
-      "1. The image", before "Which downsample factor?");
+      "1. The image", after screenshot_1.png);
     - screenshot_3.png: the "Export objects" (GeoJSON) dialog, with the
       Export choice and "Export as FeatureCollection" ticked (in "2. The
       ROI file", after the steps);
     - screenshot_4.png: a QuPath project folder with the file
       project.qpproj (end of "3. The QuPath project file").
+  On the page they are shown at most about 1,200 px wide (never larger
+  than the PNG): keep the text in them big enough at that width, e.g. by
+  cropping to the part that matters. A click on a screenshot opens it big,
+  over the page (image_zoom.js), with its alt text (in the square
+  brackets) under it.
   To replace one, save the new PNG under the same name. To add one, save
-  it there and put one line like this where it goes, with a blank line
-  before and after it:
+  it there and put one line like this in a roiprot-shots line, with a
+  blank line before and after it:
        ![What the picture shows](www/help/screenshot_5.png)
   The screenshots show a real, unpublished image (file and ROI names).
   That is fine while v1 is for internal testing only; the data will be
@@ -67,32 +87,23 @@ You need three or four files. Export them once per image, and you're set.
 </div>
 </aside></div>
 
-<div class="roiprot-row"><div class="roiprot-main">
+<div class="roiprot-row roiprot-row-fill"><div class="roiprot-main">
 
 ## 1. The image
 
-In QuPath, open the image, then:
+In QuPath, open your project and the image with your ROIs, then:
 
-1. **Hide all annotations and detections.** The app draws the ROIs itself.
+1. **Hide all annotations and detections.**
 2. **Click on an empty part of the image**, so nothing is selected. Otherwise QuPath exports only the selection, and the ROIs won't line up.
 3. **Set the channel colors and brightness** the way you want them in your figure.
 4. **File › Export images… › Rendered RGB (with overlays)**, as **PNG** (TIFF works too; JPEG also works, but can look blurry). "Rendered RGB" keeps your channel colors. "With overlays" would also draw any annotations shown, which is why you hid them in step 1.
-5. **Downsample factor:** see below.
-
-![QuPath's toolbar: the buttons that show and hide annotations (A) and detections (D)](www/help/screenshot_1.png)
-
-![QuPath's File › Export images… › Rendered RGB (with overlays), and the Export image region dialog with PNG and a downsample factor of 4](www/help/screenshot_2.png)
-
-### Which downsample factor?
-
-Take the longer side of the full-size image in pixels (QuPath's Image tab shows it), divide it by 10,000 and round up. For example, 38,700 px gives 4, and 9,000 px gives 1 (no downsampling).
-
-The app takes images of up to {{image_pixels_million}} million pixels (e.g. 10,000 × 10,000). If yours is too big, the app tells you which factor to use. Not uploading the project file? Write the factor down, the app will ask for it.
+5. **Downsample factor:** the longer side of the full-size image ÷ 10,000, rounded up (see **Which downsample factor?**). Not uploading the project file? Write it down, the app will ask for it.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
 <div class="roiprot-box-label">Examples</div>
-<h4>Downsample factor, worked out</h4>
+<h4>Which downsample factor?</h4>
+<p>Take the longer side of the full-size image in pixels (QuPath's Image tab shows it), divide it by 10,000 and round up.</p>
 <table>
 <thead><tr><th>Longer side</th><th>&divide; 10,000</th><th>Factor</th></tr></thead>
 <tbody>
@@ -103,22 +114,30 @@ The app takes images of up to {{image_pixels_million}} million pixels (e.g. 10,0
 </tbody>
 </table>
 <p class="roiprot-box-note">Always round up, even from 6.1.</p>
+<p class="roiprot-box-note">The app takes images of up to {{image_pixels_million}} million pixels (e.g. 10,000 × 10,000). Too big? The app tells you which factor to use.</p>
 </div>
-</aside></div>
+</aside><div class="roiprot-shots">
 
-<div class="roiprot-row"><div class="roiprot-main">
+![QuPath's toolbar: the buttons that show and hide annotations (A) and detections (D)](www/help/screenshot_1.png)
+
+![QuPath's File › Export images… › Rendered RGB (with overlays), and the Export image region dialog with PNG and a downsample factor of 4](www/help/screenshot_2.png)
+
+</div></div>
+
+<div class="roiprot-row roiprot-row-beside"><div class="roiprot-head">
 
 ## 2. The ROI file (GeoJSON)
 
-1. **File › Export objects as GeoJSON…**
-2. Under **Export**, choose which annotations to export, and tick **Export as FeatureCollection**. Detections (e.g. cells) in the file are fine: the app uses only the annotations.
-    - **All objects**: all the annotations.
-    - **Selected objects**: only some of them. Select those annotations in QuPath first.
-3. **Measurements:** keep them if you'd like to color the ROIs by them (e.g. area or cell counts). In the app, their names end in "(QuPath)".
+</div><div class="roiprot-main">
 
-![QuPath's Export objects dialog: Export set to All objects, Exclude measurements unticked, Export as FeatureCollection ticked](www/help/screenshot_3.png)
+1. **Only some ROIs?** Select them first: in the **Annotations** tab, Ctrl+click each one (Cmd+click on a Mac). Exporting all of them? Skip this step.
+2. **File › Export objects as GeoJSON…**
+3. Under **Export**, pick one of the two options, and tick **Export as FeatureCollection**:
+    - **All objects**: every annotation.
+    - **Selected objects**: only the ones you selected in step 1.
 
-**The ROI ID:** each ROI's **name** or **class** in QuPath must match the IDs in your table. The app works out which one it is, and you can change it. Annotations without an ID (e.g. a tissue outline) can be hidden.
+    Detections (e.g. cells) in the file are fine: the app uses only the annotations.
+4. **Measurements:** keep them if you'd like to color the ROIs by them (e.g. area or cell counts). In the app, you'll find them under **View › Feature**, with "(QuPath)" at the end of the name, e.g. "Area µm^2 (QuPath)". Type "QuPath" to see them all.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -132,18 +151,25 @@ The app takes images of up to {{image_pixels_million}} million pixels (e.g. 10,0
 <span class="roiprot-link-ids-none">Tissue outline, no name</span><span aria-hidden="true"></span><span class="roiprot-link-ids-none">no row: can be hidden</span>
 </div>
 <p class="roiprot-box-note">The same idea works with the class instead of the name, if that's where your IDs are.</p>
+<p class="roiprot-box-note"><strong>Upper or lower case doesn't matter:</strong> <code>Tumor_1</code> still finds <code>tumor_1</code>, but <strong>What the app found</strong> asks you to check that they're the same ROI.</p>
 </div>
-</aside></div>
+</aside><div class="roiprot-shots">
+
+![QuPath's Export objects dialog: Export set to All objects, Exclude measurements unticked, Export as FeatureCollection ticked](www/help/screenshot_3.png)
+
+</div><div class="roiprot-main">
+
+**The ROI ID:** each ROI's **name** or **class** in QuPath must match the ROI IDs in your feature table. The app works out whether to use the name or the class, and which table column has the IDs. If it picks wrong, change it under **Your files**: **ROI ID from** and **Table column with the ROI ID**. Annotations without an ID (e.g. a tissue outline) can be hidden: untick **Show annotations without an ROI ID** under **Style › ROIs**.
+
+</div></div>
 
 <div class="roiprot-row"><div class="roiprot-main">
 
 ## 3. The QuPath project file
 
-Upload `project.qpproj` from your QuPath project folder, as it is. The app only reads the image sizes, the pixel size and the image names, to line up the ROIs and draw the scale bar. If the project has several images, pick yours from the list.
+Upload `project.qpproj` from your QuPath project folder, as it is. The app only reads the image sizes, the pixel size and the image names, to line up the ROIs and draw the scale bar. A project usually has several images, and the project file lists them all. If yours has more than one, pick the image you exported under **Your files › Image in the QuPath project**.
 
 **No project file?** The GeoJSON has no image scale, so click **Type the downsample factor and pixel size**, under "QuPath project file", and type the factor you used. You can also type the pixel size of the full-size image (µm, from QuPath's Image tab) to get a scale bar.
-
-![A QuPath project folder, with the file project.qpproj selected](www/help/screenshot_4.png)
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -158,7 +184,11 @@ Upload `project.qpproj` from your QuPath project folder, as it is. The app only 
 </pre>
 <p class="roiprot-box-note">Not the <code>.backup</code> copy. The project file is small: the images stay where they are.</p>
 </div>
-</aside></div>
+</aside><div class="roiprot-shots">
+
+![A QuPath project folder, with the file project.qpproj selected](www/help/screenshot_4.png)
+
+</div></div>
 
 <div class="roiprot-row"><div class="roiprot-main">
 
@@ -176,6 +206,10 @@ Two options: your own table, or a Spectronaut report straight out of Spectronaut
 | --- | --- | --- | --- |
 | roi_1 | 12.5 | 0.8 | high |
 | roi_2 | 9.1 | | low |
+
+</div></div>
+
+<div class="roiprot-row"><div class="roiprot-main">
 
 ### Option B: a Spectronaut protein report
 
@@ -196,7 +230,7 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 
 **Good to know:** gene names are used as feature names at first. You can switch to protein groups or protein names with **Feature names from**, below your files. Values are PG.Quantity as in the report; tick **Show log2 values** to see them as log2. `NaN` and `Filtered` are missing values.
 
-**Normalization is up to you.** The app shows the values as they are in the report and does not normalize them, and depending on your Spectronaut settings they may not be normalized. The app offers the option to log2 convert only to address the scaling. If you want them normalized across runs, choose **cross-run normalization** in your Spectronaut analysis settings before you export the report. This also matters when you click an ROI: its list of proteins most above the other ROIs compares the ROIs' values as they are. Checking that the values suit your question is your responsibility.
+**Normalization is up to you.** The app shows the values as they are in the report and does not normalize them. Depending on your Spectronaut settings, they may not be normalized either. Want them normalized across runs? Choose **cross-run normalization** in Spectronaut's analysis settings before you export the report. **Show log2 values** only changes the scale; it does not normalize. This also matters when you click an ROI: its list of proteins most above the other ROIs compares the values as they are. Checking that the values suit your question is your responsibility.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -212,10 +246,10 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 <h4>From Spectronaut to a figure</h4>
 <ol class="roiprot-flow">
 <li>In Spectronaut, choose cross-run normalization if you want normalized values, then export the protein report as a <code>.tsv</code>.</li>
-<li>Upload it as the feature table, as it is.</li>
-<li>Check <strong>What the app found</strong>: any sample without an ROI is listed there.</li>
-<li>Pick gene or protein names under <strong>Feature names from</strong>.</li>
-<li>Tick <strong>Show log2 values</strong>, then type a gene name to see it on the map.</li>
+<li>Upload it as the feature table, as it is, with your other files.</li>
+<li>Check <strong>What the app found</strong>: samples that match no ROI, or two, are listed there.</li>
+<li>Gene names are used at first. Prefer protein groups or protein names? Switch under <strong>Feature names from</strong>.</li>
+<li>Type a name in <strong>View › Feature</strong> to see it on the map. Tick <strong>Show log2 values</strong> if you want log2.</li>
 </ol>
 </div>
 </aside></div>
@@ -226,9 +260,12 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 
 After you upload, **What the app found** (under the figure) tells you what it noticed, and what to do about it. For example:
 
-- **The image does not have the same shape as in the QuPath project:** it was probably cropped, or only a selected region was exported. The ROIs are then not drawn, so they're never shown in the wrong place.
+- **The image doesn't fit the QuPath project:** it was probably cropped, only a selected region was exported, or it belongs to another image in the project. The ROIs are then not drawn, so they're never shown in the wrong place.
 - **ROIs reach past the edge of the image:** the downsample factor may be wrong.
-- **ROIs without a table row, rows without an ROI, or IDs used twice.**
+- **ROI IDs that match the table poorly, or only when upper and lower case are ignored.** If the name and the class match equally well, the app asks you to choose.
+- **ROIs without a table row, rows without an ROI, or IDs used twice.** In a Spectronaut report, also samples that match two ROIs.
+- **No pixel size in the project file:** no scale bar until you type it.
+- **Files the app can't use** (e.g. a GeoJSON with only detections, or a table that isn't a Spectronaut report): the message says what to export instead.
 - **Files that are too large** are stopped before they're sent.
 
 </div><aside class="roiprot-aside">

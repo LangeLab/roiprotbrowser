@@ -8,7 +8,10 @@ test_that("the help page has the QuPath export steps, the downsample rule and th
   for (step in c("Rendered RGB (with overlays)", "Hide all annotations and detections", "nothing is selected",
                  "divide it by 10,000 and round up", "Export objects as GeoJSON", "All objects",
                  "Selected objects", "FeatureCollection",
-                 "JPEG also works", "does not have the same shape",
+                 "JPEG also works", "fit the QuPath project:",
+                 # where things are in the app
+                 "Ctrl+click each one", "Feature</strong>, with", "Table column with the ROI ID",
+                 "Image in the QuPath project", "only changes the scale; it does not normalize",
                  # the Spectronaut report: the columns it needs, and how samples find their ROI
                  "PG.ProteinGroups", "one <code>PG.Quantity</code> column per sample", "tab-separated",
                  "must contain its QuPath ROI name", "Feature names from", "Show log2 values",
@@ -54,4 +57,5 @@ test_that("the How to use page has the five steps, the tips and the three ways t
   expect_match(page, "Crop to this view", fixed = TRUE)
   expect_match(page, "Continue saved work", fixed = TRUE)
   expect_match(page, "Screen image size", fixed = TRUE)
+  expect_match(page, "see its ID and value", fixed = TRUE)
 })

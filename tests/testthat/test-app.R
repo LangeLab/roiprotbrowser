@@ -216,3 +216,59 @@ test_that("the help tab shows how to prepare the files, and the figure works aft
   wait_for_figure_text(app, "Vim")
   expect_gt(figure_roi_count(app), 0)
 })
+
+zoom_open <- function(app) app$get_js("document.querySelector('.roiprot-zoom') !== null")
+
+test_that("a screenshot on the help tab opens big, at full size on a click, and closes", {
+  app <- start_app()
+  app$set_window_size(1200, 800)
+  app$click("open_help")
+  app$wait_for_js("document.querySelector('.roiprot-help img').offsetParent !== null")
+  # each screenshot can be reached with the keyboard
+  expect_identical(app$get_js("document.querySelectorAll('.roiprot-help img[tabindex=\"0\"]').length"), 4L)
+
+  app$run_js("document.querySelectorAll('.roiprot-help img')[1].click()")
+  app$wait_for_js("document.querySelector('.roiprot-zoom img') && document.querySelector('.roiprot-zoom img').complete")
+  expect_match(app$get_js("document.querySelector('.roiprot-zoom img').src"), "www/help/screenshot_2.png", fixed = TRUE)
+  expect_match(app$get_text(".roiprot-zoom-caption"), "Export image region", fixed = TRUE)
+  # shown bigger than on the page
+  expect_gt(
+    app$get_js("document.querySelector('.roiprot-zoom img').clientWidth"),
+    app$get_js("document.querySelectorAll('.roiprot-help img')[1].clientWidth")
+  )
+
+  # the window is narrower than the screenshot (1600 px): a click on it
+  # shows it at its own size, to scroll around; another fits it again
+  expect_lt(app$get_js("document.querySelector('.roiprot-zoom img').clientWidth"), 1600)
+  app$run_js("document.querySelector('.roiprot-zoom img').click()")
+  expect_identical(app$get_js("document.querySelector('.roiprot-zoom img').clientWidth"), 1600L)
+  app$run_js("document.querySelector('.roiprot-zoom img').click()")
+  expect_lt(app$get_js("document.querySelector('.roiprot-zoom img').clientWidth"), 1600)
+
+  # Escape closes it, and so does a click outside the image
+  app$run_js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}))")
+  expect_false(zoom_open(app))
+  app$run_js("document.querySelectorAll('.roiprot-help img')[0].click()")
+  expect_true(zoom_open(app))
+  app$run_js("document.querySelector('.roiprot-zoom').click()")
+  expect_false(zoom_open(app))
+
+  # the page stays where it was, while the screenshot is open and after
+  app$run_js("document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, 1500)")
+  before <- app$get_js("window.scrollY")
+  expect_gt(before, 0)
+  app$run_js("document.querySelectorAll('.roiprot-help img')[3].click()")
+  expect_identical(app$get_js("window.scrollY"), before)
+  app$run_js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}))")
+  expect_identical(app$get_js("window.scrollY"), before)
+})
+
+test_that("the screenshots on the help tab are shown wider than the text, to be readable", {
+  app <- start_app()
+  app$set_window_size(1440, 900)
+  app$click("open_help")
+  app$wait_for_js("Array.from(document.querySelectorAll('.roiprot-help img')).every(i => i.complete && i.offsetParent)")
+  text <- app$get_js("document.querySelector('.roiprot-help .roiprot-main').clientWidth")
+  widths <- unlist(app$get_js("Array.from(document.querySelectorAll('.roiprot-help img')).map(i => i.clientWidth)"))
+  expect_true(all(widths > text + 200))
+})

@@ -446,7 +446,186 @@
 .roiprot-help img {
   max-width: 100%;
   border: 1px solid var(--bs-border-color);
+  border-radius: 6px;
   margin: 0.5rem 0 1rem;
+  cursor: zoom-in;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.roiprot-help img:hover,
+.roiprot-help img:focus-visible {
+  border-color: var(--bs-purple);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bs-purple) 30%, transparent);
+  outline: none;
+}
+/* "1. The image": the steps spread out so the last one ends level with
+   the box beside them (only while the box is beside the text) */
+@media (min-width: 993px) {
+  .roiprot-row-fill {
+    align-items: stretch;
+  }
+  .roiprot-row-fill > .roiprot-main {
+    display: flex;
+    flex-direction: column;
+  }
+  .roiprot-row-fill > .roiprot-main > ol {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-bottom: 0;
+  }
+}
+/* "2. The ROI file": the heading on a line of its own, then the box beside
+   the steps, from the first step to the end of the last one */
+.roiprot-head {
+  grid-column: 1 / -1;
+}
+.roiprot-row > .roiprot-head > :first-child {
+  margin-top: 0;
+}
+.roiprot-row-beside > .roiprot-main > ol:last-child,
+.roiprot-row-beside > .roiprot-main > ol:last-child > li:last-child > p:last-child {
+  margin-bottom: 0;
+}
+/* its box is a little tighter, so it fits beside the four steps */
+.roiprot-row-beside .roiprot-box h4 {
+  margin-bottom: 0.35rem;
+}
+.roiprot-row-beside .roiprot-box p {
+  margin-bottom: 0.35rem;
+}
+.roiprot-row-beside .roiprot-box p:last-child {
+  margin-bottom: 0;
+}
+.roiprot-row-beside .roiprot-link-ids {
+  row-gap: 0.15rem;
+  margin-bottom: 0.35rem;
+}
+@media (min-width: 993px) {
+  .roiprot-row-beside {
+    align-items: stretch;
+  }
+  .roiprot-row-beside > .roiprot-aside > .roiprot-box {
+    flex: 1;
+  }
+}/* the screenshots: a line of their own across the whole row (text and
+   boxes), so they are shown big enough to read; never larger than the PNG */
+.roiprot-shots {
+  grid-column: 1 / -1;
+  margin-top: 0.5rem;
+}
+.roiprot-shots p {
+  margin: 0;
+}
+.roiprot-shots img {
+  display: block;
+}
+
+/* A screenshot seen big, over the page (image_zoom.js): as large as the
+   window allows, or at full size to scroll around. Dark in both modes,
+   like a photo viewer. The page behind keeps its place. */
+.roiprot-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 4rem 1.5rem 1.5rem;
+  background: rgba(12, 12, 18, 0.88);
+  backdrop-filter: blur(4px);
+  cursor: zoom-out;
+  animation: roiprot-zoom-fade 0.18s ease-out;
+}
+@keyframes roiprot-zoom-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.roiprot-zoom-frame {
+  display: flex;
+  max-width: 100%;
+  min-height: 0;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.55);
+  animation: roiprot-zoom-grow 0.18s ease-out;
+}
+@keyframes roiprot-zoom-grow {
+  from { transform: scale(0.97); }
+  to { transform: scale(1); }
+}
+.roiprot-zoom-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 9rem);
+  object-fit: contain;
+  border-radius: 7px;
+  background: #fff;
+}
+.roiprot-zoom-caption {
+  max-width: 60rem;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.92rem;
+  line-height: 1.4;
+  text-align: center;
+  cursor: default;
+}
+.roiprot-zoom-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+.roiprot-zoom-close svg {
+  width: 1rem;
+  height: 1rem;
+}
+.roiprot-zoom-close:hover {
+  background: rgba(255, 255, 255, 0.22);
+  transform: scale(1.05);
+}
+.roiprot-zoom-close:focus {
+  outline: none;
+}
+.roiprot-zoom-close:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bs-purple) 70%, #fff);
+}
+/* full size: the image keeps its own size, and the viewer scrolls */
+.roiprot-zoom-full {
+  display: block;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.roiprot-zoom-full .roiprot-zoom-frame {
+  max-width: none;
+  width: max-content;
+  margin: 0 auto;
+}
+.roiprot-zoom-full .roiprot-zoom-frame img {
+  max-width: none;
+  max-height: none;
+}
+.roiprot-zoom-full .roiprot-zoom-caption {
+  margin: 0.9rem auto 0;
+}
+.roiprot-zoom-full .roiprot-zoom-close {
+  position: fixed;
 }
 /* the two links at the top of the sidebar, one under the other */
 .roiprot-help-links {
@@ -611,6 +790,19 @@
   padding: 1rem;
   border: 1px solid var(--bs-border-color);
   border-radius: 8px;
+}
+/* "Coming back later": the cards follow the intro line closely, and the
+   box beside them starts and ends with them (in a narrow window it goes
+   under them, as usual) */
+.roiprot-row.roiprot-row-cards {
+  margin-top: 0;
+  align-items: stretch;
+}
+.roiprot-row-cards .roiprot-guide-saves {
+  height: 100%;
+}
+.roiprot-row-cards .roiprot-aside .roiprot-box {
+  flex: 1;
 }
 
 @media (max-width: 600px) {
