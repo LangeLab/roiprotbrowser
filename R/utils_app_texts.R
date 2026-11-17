@@ -19,6 +19,11 @@ text_help_link <- function() {
   "How to prepare your files"
 }
 
+# the back link at the top right; the tab's name follows (back_link.js)
+text_back_to_tab <- function() {
+  "\u2190 Back to "
+}
+
 text_upload_needed <- function() {
   "Upload the image and the ROI file (GeoJSON) to see the figure."
 }

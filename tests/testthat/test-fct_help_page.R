@@ -47,6 +47,9 @@ test_that("the help pages' checklists link to the upload fields, and Before you 
   guide <- as.character(guide_page())
   links <- regmatches(guide, gregexpr("<li><a href=\"#\" data-roiprot-upload=\"[a-z]+\"", guide))[[1]]
   expect_identical(sub(".*=\"([a-z]+)\"$", "\\1", links), c("image", "rois", "project", "table"))
+  # "Not exported yet?": a link to the other help tab, which the back link can undo
+  expect_match(guide, "<a href=\"#\" data-roiprot-tab=\"help\">How to prepare your files</a>", fixed = TRUE)
+  expect_no_match(guide, "onclick", fixed = TRUE)
 
   # "Before you upload": six checkboxes, each in its label, and a link to the uploads
   help <- as.character(help_page())

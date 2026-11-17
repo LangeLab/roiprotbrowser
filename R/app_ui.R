@@ -75,7 +75,8 @@ app_ui <- function(request) {
 			),
 			bslib::nav_spacer(),
 			bslib::nav_item(bslib::input_dark_mode(id = "dark_mode", mode = "dark"))
-		)
+		),
+		back_link()
 	)
 }
 
@@ -91,6 +92,20 @@ app_brand <- function() {
 		class = "roiprot-brand",
 		tags$img(src = "www/logo.png", alt = "", class = "roiprot-brand-logo"),
 		"ROI Protein Browser"
+	)
+}
+
+#' The back link at the top right
+#'
+#' Hidden until a link on a help tab leads to another tab (a "You'll need"
+#' line, "How to prepare your files", "Go to upload"). The browser then
+#' moves it into the top bar, names the help tab after the arrow, and takes
+#' the user back to where they were (`inst/app/www/back_link.js`).
+#' @noRd
+back_link <- function() {
+	tags$a(
+		id = "roiprot-back", class = "roiprot-back", href = "#", hidden = NA,
+		text_back_to_tab(), tags$span(class = "roiprot-back-tab")
 	)
 }
 

@@ -1007,3 +1007,38 @@
   height: 2rem;
   width: auto;
 }
+
+/* The back link at the top right of the top bar (back_link.js), shown
+   after a link on a help tab led to another tab. It is the last item of
+   the bar, after the light/dark switch and outside the menu that folds
+   away on a narrow screen, so it is always in sight; in purple, like the help tabs' links, with a light
+   purple background so it is noticed. */
+.roiprot-back {
+  order: 10;
+  margin-left: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  color: var(--bs-purple);
+  background: color-mix(in srgb, var(--bs-purple) 15%, transparent);
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+.roiprot-back:hover,
+.roiprot-back:focus-visible {
+  background: color-mix(in srgb, var(--bs-purple) 28%, transparent);
+  text-decoration: underline;
+}
+.roiprot-back[hidden] {
+  display: none;
+}
+/* below 576 px the bar folds into a menu (bslib makes it navbar-expand-sm)
+   and the link gets a row of its own: at its right */
+@media (max-width: 575.98px) {
+  .roiprot-back {
+    margin: 0 0 0.4rem auto;
+  }
+}
+[data-bs-theme="dark"] .roiprot-back {
+  color: color-mix(in srgb, var(--bs-purple) 45%, #fff);
+}

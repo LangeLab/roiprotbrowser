@@ -15,7 +15,9 @@
 
   The "You'll need" lines are links to their upload fields
   (data-roiprot-upload="image", "rois", "project" or "table"), and each
-  is ticked once its file is in (help_checklists.js).
+  is ticked once its file is in (help_checklists.js). "How to prepare your
+  files" opens that tab (data-roiprot-tab="help"). After any of these
+  links, a back link at the top right comes back here (back_link.js).
 -->
 
 <div class="roiprot-row"><div class="roiprot-main">
@@ -103,7 +105,7 @@ Once your files are ready, you're five steps away from a figure. Everything happ
       <li><a href="#" data-roiprot-upload="project" title="Go to its upload field">The QuPath project file (recommended)</a></li>
       <li><a href="#" data-roiprot-upload="table" title="Go to its upload field">Your feature table, or a Spectronaut report</a></li>
     </ul>
-    <p class="roiprot-box-note">Not exported yet? <a href="#" onclick="Shiny.setInputValue('open_help', Date.now(), {priority: 'event'}); return false;">How to prepare your files</a></p>
+    <p class="roiprot-box-note">Not exported yet? <a href="#" data-roiprot-tab="help">How to prepare your files</a></p>
   </div>
   <div class="roiprot-box">
     <div class="roiprot-box-label">Example workflow</div>

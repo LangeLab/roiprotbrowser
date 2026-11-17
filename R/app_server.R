@@ -12,6 +12,12 @@ app_server <- function(input, output, session) {
 
 	observeEvent(input$open_guide, bslib::nav_select("page", "guide"))
 	observeEvent(input$open_help, bslib::nav_select("page", "help"))
+	# "How to prepare your files" on "How to use", and the back link at the
+	# top right (inst/app/www/back_link.js)
+	observeEvent(input$go_to_tab, {
+		tab <- input$go_to_tab
+		if (length(tab) == 1 && tab %in% c("figure", "guide", "help")) bslib::nav_select("page", tab)
+	})
 
 	# a "You'll need" line on "How to use", or "Go to upload" on "Prepare
 	# your files", shows that upload field: the main tab; the page then

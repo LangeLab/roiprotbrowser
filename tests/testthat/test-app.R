@@ -366,3 +366,71 @@ test_that("the Before you upload lines can be ticked with the mouse or the keybo
     "Array.from(document.querySelectorAll('.roiprot-check-tick input')).every(i => !$(i).data('shiny-input-binding'))"
   ))
 })
+
+# The back link at the top right: "" while hidden, else its text.
+back_link_text <- function(app) {
+  app$get_js(
+    "(() => { const l = document.getElementById('roiprot-back'); return l.hidden ? '' : l.textContent.replace(/\\s+/g, ' ').trim(); })()"
+  )
+}
+
+test_that("after a link on a help tab, a back link at the top right goes back to where the user was", {
+  app <- start_app()
+  expect_identical(back_link_text(app), "")
+  # in the top bar, after the light/dark switch
+  expect_true(app$get_js("document.getElementById('roiprot-back').parentElement.matches('nav.navbar > .container-fluid')"))
+
+  # a "You'll need" line, from further down "How to use"
+  app$click("open_guide")
+  app$wait_for_js("document.querySelector('.roiprot-guide').offsetParent !== null")
+  app$run_js("document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, 300)")
+  scrolled <- app$get_js("window.scrollY")
+  expect_gt(scrolled, 0)
+  app$run_js("document.querySelector('.roiprot-guide [data-roiprot-upload=\"rois\"]').click()")
+  expect_identical(outlined_field(app), "upload-rois")
+  app$wait_for_js("!document.getElementById('roiprot-back').hidden")
+  expect_identical(back_link_text(app), "← Back to How to use")
+
+  # back: the same tab, scrolled to where it was, the focus on the line; the link goes
+  app$run_js("document.getElementById('roiprot-back').click()")
+  app$wait_for_value(input = "page", ignore = list("figure"))
+  expect_identical(app$get_value(input = "page"), "guide")
+  app$wait_for_js(sprintf("window.scrollY === %s", scrolled))
+  expect_identical(app$get_js("document.activeElement.getAttribute('data-roiprot-upload')"), "rois")
+  expect_identical(back_link_text(app), "")
+
+  # "How to prepare your files", then "Go to upload": back to the last tab only
+  app$run_js("document.querySelector('.roiprot-guide [data-roiprot-tab]').click()")
+  app$wait_for_value(input = "page", ignore = list("guide"))
+  expect_identical(app$get_value(input = "page"), "help")
+  app$wait_for_js("!document.getElementById('roiprot-back').hidden")
+  expect_identical(back_link_text(app), "← Back to How to use")
+  app$run_js("document.querySelector('.roiprot-help [data-roiprot-upload]').click()")
+  app$wait_for_value(input = "page", ignore = list("help"))
+  app$wait_for_js("document.querySelector('.roiprot-back-tab').textContent === 'Prepare your files'")
+  expect_identical(back_link_text(app), "← Back to Prepare your files")
+
+  # a tab opened by the user hides it
+  app$click("open_guide")
+  app$wait_for_value(input = "page", ignore = list("figure"))
+  expect_identical(back_link_text(app), "")
+})
+
+test_that("on a narrow screen, the back link is at the top right and stays when the sidebar opens", {
+  app <- start_app(width = 420, height = 850)
+  expect_true(sidebar_closed(app))
+  app$set_inputs(page = "guide")
+  app$run_js("document.querySelector('.roiprot-guide [data-roiprot-upload=\"image\"]').click()")
+  expect_identical(outlined_field(app), "upload-image")
+  expect_false(sidebar_closed(app))
+  expect_identical(back_link_text(app), "← Back to How to use")
+  # in sight, in the top bar's second row, at the right of the window
+  box <- unlist(app$get_js(
+    "(() => { const b = document.getElementById('roiprot-back').getBoundingClientRect(); return [b.top, b.right, window.innerWidth]; })()"
+  ))
+  expect_lt(box[1], 120)
+  expect_gt(box[2], box[3] - 40)
+  app$run_js("document.getElementById('roiprot-back').click()")
+  app$wait_for_value(input = "page", ignore = list("figure"))
+  expect_identical(app$get_value(input = "page"), "guide")
+})

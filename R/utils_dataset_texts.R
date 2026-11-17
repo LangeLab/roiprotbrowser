@@ -287,7 +287,7 @@ text_scale_link <- function(open) {
 
 text_downscale_label <- function() "Downsample factor used in QuPath's export"
 
-text_pixel_size_label <- function() "Pixel size of the full-size image (µm, optional, for the scale bar)"
+text_pixel_size_label <- function() "Pixel size of the full-size image (\u00b5m, optional, for the scale bar)"
 
 text_scale_fields_help <- function() {
   "Needed when there is no QuPath project file, or when it does not give the image scale."
