@@ -104,7 +104,7 @@ You need three or four files. Export them once per image, and you're set.
 </aside></div>
 
 <details class="roiprot-section">
-<summary><h2>1. The image</h2><span class="roiprot-section-gist">Export the whole image from QuPath as a PNG, and note the downsample factor.</span></summary>
+<summary><h2>1. The image</h2><span class="roiprot-section-gist">Export the whole image from QuPath as a PNG, with the downsample factor you want.</span></summary>
 <div class="roiprot-row roiprot-row-fill"><div class="roiprot-main">
 
 In QuPath, open your project and the image with your ROIs, then:
@@ -318,7 +318,7 @@ After you upload, **What the app found** (under the figure) tells you what it no
 <ul class="roiprot-check roiprot-check-tick">
 <li><label><input type="checkbox" autocomplete="off">Annotations and detections hidden in the image</label></li>
 <li><label><input type="checkbox" autocomplete="off">Nothing selected when exporting the image</label></li>
-<li><label><input type="checkbox" autocomplete="off">Downsample factor written down</label></li>
+<li><label><input type="checkbox" autocomplete="off">Downsample factor written down, if you have no project file</label></li>
 <li><label><input type="checkbox" autocomplete="off">GeoJSON: all or selected annotations, as a FeatureCollection</label></li>
 <li><label><input type="checkbox" autocomplete="off">ROI names (or classes) match the IDs in the table</label></li>
 <li><label><input type="checkbox" autocomplete="off"><code>project.qpproj</code> at hand, if you have it</label></li>
