@@ -1,0 +1,61 @@
+<!--
+  The "Home" tab of the ROI Protein Browser: the first tab, shown when the
+  app opens, for every user (the v2 welcome page).
+
+  Plain HTML, like the "How to use" page. Edit the words freely; the look
+  is in custom.css (the .roiprot-home classes). The app shows it on the
+  "Home" tab (home_page() in R/fct_help_page.R).
+
+  Words in double curly brackets, e.g. {{saved_mb}}, are filled in by the
+  app from its upload limits. Keep them as they are.
+
+  "Start with your own files" goes to the image's upload field
+  (data-roiprot-upload="image", help_checklists.js); "How to use the app
+  in 2 min" and "How to prepare your files" open their tab
+  (data-roiprot-tab). After any of them, a back link at the top right
+  comes back here (back_link.js).
+
+  To add with the demo data (#32): a "Try it with demo data" button next
+  to "Start with your own files". To add with the publication: how to
+  cite the app.
+-->
+
+<div class="roiprot-home-hero">
+  <img src="www/logo.png" alt="" class="roiprot-home-logo">
+  <h1>ROI Protein Browser</h1>
+  <p class="roiprot-home-lead">
+    See your per-ROI data on the tissue image, and make figures that look exactly like the screen. No coding, and no QuPath needed here.
+  </p>
+  <div class="roiprot-home-actions">
+    <a href="#" class="btn roiprot-button" data-roiprot-upload="image">Start with your own files</a>
+  </div>
+  <p class="roiprot-home-links">
+    New here? <a href="#" data-roiprot-tab="guide">How to use the app in 2 min</a>
+    <span aria-hidden="true">·</span>
+    <a href="#" data-roiprot-tab="help">How to prepare your files</a>
+  </p>
+</div>
+
+<h2>How it works</h2>
+
+<div class="roiprot-home-steps">
+  <div class="roiprot-home-step">
+    <span class="roiprot-guide-num">1</span>
+    <h3>Draw your ROIs in QuPath</h3>
+    <p>As you already do, any shape and any number. Then export the image, the ROI shapes and the project file.</p>
+  </div>
+  <div class="roiprot-home-step">
+    <span class="roiprot-guide-num">2</span>
+    <h3>Measure them anywhere</h3>
+    <p>Proteomics after laser microdissection, other omics, or scores by hand: one row per ROI in a table, or a Spectronaut protein report.</p>
+  </div>
+  <div class="roiprot-home-step">
+    <span class="roiprot-guide-num">3</span>
+    <h3>Explore and make figures</h3>
+    <p>Upload the files here, color the ROIs by any feature, and download PNG, TIFF, PDF or SVG at the size and dpi you need.</p>
+  </div>
+</div>
+
+<p class="roiprot-home-note">
+  Your files are used only in your session and deleted when it ends. Nothing is stored on the server, so save your work before you close the tab.
+</p>

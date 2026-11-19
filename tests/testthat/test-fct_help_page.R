@@ -108,3 +108,24 @@ test_that("the How to use page has the five steps, the tips and the three ways t
   expect_match(page, "Screen image size", fixed = TRUE)
   expect_match(page, "see its ID and value", fixed = TRUE)
 })
+
+test_that("the Home page says what the app does, has a link to start and the links to the help tabs", {
+  page <- as.character(home_page())
+  for (heading in c("ROI Protein Browser", "How it works", "Draw your ROIs in QuPath", "Measure them anywhere",
+                    "Explore and make figures")) {
+    expect_match(page, sprintf(">%s</h", heading), fixed = TRUE, label = heading)
+  }
+  expect_no_match(page, "{{", fixed = TRUE)
+  expect_no_match(page, "Edit the words freely", fixed = TRUE)
+  # "Start with your own files" goes to the image's upload field, which the sidebar has
+  expect_match(page, "data-roiprot-upload=\"image\">Start with your own files</a>", fixed = TRUE)
+  expect_true("image" %in% names(sidebar_field_ids()))
+  # the two help tabs, by the names of their sidebar links
+  expect_match(page, sprintf("data-roiprot-tab=\"guide\">%s</a>", text_guide_link()), fixed = TRUE)
+  expect_match(page, sprintf("data-roiprot-tab=\"help\">%s</a>", text_help_link()), fixed = TRUE)
+  # no demo data (#32) and no citation (the publication) yet
+  expect_no_match(page, "demo data", ignore.case = TRUE)
+  expect_no_match(page, "cite", ignore.case = TRUE)
+  # nothing is kept on the server
+  expect_match(page, "Nothing is stored on the server", fixed = TRUE)
+})

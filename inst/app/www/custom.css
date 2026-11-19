@@ -947,7 +947,99 @@
   flex: 1;
 }
 
+/* The "Home" tab (inst/app/help/home.html): the logo, the app's name, a
+   line on what it does, "Start with your own files" and the links to the
+   help tabs, centred; then the three steps as cards. */
+.roiprot-home {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+}
+.roiprot-home-hero {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+.roiprot-home-logo {
+  height: 6rem;
+  width: auto;
+  margin-bottom: 1rem;
+}
+.roiprot-home-lead {
+  max-width: 38rem;
+  margin: 0.75rem auto 1.75rem;
+  font-size: 1.15rem;
+  color: var(--bs-secondary-color);
+}
+.roiprot-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.roiprot-home-links {
+  margin: 1.25rem 0 0;
+}
+.roiprot-home-links span {
+  margin: 0 0.5rem;
+  color: var(--bs-secondary-color);
+}
+.roiprot-home h2 {
+  margin-bottom: 1rem;
+}
+.roiprot-home-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+.roiprot-home-step {
+  padding: 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 8px;
+}
+.roiprot-home-step h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0.7rem 0 0.35rem;
+}
+.roiprot-home-step p {
+  margin-bottom: 0;
+}
+.roiprot-home-note {
+  margin: 1.5rem 0 0;
+  font-size: 0.92rem;
+  color: var(--bs-secondary-color);
+}
+
+/* A purple button, like the upload bar ("Start with your own files" on
+   "Home") */
+.roiprot-button {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--bs-purple);
+  --bs-btn-border-color: var(--bs-purple);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-purple) 85%, #000);
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--bs-purple) 85%, #000);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: color-mix(in srgb, var(--bs-purple) 75%, #000);
+  --bs-btn-active-border-color: color-mix(in srgb, var(--bs-purple) 75%, #000);
+  --bs-btn-focus-shadow-rgb: 111, 66, 193;
+  --bs-btn-padding-x: 1.4rem;
+  --bs-btn-padding-y: 0.6rem;
+  font-weight: 600;
+}
+
 @media (max-width: 600px) {
+  .roiprot-home {
+    padding-top: 2rem;
+  }
+  /* the two links one under the other, without the dot between them */
+  .roiprot-home-links span {
+    display: none;
+  }
+  .roiprot-home-links a {
+    display: block;
+    margin-top: 0.3rem;
+  }
   .roiprot-guide-mock {
     flex-direction: column;
   }

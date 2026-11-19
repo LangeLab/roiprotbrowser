@@ -12,15 +12,16 @@ app_server <- function(input, output, session) {
 
 	observeEvent(input$open_guide, bslib::nav_select("page", "guide"))
 	observeEvent(input$open_help, bslib::nav_select("page", "help"))
-	# "How to prepare your files" on "How to use", and the back link at the
-	# top right (inst/app/www/back_link.js)
+	# the links to the help tabs on "Home", "How to prepare your files" on
+	# "How to use", and the back link at the top right
+	# (inst/app/www/back_link.js)
 	observeEvent(input$go_to_tab, {
 		tab <- input$go_to_tab
-		if (length(tab) == 1 && tab %in% c("figure", "guide", "help")) bslib::nav_select("page", tab)
+		if (length(tab) == 1 && tab %in% c("home", "figure", "guide", "help")) bslib::nav_select("page", tab)
 	})
 
-	# a "You'll need" line on "How to use", "Go to upload" on "Prepare
-	# your files", or "Save your work" and "Continue saved work" on "How to
+	# "Start with your own files" on "Home", a "You'll need" line on "How
+	# to use", "Go to upload" on "Prepare your files", or "Save your work" and "Continue saved work" on "How to
 	# use", shows that part of the sidebar: the main tab; the page then
 	# opens the sidebar if it is closed (as on a narrow screen), scrolls to
 	# the field and outlines it (inst/app/www/help_checklists.js)

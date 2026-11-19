@@ -1,6 +1,8 @@
 #' The application User-Interface
 #'
-#' Three tabs. "Browse and make figures" (value "figure"): the files and choices in the
+#' Four tabs. "Home" (value "home"), the first, shown when the app opens:
+#' what the app does, a link to start and links to the help tabs (see
+#' `home_page()`). "Browse and make figures" (value "figure"): the files and choices in the
 #' sidebar, the figure and its messages in the main area. "How to use": the
 #' steps in the sidebar, at a glance (see `guide_page()`). "Prepare your
 #' files": how to export the files from QuPath and which feature tables work
@@ -29,6 +31,11 @@ app_ui <- function(request) {
 			# area scroll on their own; the help tabs are pages that scroll
 			fillable = "figure",
 			padding = 0,
+			bslib::nav_panel(
+				"Home",
+				value = "home",
+				div(class = "roiprot-home", home_page(limits))
+			),
 			bslib::nav_panel(
 				"Browse and make figures",
 				value = "figure",

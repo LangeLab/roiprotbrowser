@@ -50,6 +50,11 @@ test_that("with a login, it comes first: a wrong password is refused, the right 
   expect_false(has_element(app, "auth-user_pwd"))
   expect_length(outside_resources(app), 0)
 
+  # the app opens on "Home", as without a login (read from the page:
+  # shinytest2 cannot read the values after shinymanager's reload)
+  expect_identical(app$get_js("document.querySelector('#page a.nav-link.active').getAttribute('data-value')"), "home")
+  app$run_js("document.querySelector('#page a[data-value=\"figure\"]').click()")
+  app$wait_for_js("document.getElementById('figure-figure').offsetParent !== null")
   upload_all_fixtures(app)
   app$wait_for_js("document.querySelectorAll('#figure-figure svg [data-id]').length > 0")
   expect_gt(figure_roi_count(app), 0)

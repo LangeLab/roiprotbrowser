@@ -36,6 +36,21 @@ guide_page <- function(limits = upload_limits()) {
   HTML(help_file_text("use_the_app.html", limits))
 }
 
+#' The "Home" page
+#'
+#' The first tab, shown when the app opens: what the app does, "Start with
+#' your own files" (to the image's upload field), links to the two help
+#' tabs and the three steps of the workflow. The page is an HTML file,
+#' `inst/app/help/home.html` (styled by the `.roiprot-home` classes in
+#' `custom.css`), that can be edited by hand like the other two.
+#'
+#' @inheritParams help_page
+#' @return The page as HTML.
+#' @noRd
+home_page <- function(limits = upload_limits()) {
+  HTML(help_file_text("home.html", limits))
+}
+
 #' A help file's text, without the note at its top, with the limits filled in
 #' @noRd
 help_file_text <- function(file, limits) {

@@ -521,3 +521,38 @@ test_that("Continue saved work and Save your work on How to use go to their part
   expect_identical(app$get_js("document.activeElement.value"), "everything")
   expect_identical(back_link_text(app), "← Back to How to use")
 })
+
+test_that("the app opens on Home, whose links go to the image's upload field and the help tabs, with the back link", {
+  app <- start_app(tab = NULL)
+  expect_identical(app$get_value(input = "page"), "home")
+  app$wait_for_js("document.querySelector('.roiprot-home').offsetParent !== null")
+  expect_identical(app$get_js("document.querySelector('#page a.nav-link.active').textContent.trim()"), "Home")
+  # the first of the four tabs
+  expect_identical(
+    unlist(app$get_js("Array.from(document.querySelectorAll('#page a.nav-link[data-value]')).map(a => a.getAttribute('data-value'))")),
+    c("home", "figure", "guide", "help")
+  )
+
+  # "Start with your own files": the image's field, outlined, with the focus
+  app$run_js("document.querySelector('.roiprot-home [data-roiprot-upload=\"image\"]').click()")
+  expect_identical(outlined_field(app), "upload-image")
+  expect_identical(app$get_value(input = "page"), "figure")
+  expect_identical(app$get_js("document.activeElement.id"), "upload-image")
+  app$wait_for_js("!document.getElementById('roiprot-back').hidden")
+  expect_identical(back_link_text(app), "← Back to Home")
+
+  # back to Home, then its links to the two help tabs
+  app$run_js("document.getElementById('roiprot-back').click()")
+  app$wait_for_value(input = "page", ignore = list("figure"))
+  expect_identical(app$get_value(input = "page"), "home")
+  for (tab in c("guide", "help")) {
+    app$run_js(sprintf("document.querySelector('.roiprot-home [data-roiprot-tab=\"%s\"]').click()", tab))
+    app$wait_for_value(input = "page", ignore = list("home"))
+    expect_identical(app$get_value(input = "page"), tab)
+    app$wait_for_js("!document.getElementById('roiprot-back').hidden")
+    expect_identical(back_link_text(app), "← Back to Home")
+    app$run_js("document.getElementById('roiprot-back').click()")
+    app$wait_for_value(input = "page", ignore = list(tab))
+  }
+  expect_identical(app$get_value(input = "page"), "home")
+})

@@ -94,11 +94,17 @@ stop_edge <- function(profile) {
 #
 # `width` and `height` are the browser window's size when the app starts
 # (the sidebar starts closed below 576 px).
+#
+# The app opens on "Home"; `tab` is the tab shown once it has started:
+# "Browse and make figures" by default, since Shiny draws no output on a
+# tab that is not shown, and most tests look at the figure. With a login
+# the app's page is not there yet, so no tab is chosen.
 start_app <- function(app_fn = function() {
                         library(roiprotbrowser)
                         run_app()
                       },
-                      env = parent.frame(), user = "", password = "", width = 1300, height = 1000) {
+                      env = parent.frame(), user = "", password = "", width = 1300, height = 1000,
+                      tab = if (nzchar(user)) NULL else "figure") {
   skip_on_cran()
   skip_if_not_installed("shinytest2")
   skip_if(
@@ -114,6 +120,7 @@ start_app <- function(app_fn = function() {
     name = "app", load_timeout = 60000, timeout = 20000, width = width, height = height
   )
   withr::defer(app$stop(), envir = env)
+  if (!is.null(tab)) app$set_inputs(page = tab)
   app
 }
 
