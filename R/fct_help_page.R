@@ -44,20 +44,46 @@ guide_page <- function(limits = upload_limits()) {
 #' `inst/app/help/home.html` (styled by the `.roiprot-home` classes in
 #' `custom.css`), that can be edited by hand like the other two.
 #'
+#' With demo data, "Try it with demo data" goes next to "Start with your
+#' own files", with the demo's note and "See a finished figure" (when the
+#' demo has saved work) under them (see `mod_demo_server()`). Without demo
+#' data, neither is there.
+#'
 #' @inheritParams help_page
+#' @param demo From `app_demo_data()`: the demo data, or `NULL`.
 #' @return The page as HTML.
 #' @noRd
-home_page <- function(limits = upload_limits()) {
-  HTML(help_file_text("home.html", limits))
+home_page <- function(limits = upload_limits(), demo = NULL) {
+  HTML(help_file_text("home.html", limits, home_demo_values(demo)))
 }
 
-#' A help file's text, without the note at its top, with the limits filled in
+#' The parts of "Home" for the demo data: `demo_button` and `demo_more`
+#' (the note and "See a finished figure"), empty without demo data
 #' @noRd
-help_file_text <- function(file, limits) {
+home_demo_values <- function(demo) {
+  if (is.null(demo)) return(list(demo_button = "", demo_more = ""))
+  button <- sprintf(
+    "<a href=\"#\" class=\"btn roiprot-button roiprot-button-outline\" data-roiprot-demo=\"files\">%s</a>",
+    text_demo_button()
+  )
+  more <- c(
+    if (!is.null(demo$note)) htmltools::htmlEscape(demo$note),
+    if (!is.null(demo$saved)) sprintf("<a href=\"#\" data-roiprot-demo=\"saved\">%s</a>", text_demo_saved_link())
+  )
+  list(
+    demo_button = button,
+    demo_more = if (length(more) == 0) "" else sprintf("<p class=\"roiprot-home-demo\">%s</p>", paste(more, collapse = " "))
+  )
+}
+
+#' A help file's text, without the note at its top, with the limits (and
+#' any `extra` words) filled in
+#' @noRd
+help_file_text <- function(file, limits, extra = list()) {
   path <- app_sys("app", "help", file)
   text <- paste(readLines(path, encoding = "UTF-8", warn = FALSE), collapse = "\n")
   text <- sub("^\\s*<!--(?s).*?-->", "", text, perl = TRUE)
-  values <- help_page_values(limits)
+  values <- c(help_page_values(limits), extra)
   for (name in names(values)) text <- gsub(sprintf("{{%s}}", name), values[[name]], text, fixed = TRUE)
   Encoding(text) <- "UTF-8"
   text

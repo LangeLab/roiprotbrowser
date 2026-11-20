@@ -6,7 +6,8 @@
 #' sidebar, the figure and its messages in the main area. "How to use": the
 #' steps in the sidebar, at a glance (see `guide_page()`). "Prepare your
 #' files": how to export the files from QuPath and which feature tables work
-#' (see `help_page()`). Links at the top of the sidebar open the two help tabs.
+#' (see `help_page()`). Links at the top of the sidebar open the two help
+#' tabs; with demo data (`run_app(demo_data = ...)`), a third loads it.
 #'
 #' Plain Bootstrap 5, dark at the start, with a light/dark switch in the top
 #' bar. The figure keeps its own colors in both, so the screen matches the
@@ -18,6 +19,7 @@
 #' @noRd
 app_ui <- function(request) {
 	limits <- app_upload_limits()
+	demo <- app_demo_data()
 	tagList(
 		# Leave this function for adding external resources
 		golem_add_external_resources(),
@@ -33,7 +35,7 @@ app_ui <- function(request) {
 			bslib::nav_panel(
 				"Home",
 				value = "home",
-				div(class = "roiprot-home", home_page(limits))
+				div(class = "roiprot-home", home_page(limits, demo))
 			),
 			bslib::nav_panel(
 				"Browse and make figures",
@@ -46,11 +48,12 @@ app_ui <- function(request) {
 					sidebar = bslib::sidebar(
 						width = 360,
 						h5("Your files"),
-						# one block, so the sidebar's gap does not come between the two links
+						# one block, so the sidebar's gap does not come between the links
 						div(
 							class = "roiprot-help-links",
 							p(actionLink("open_guide", text_guide_link())),
-							p(actionLink("open_help", text_help_link()))
+							p(actionLink("open_help", text_help_link())),
+							if (!is.null(demo)) p(demo_link())
 						),
 						# the scale fields stand in for the project file, so they come right under it
 						mod_upload_ui("upload", limits, after_project = mod_dataset_scale_ui("dataset")),

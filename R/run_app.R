@@ -14,6 +14,15 @@
 #'     `table_mb` (sizes in MB), `export_pixels` (the most pixels of
 #'     an exported PNG or TIFF file), `saved_mb` (saved work with the
 #'     files, a zip) and `settings_mb` (a saved settings or style file).
+#'   * `demo_data`: a folder with demo data, e.g. `demo_data =
+#'     "D:/roiprot-demo"`. "Home" then has a "Try it with demo data" button
+#'     (and the sidebar a link) that loads its files with no upload. The
+#'     folder holds a file `demo.txt` that names each file, one per line:
+#'     `image: ...`, `rois: ...`, `project: ...` and `table: ...`, and
+#'     optionally `saved: ...` (saved work with everything, for a "See a
+#'     finished figure" link) and `note: ...` (a line shown with the demo,
+#'     e.g. that its values are made up). The folder is checked when the
+#'     app starts. Without `demo_data`, there is no button.
 #'
 #' See `?golem::get_golem_options` for more details.
 #' @inheritParams shiny::shinyApp
@@ -30,6 +39,10 @@ run_app <- function(
 ) {
 	# read once, when the app starts; never printed or logged
 	login <- app_login()
+	golem_opts <- list(...)
+	# read once, when the app starts, so a mistake in the folder stops the
+	# app here; the sessions get what was read
+	if (!is.null(golem_opts$demo_data)) golem_opts$demo_data <- read_demo_folder(golem_opts$demo_data)
 	with_golem_options(
 		app = shinyApp(
 			ui = locked_ui(app_ui, login),
@@ -39,6 +52,6 @@ run_app <- function(
 			enableBookmarking = enableBookmarking,
 			uiPattern = uiPattern
 		),
-		golem_opts = list(...)
+		golem_opts = golem_opts
 	)
 }

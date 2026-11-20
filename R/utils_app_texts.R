@@ -39,6 +39,38 @@ text_choice_not_used <- function(problem) {
   paste(problem, "The figure is shown without this choice for now.")
 }
 
+# ---- the demo data (#32) --------------------------------------------------------
+
+text_demo_button <- function() {
+  "Try it with demo data"
+}
+
+text_demo_saved_link <- function() {
+  "See a finished figure"
+}
+
+text_from_demo <- function(name) {
+  sprintf("Demo data: \"%s\".", name)
+}
+
+# next to the figure while the demo image is in use; the note is the one
+# in the demo folder's demo.txt
+text_demo_note <- function(note) {
+  paste("Demo data.", note)
+}
+
+text_demo_replace_title <- function() {
+  "Load the demo data?"
+}
+
+text_demo_replace <- function() {
+  "This replaces the files you have loaded. Save your work first if you want to keep it."
+}
+
+text_demo_replace_ok <- function() {
+  "Load the demo data"
+}
+
 # ---- the figure -------------------------------------------------------------------
 
 text_no_figure_yet <- function() {
@@ -90,6 +122,42 @@ text_link_check_failed <- function(version) {
     "differs from the drawing with the image inside. The image is put inside the figure instead,",
     "which is slower. Please report this; it may come from a ggiraph update."
   ), version)
+}
+
+# the demo folder, checked when the app starts (read_demo_folder())
+
+text_demo_no_folder <- function(folder) {
+  sprintf("roiprotbrowser: the demo data folder \"%s\" was not found. Check `demo_data` in run_app().", paste(folder, collapse = " "))
+}
+
+text_demo_no_list <- function(folder) {
+  sprintf(paste(
+    "roiprotbrowser: the demo data folder \"%s\" has no demo.txt. It needs one that names the files,",
+    "one per line: image, rois, project and table (and optionally saved and note), e.g. \"image: demo_image.png\"."
+  ), folder)
+}
+
+text_demo_bad_line <- function(line) {
+  sprintf("roiprotbrowser: this line of the demo data's demo.txt is not \"kind: file name\": \"%s\".", line)
+}
+
+text_demo_unknown_key <- function(key) {
+  sprintf(paste(
+    "roiprotbrowser: the demo data's demo.txt has \"%s\", which the app does not know.",
+    "It knows image, rois, project, table, saved and note."
+  ), key)
+}
+
+text_demo_key_twice <- function(key) {
+  sprintf("roiprotbrowser: the demo data's demo.txt has \"%s\" twice.", key)
+}
+
+text_demo_missing_keys <- function(keys) {
+  sprintf("roiprotbrowser: the demo data's demo.txt does not name the %s.", paste(keys, collapse = ", "))
+}
+
+text_demo_no_file <- function(kind, name) {
+  sprintf("roiprotbrowser: the demo data's file for \"%s\", \"%s\", is not in its folder.", kind, name)
 }
 
 text_link_not_found <- function() {

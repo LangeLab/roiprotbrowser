@@ -46,6 +46,32 @@ Lab testers can ask for the demo data (a zip). Unzip it and then, in the app:
 The `README.txt` in the zip says what is real and what is made up. The
 demo data is for the lab only: please don't share it.
 
+## Run the app with a "Try it with demo data" button
+
+Point the app to a folder with demo data:
+
+```r
+run_app(demo_data = "path/to/demo_data")
+```
+
+"Home" then has a "Try it with demo data" button (and the sidebar a link)
+that loads the demo files in one click, with nothing to download or
+upload. The folder needs a `demo.txt` that names its files, one per line:
+
+```
+image: demo_image_downsample4.png
+rois: demo_rois.geojson
+project: project.qpproj
+table: demo_spectronaut_protein_report.tsv
+saved: roiprot-work-example.zip
+note: The image and ROIs are real; the protein values are made up.
+```
+
+`saved` (saved work with everything, for a "See a finished figure" link)
+and `note` (shown under the button and next to the figure) are optional.
+The app checks the folder when it starts, and never changes or deletes
+its files. See `?run_app`.
+
 ## Details
 
 - Built with [golem](https://thinkr-open.github.io/golem/).

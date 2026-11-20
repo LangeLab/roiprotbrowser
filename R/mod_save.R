@@ -37,8 +37,12 @@
 #'   as `list(content, n)` (`n` counts, so the same work can be put back
 #'   twice); the other modules watch it.
 #'
-#' @return The server returns a reactive with the messages about the work
-#'   put back (for "What the app found").
+#' @return The server returns a list: `messages`, a reactive with the
+#'   messages about the work put back (for "What the app found"), and
+#'   `open(path, note)`, which opens saved work from a file that stays
+#'   where it is (the demo's example, "See a finished figure"), as if it
+#'   were opened here; `note` is the note next to each upload field (a
+#'   function of the file's name).
 #' @noRd
 mod_save_open_ui <- function(id, limits = upload_limits()) {
   ns <- NS(id)
@@ -139,13 +143,14 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
     }
     restore_messages <- reactiveVal(new_messages())
 
-    observeEvent(input$open, {
-      file <- input$open
+    # opens saved work from a file: an upload (deleted once read) or the
+    # demo's example (kept); `note` is the note next to each upload field
+    open_saved <- function(path, uploaded = FALSE, note = text_from_saved_work) {
       result <- withProgress(
         message = "Opening your saved work",
-        read_safely(read_saved_work(file$datapath, limits))
+        read_safely(read_saved_work(path, limits))
       )
-      remove_upload(dirname(file$datapath))
+      if (uploaded) remove_upload(dirname(path))
       pending(NULL)
       if (is.null(result$content)) {
         open_status(result$messages)
@@ -162,11 +167,13 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
         project <- saved_project_part(content)
         upload$use_saved(
           result$files,
-          if (!is.null(project)) list(part = project, fingerprint = content$input_files$files$project)
+          if (!is.null(project)) list(part = project, fingerprint = content$input_files$files$project),
+          note
         )
       }
       pending(content)
-    })
+    }
+    observeEvent(input$open, open_saved(input$open$datapath, uploaded = TRUE))
 
     observeEvent(input$open_too_large, {
       k <- upload_kinds()$saved
@@ -202,7 +209,7 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
 
     exportTestValues(waiting = !is.null(pending()), unsaved = unsaved())
 
-    restore_messages
+    list(messages = restore_messages, open = open_saved)
   })
 }
 

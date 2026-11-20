@@ -112,7 +112,7 @@ test_that("the How to use page has the five steps, the tips and the three ways t
 test_that("the Home page says what the app does, has a link to start and the links to the help tabs", {
   page <- as.character(home_page())
   for (heading in c("ROI Protein Browser", "How it works", "Draw your ROIs in QuPath", "Measure them anywhere",
-                    "Explore and make figures")) {
+                    "Explore and make figures", "How to cite")) {
     expect_match(page, sprintf(">%s</h", heading), fixed = TRUE, label = heading)
   }
   expect_no_match(page, "{{", fixed = TRUE)
@@ -123,9 +123,32 @@ test_that("the Home page says what the app does, has a link to start and the lin
   # the two help tabs, by the names of their sidebar links
   expect_match(page, sprintf("data-roiprot-tab=\"guide\">%s</a>", text_guide_link()), fixed = TRUE)
   expect_match(page, sprintf("data-roiprot-tab=\"help\">%s</a>", text_help_link()), fixed = TRUE)
-  # no demo data (#32) and no citation (the publication) yet
-  expect_no_match(page, "demo data", ignore.case = TRUE)
-  expect_no_match(page, "cite", ignore.case = TRUE)
+  # without demo data, no demo button (#32)
+  expect_no_match(page, "demo", ignore.case = TRUE)
+  # "How to cite" is a placeholder until the publication: change this when the reference is in
+  expect_match(page, "The reference will be here once the paper describing the app is published.", fixed = TRUE)
   # nothing is kept on the server
   expect_match(page, "Nothing is stored on the server", fixed = TRUE)
+})
+
+test_that("with demo data, Home has the demo button, its note and See a finished figure", {
+  demo <- list(saved = list(path = "x.zip", name = "x.zip"), note = "The values are <made up> & real.")
+  page <- as.character(home_page(demo = demo))
+  expect_no_match(page, "{{", fixed = TRUE)
+  # next to "Start with your own files"
+  expect_match(
+    page,
+    "Start with your own files</a>\\s*<a href=\"#\" class=\"btn roiprot-button roiprot-button-outline\" data-roiprot-demo=\"files\">Try it with demo data</a>\\s*</div>",
+    perl = TRUE
+  )
+  # the note, as text
+  expect_match(page, "<p class=\"roiprot-home-demo\">The values are &lt;made up&gt; &amp; real. <a href=\"#\" data-roiprot-demo=\"saved\">See a finished figure</a></p>", fixed = TRUE)
+
+  # no saved work: no link; no note either: no line
+  page <- as.character(home_page(demo = list(note = "Made up.")))
+  expect_match(page, "data-roiprot-demo=\"files\"", fixed = TRUE)
+  expect_no_match(page, "data-roiprot-demo=\"saved\"", fixed = TRUE)
+  page <- as.character(home_page(demo = list()))
+  expect_match(page, "data-roiprot-demo=\"files\"", fixed = TRUE)
+  expect_no_match(page, "roiprot-home-demo", fixed = TRUE)
 })

@@ -82,6 +82,28 @@ test_that("the name and checksum of each file in use are kept", {
   })
 })
 
+test_that("the demo files are read like uploads, with a note, and their folder is never deleted", {
+  demo <- read_demo_folder(local_demo_folder(saved = FALSE))
+  table <- fake_upload("features.tsv")
+  testServer(mod_upload_server, {
+    session$setInputs(table = table)
+    session$returned$use_demo(demo$files)
+    session$flushReact()
+    expect_identical(files_in(session$returned$files()), c(image = TRUE, rois = TRUE, project = TRUE, table = TRUE))
+    expect_identical(session$returned$image()$width, 200L)
+    expect_identical(session$returned$files()$table[c("name", "md5")], fixture_files()$table)
+    expect_match(as.character(output$rois_status$html), "Demo data: \"rois.geojson\"", fixed = TRUE)
+    # the uploaded table it replaced is deleted
+    expect_false(dir.exists(dirname(table$datapath)))
+
+    # replaced by an upload: the demo file stays
+    session$setInputs(image = fake_upload("image.jpg"))
+    expect_true(file.exists(demo$files$image$path))
+  })
+  # nor when the session ends
+  expect_true(all(file.exists(vapply(demo$files, `[[`, "", "path"))))
+})
+
 test_that("files from saved work are read like uploads, with a note next to their field", {
   copy <- function(fixture) fake_upload(fixture)$datapath
   saved <- list(

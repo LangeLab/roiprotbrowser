@@ -23,9 +23,13 @@
 #'   `rois`, `project`, `table` (the reader's result, or `NULL`); `files`, a
 #'   reactive with each file's `name`, `md5` and `path` (`NULL` if none, or
 #'   if it could not be read; a project from saved work has no path); and
-#'   `use_saved(files, project)`, which takes the files of saved work: the
+#'   `use_saved(files, project, note)`, which takes the files of saved work: the
 #'   `image`, `rois` and `table` as `list(path, name)` (`NULL` clears that
-#'   file), and the `project` as `list(part, fingerprint)` or `NULL`.
+#'   file), the `project` as `list(part, fingerprint)` or `NULL`, and the
+#'   note next to each field (a function of the file's name); and
+#'   `use_demo(files)`, which takes the four demo files (`files` of
+#'   `read_demo_folder()`): read the same way, from the demo folder, which
+#'   is never deleted.
 #' @noRd
 mod_upload_ui <- function(id, limits = upload_limits(), after_project = NULL) {
   ns <- NS(id)
@@ -60,10 +64,11 @@ mod_upload_server <- function(id, limits = upload_limits()) {
       for (folder in as.list(folders)) remove_upload(folder)
     })
 
-    # reads a file once, and keeps its folder until it is replaced
-    take_file <- function(kind, path, name, note = NULL) {
+    # reads a file once, and keeps its folder until it is replaced; a file
+    # to keep (the demo data) is never deleted
+    take_file <- function(kind, path, name, note = NULL, keep = FALSE) {
       remove_upload(folders[[kind]])
-      folders[[kind]] <- dirname(path)
+      folders[[kind]] <- if (!keep) dirname(path)
       result <- withProgress(
         message = text_reading(kind),
         read_safely(readers[[kind]](path, limits = limits))
@@ -100,23 +105,31 @@ mod_upload_server <- function(id, limits = upload_limits()) {
 
     # the files of saved work, read as if uploaded; the project file is not
     # in saved work, only what the app read from it
-    use_saved <- function(saved, project) {
+    use_saved <- function(saved, project, note = text_from_saved_work) {
       for (kind in c("image", "rois", "table")) {
         f <- saved[[kind]]
-        if (is.null(f)) clear_file(kind) else take_file(kind, f$path, f$name, text_from_saved_work(f$name))
+        if (is.null(f)) clear_file(kind) else take_file(kind, f$path, f$name, note(f$name))
       }
       clear_file("project")
       if (!is.null(project)) {
         parts$project <- project$part
         files$project <- project$fingerprint
-        status$project <- new_messages("note", text_from_saved_work(project$fingerprint$name))
+        status$project <- new_messages("note", note(project$fingerprint$name))
+      }
+    }
+
+    # the four demo files, read as if uploaded, from their own folder
+    use_demo <- function(demo_files) {
+      for (kind in names(readers)) {
+        f <- demo_files[[kind]]
+        take_file(kind, f$path, f$name, text_from_demo(f$name), keep = TRUE)
       }
     }
 
     exportTestValues(folders = as.list(folders))
     c(
       sapply(names(readers), function(kind) reactive(parts[[kind]]), simplify = FALSE),
-      list(files = reactive(reactiveValuesToList(files)), use_saved = use_saved)
+      list(files = reactive(reactiveValuesToList(files)), use_saved = use_saved, use_demo = use_demo)
     )
   })
 }

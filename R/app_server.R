@@ -44,11 +44,13 @@ app_server <- function(input, output, session) {
 	# ticks the "You'll need" lines of the files that are in
 	observe(session$sendCustomMessage("roiprot_files_in", as.list(files_in(upload$files()))))
 	found <- mod_dataset_server("dataset", upload, column_types, limits, restore)
-	# the dataset's messages, and those about saved work put back
-	messages <- reactive(rbind(found$messages(), restored_messages()))
+	# the dataset's messages, those about saved work put back, and the demo's note
+	messages <- reactive(rbind(found$messages(), saved$messages(), demo_messages()))
 	figure <- mod_figure_server("figure", found$dataset, messages, upload$image, column_types, by_link, restore)
 	settings <- mod_export_server("export", found$dataset, figure$settings, limits, restore)
-	restored_messages <- mod_save_server("save", upload, found, settings, figure$app, column_types, restore, limits)
+	saved <- mod_save_server("save", upload, found, settings, figure$app, column_types, restore, limits)
+	# "Try it with demo data" and "See a finished figure", with run_app(demo_data = ...)
+	demo_messages <- mod_demo_server("demo", app_demo_data(), upload, saved$open)
 }
 
 #' The parts of the sidebar a help tab's link can go to
