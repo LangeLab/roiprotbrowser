@@ -59,6 +59,25 @@ test_that("a range or title cleared just after switching features is cleared", {
   })
 })
 
+test_that("a reply still waiting when the user goes back to a feature stays with its own feature (#35)", {
+  testServer(mod_figure_server, args = figure_server_args(), {
+    session$setInputs(feature = "Vim", color_min = NA, color_max = NA, legend_title = "")
+    session$elapse(700)
+    session$setInputs(color_min = 0, color_max = 10, legend_title = "Vimentin")
+    session$elapse(700)
+
+    # to Gls: the browser's reply (empty fields) still waits its 600 ms
+    # when Vim is shown again (e.g. with the back link), before Vim's reply
+    session$setInputs(feature = "Gls")
+    session$setInputs(color_min = NA, color_max = NA, legend_title = "")
+    session$elapse(100)
+    session$setInputs(feature = "Vim")
+    session$elapse(700)
+    expect_identical(color_range(), list(Vim = list(min = 0, max = 10)))
+    expect_identical(legend_titles(), list(Vim = "Vimentin"))
+  })
+})
+
 test_that("the figure says which image and crop it shows, so the browser knows when to keep the zoom", {
   parts <- fixture_parts()
   image <- reactiveVal(parts$image)

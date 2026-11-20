@@ -118,6 +118,39 @@ test_that("a name in the popup shows that feature, and the header's back link pu
   expect_match(header_text(app), "Actb", fixed = TRUE)
 })
 
+test_that("a name in the popup and the back link draw the figure once, never with no feature (#35)", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  wait_for_feature(app, "Vim")
+  # Vim has its own color range and legend title, which the back link
+  # must bring back at once, not after a drawing with the automatic ones
+  open_section(app, "Colors")
+  app$set_inputs(`figure-color_min` = 1, `figure-color_max` = 6)
+  wait_for_settings(app, function(s) isTRUE(s$color_range$Vim$max == 6))
+  open_section(app, "Legend and scale bar")
+  app$set_inputs(`figure-legend_title` = "Vimentin (a.u.)")
+  wait_for_settings(app, function(s) identical(s$legend_titles$Vim, "Vimentin (a.u.)"))
+  app$wait_for_idle(1000)
+  renders <- figure_renders(app)
+
+  click_roi(app, "roi_1")
+  wait_for_popup(app)
+  app$run_js("document.querySelector(\"#shiny-modal [data-feature='Actb']\").click()")
+  wait_for_popup(app, FALSE)
+  wait_for_feature(app, "Actb")
+  app$wait_for_js("document.querySelector('.roiprot-back-link') !== null")
+
+  # back at once, while the fields' replies for Actb may still wait (600 ms)
+  app$run_js("document.querySelector('.roiprot-back-link').click()")
+  wait_for_feature(app, "Vim")
+  app$wait_for_idle(1500)
+  expect_identical(figure_features(app)[-seq_len(renders)], c("Actb", "Vim"))
+  s <- app$get_value(export = "figure-settings")
+  expect_equal(s$color_range$Vim, list(min = 1, max = 6))
+  expect_identical(s$legend_titles, list(Vim = "Vimentin (a.u.)"))
+})
+
 test_that("the Figure card's header stays at the top while the figure scrolls", {
   app <- start_app()
   upload_all_fixtures(app)

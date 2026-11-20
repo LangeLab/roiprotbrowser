@@ -139,9 +139,24 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       sent <<- choices
       sent_keys <<- d$feature_keys
     })
+    # when the list is sent again with a feature picked (a name in an ROI's
+    # popup, the back link, saved work), the field is empty for a moment on
+    # the way. That is not "no feature": the figure and everything else keep
+    # the feature shown until the new one comes in, so the figure is not
+    # drawn with every ROI grey in between (#35)
+    last_feature <- NA_character_
     feature <- reactive({
       d <- dataset()
-      if (isTRUE(input$feature %in% names(d$features))) input$feature else NA_character_
+      f <- input$feature
+      features <- names(d$features)
+      if (isTRUE(f %in% features)) {
+        last_feature <<- f
+        return(f)
+      }
+      on_the_way <- (is.null(f) || identical(f, "")) && isTRUE(last_feature %in% features)
+      req(!on_the_way, cancelOutput = TRUE)
+      last_feature <<- NA_character_
+      NA_character_
     })
 
     # ---- number or category ----
@@ -180,7 +195,13 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # were last filled for. Saved work does not fill them for its feature
     # before it is shown: the browser sends back what the app writes a
     # moment later, and that reply would come in while the other feature is
-    # still shown
+    # still shown. What the browser sends is kept with the feature the
+    # fields were filled for at that moment, not when the 600 ms wait ends:
+    # a reply that is still waiting when the user goes to another feature
+    # (e.g. with the back link) stays with its own feature (#35). debounce()
+    # reads the fields at once (at priority 100), so the fields are given
+    # their feature before that (priority 200): values that come in with a
+    # new feature are the new feature's
     color_range <- reactiveVal(list())
     range_feature <- reactiveVal(NA_character_)
     fill_range <- function(f) {
@@ -189,10 +210,12 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       updateNumericInput(session, "color_min", value = range$min)
       updateNumericInput(session, "color_max", value = range$max)
     }
-    observeEvent(feature(), fill_range(feature()))
-    typed_range <- debounce(reactive(list(min = input$color_min, max = input$color_max)), 600)
+    observeEvent(feature(), fill_range(feature()), priority = 200)
+    typed_range <- debounce(reactive(list(
+      min = input$color_min, max = input$color_max, feature = isolate(range_feature())
+    )), 600)
     observeEvent(typed_range(), {
-      f <- range_feature()
+      f <- typed_range()$feature
       range <- as_range(typed_range())
       if (is.na(f)) return()
       ranges <- color_range()
@@ -211,7 +234,8 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # name as a hint, when there is none) when the feature changes or saved
     # work is put back; never in reply to typing, as for the label text. As
     # for the color range, it is filled only for the feature shown, and a
-    # typed title belongs to the feature the field was last filled for
+    # typed title belongs to the feature the field was filled for when the
+    # browser sent it
     legend_titles <- reactiveVal(list())
     refill_title <- reactiveVal(0)
     title_feature <- reactiveVal(NA_character_)
@@ -221,13 +245,13 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       title_feature(f)
       title <- if (is.na(f)) "" else isolate(legend_titles())[[f]] %||% ""
       updateTextInput(session, "legend_title", value = title, placeholder = if (is.na(f)) "" else f)
-    })
-    typed_title <- debounce(reactive(input$legend_title), 600)
+    }, priority = 200) # before debounce() reads the field, as for the color range
+    typed_title <- debounce(reactive(list(text = input$legend_title, feature = isolate(title_feature()))), 600)
     observeEvent(typed_title(), {
-      f <- title_feature()
-      text <- typed_title()
+      f <- typed_title()$feature
+      text <- typed_title()$text
       titles <- legend_titles()
-      if (is.na(f) || identical(text, titles[[f]] %||% "")) return()
+      if (is.na(f) || is.null(text) || identical(text, titles[[f]] %||% "")) return()
       titles[[f]] <- if (nzchar(trimws(text))) text else NULL
       legend_titles(titles)
     }, ignoreInit = TRUE)
@@ -532,11 +556,14 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     })
 
     renders <- 0L # how many times the figure was drawn (for the tests)
+    drawn <- character() # the feature of each drawing, NA for none (for the tests)
     figure <- reactive({
       d <- dataset()
       req(d)
+      s <- settings()
       renders <<- renders + 1L
-      widget <- screen_figure(d, settings(), screen_image(), if (by_link) image_url())
+      drawn <<- c(drawn, s$view$feature)
+      widget <- screen_figure(d, s, screen_image(), if (by_link) image_url())
       widget$x$view_area <- view_area()
       widget
     })
@@ -612,6 +639,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     exportTestValues(
       image_links = links,
       figure_renders = renders,
+      figure_features = drawn,
       image_by_link = if (is.null(dataset())) NA else attr(figure(), "image_by_link"),
       settings = current_settings()
     )

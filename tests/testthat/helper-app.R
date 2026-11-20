@@ -257,6 +257,11 @@ figure_renders <- function(app) {
   app$get_value(export = "figure-figure_renders")
 }
 
+# The feature each drawing of the figure showed so far, NA for none.
+figure_features <- function(app) {
+  app$get_value(export = "figure-figure_features")
+}
+
 # Wait until the figure's text includes `text` (e.g. after a typed value,
 # which is used after a short pause).
 wait_for_figure_text <- function(app, text) {
