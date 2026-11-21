@@ -99,3 +99,37 @@ test_that("a report with one quantity does not show Quantity", {
   expect_false(is_shown(app, "dataset-quantity"))
   expect_true(is_shown(app, "dataset-feature_names"))
 })
+
+test_that("a new Quantity or Feature names from draws the figure once, never with no feature", {
+  app <- start_app()
+  upload_fixtures(
+    app, image = "image.png", rois = "rois.geojson", project = "project.qpproj",
+    table = "spectronaut_precursor_report.tsv"
+  )
+  wait_for_figure_text(app, "Gls (P00001;P00001-2)")
+  app$wait_for_idle()
+
+  # proteins to precursors: the field still has the protein's name for a moment
+  before <- figure_renders(app)
+  app$set_inputs(`dataset-quantity` = "EG.TotalQuantity (Settings)")
+  wait_for_figure_text(app, "LMEGEESR")
+  app$wait_for_idle()
+  expect_identical(figure_features(app)[-seq_len(before)], "Gls \u00b7 LMEGEESR/2+ (_LMEGEESR_)")
+
+  # a precursor picked, then its names from protein groups: the same one, renamed
+  app$set_inputs(`figure-feature` = "Vim \u00b7 LLEGEESR/3+")
+  wait_for_settings(app, function(s) identical(s$view$feature, "Vim \u00b7 LLEGEESR/3+"))
+  app$wait_for_idle()
+  before <- figure_renders(app)
+  app$set_inputs(`dataset-feature_names` = "groups")
+  wait_for_settings(app, function(s) identical(s$view$feature, "P00004 \u00b7 LLEGEESR/3+"))
+  app$wait_for_idle()
+  expect_identical(figure_features(app)[-seq_len(before)], "P00004 \u00b7 LLEGEESR/3+")
+
+  # back to proteins
+  before <- figure_renders(app)
+  app$set_inputs(`dataset-quantity` = "PG.Quantity")
+  wait_for_figure_text(app, "P00001")
+  app$wait_for_idle()
+  expect_identical(figure_features(app)[-seq_len(before)], "P00001")
+})

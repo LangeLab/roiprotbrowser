@@ -135,29 +135,51 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       user_picked <- isTRUE(current %in% features) && !identical(current, auto_picked)
       selected <- if (user_picked) current else features[1]
       if (!user_picked) auto_picked <<- selected
-      updateSelectizeInput(session, "feature", choices = choices, selected = selected, server = TRUE)
+      send_features(choices, selected)
       sent <<- choices
       sent_keys <<- d$feature_keys
     })
+    # the list sent with a feature picked; it is shown once the browser
+    # sends it back (see feature() below)
+    send_features <- function(choices, selected) {
+      updateSelectizeInput(session, "feature", choices = choices, selected = selected, server = TRUE)
+      waiting_for <<- if (length(selected) == 1) selected else NA_character_
+    }
     # when the list is sent again with a feature picked (a name in an ROI's
     # popup, the back link, saved work), the field is empty for a moment on
     # the way. That is not "no feature": the figure and everything else keep
     # the feature shown until the new one comes in, so the figure is not
-    # drawn with every ROI grey in between (#35)
+    # drawn with every ROI grey in between (#35). The same when the
+    # features themselves change (another Quantity or "Feature names from",
+    # #33): the field still has the old name, which the new list does not
+    # have, until the feature picked comes in; and while the new list is
+    # not sent yet, the figure waits for it.
     last_feature <- NA_character_
+    waiting_for <- NA_character_
     feature <- reactive({
       d <- dataset()
       f <- input$feature
       features <- names(d$features)
       if (isTRUE(f %in% features)) {
         last_feature <<- f
+        waiting_for <<- NA_character_
         return(f)
       }
-      on_the_way <- (is.null(f) || identical(f, "")) && isTRUE(last_feature %in% features)
+      on_the_way <- ((is.null(f) || identical(f, "")) && isTRUE(last_feature %in% features)) ||
+        isTRUE(waiting_for %in% features) ||
+        (length(features) > 0 && !identical(feature_choices(d), sent))
       req(!on_the_way, cancelOutput = TRUE)
       last_feature <<- NA_character_
       NA_character_
     })
+    # the feature shown, or the one on its way; unlike feature(), it never
+    # stops, for an observer that runs once (saved work put back)
+    feature_now <- function() {
+      tryCatch(feature(), shiny.silent.error = function(e) {
+        features <- names(isolate(dataset())$features)
+        if (isTRUE(waiting_for %in% features)) waiting_for else if (isTRUE(last_feature %in% features)) last_feature else NA_character_
+      })
+    }
 
     # ---- number or category ----
     feature_type <- reactive({
@@ -506,14 +528,14 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       features <- if (is.null(d)) character() else names(d$features)
       f <- content$view$feature
       if (isTRUE(f %in% features)) {
-        updateSelectizeInput(session, "feature", choices = feature_choices(d), selected = f, server = TRUE)
+        send_features(feature_choices(d), f)
       } else {
-        f <- feature()
+        f <- feature_now()
       }
-      # the fields show the range of the feature shown now; the saved
-      # feature's range comes in when it is shown
+      # the fields show the range of the feature shown now (or on its way);
+      # the saved feature's range comes in when it is shown
       color_range(content$color_range)
-      fill_range(feature())
+      fill_range(feature_now())
       legend_titles(content$legend_titles)
       refill_title(refill_title() + 1)
       label_edits(content$labels$texts)
@@ -589,11 +611,11 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       removeModal()
       d <- dataset()
       f <- input$details_feature
-      current <- feature()
+      current <- feature_now()
       if (is.null(d) || !isTRUE(f %in% names(d$features)) || identical(f, current)) return()
       back_to(current)
       jumped_to(f)
-      updateSelectizeInput(session, "feature", choices = feature_choices(d), selected = f, server = TRUE)
+      send_features(feature_choices(d), f)
     })
     # (the list is sent again with the clicked name, and may be empty for a
     # moment on the way: that is not another pick)
@@ -610,7 +632,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       back_to(NA_character_)
       jumped_to(NA_character_)
       if (is.null(d) || !isTRUE(f %in% names(d$features))) return()
-      updateSelectizeInput(session, "feature", choices = feature_choices(d), selected = f, server = TRUE)
+      send_features(feature_choices(d), f)
     })
     output$figure_header <- renderUI({
       f <- feature()

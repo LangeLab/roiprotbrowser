@@ -295,12 +295,16 @@ wait_for_export_settings <- function(app, check, timeout = 30) {
 }
 
 # Wait until an exported test value passes a check. On a timeout, the last
-# value is shown, so a failure says what was different.
+# value is shown, so a failure says what was different. A value that cannot
+# be read for a moment (e.g. while the feature picked is on its way to the
+# browser and back, when the figure waits for it) is tried again.
 wait_for_export <- function(app, name, check, timeout, words) {
   end <- Sys.time() + timeout
   repeat {
-    value <- app$get_value(export = name)
-    if (isTRUE(check(value))) return(invisible(TRUE))
+    value <- tryCatch(app$get_value(export = name), error = function(e) {
+      structure(list(), not_read = conditionMessage(e))
+    })
+    if (is.null(attr(value, "not_read")) && isTRUE(check(value))) return(invisible(TRUE))
     if (Sys.time() > end) {
       stop(
         "timeout reached when waiting for ", words, ". Last value:\n",
