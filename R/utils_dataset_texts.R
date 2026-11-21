@@ -159,16 +159,33 @@ text_no_features <- function() {
 
 # ---- Spectronaut report ---------------------------------------------------------
 
-text_spectronaut_read <- function(n_proteins, n_samples, unused) {
+#' What was read from a Spectronaut report, e.g. "Spectronaut precursor
+#' report: 4,521 proteins (PG.Quantity) in 24 samples. ..."
+#'
+#' @param report_level What the report is of: "protein", "peptide" or
+#'   "precursor".
+#' @param n_features,level The features shown, and their level.
+#' @param quantity The quantity shown, said only when the report has more
+#'   than one (otherwise `NULL`).
+#' @noRd
+text_spectronaut_read <- function(report_level, n_features, level, n_samples, unused, quantity = NULL) {
   sprintf(
-    "Spectronaut protein report: %s in %s. Each sample is linked to the ROI whose name is part of the sample's name.%s",
-    count_text(n_proteins, "protein"), count_text(n_samples, "sample"),
+    "Spectronaut %s report: %s%s in %s. Each sample is linked to the ROI whose name is part of the sample's name.%s",
+    report_level, count_text(n_features, level), if (is.null(quantity)) "" else sprintf(" (%s)", quantity),
+    count_text(n_samples, "sample"),
     if (length(unused) == 0) "" else sprintf(
       " %s not used (%s).",
       if (length(unused) == 1) "1 column is" else paste(format_count(length(unused)), "columns are"),
       format_examples(unused)
     )
   )
+}
+
+#' "a", "a and b", "a, b and c"
+#' @noRd
+and_list <- function(x) {
+  if (length(x) <= 1) return(paste(x, collapse = ""))
+  paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
 }
 
 text_spectronaut_unreadable <- function() {
@@ -180,8 +197,21 @@ text_spectronaut_unreadable <- function() {
 
 text_spectronaut_not_report <- function() {
   paste(
-    "This is not a Spectronaut protein report: it needs a PG.ProteinGroups column",
-    "and one PG.Quantity column per sample."
+    "This is not a Spectronaut report the app can read: it needs a PG.ProteinGroups column",
+    "and quantity columns, either one per sample (e.g. \"[1] run_1.d.PG.Quantity\")",
+    "or an R.FileName column with e.g. PG.Quantity or EG.TotalQuantity."
+  )
+}
+
+#' The quantities of a report, when it has several
+#' @param choices From `spectronaut_quantity_choices()`.
+#' @noRd
+text_spectronaut_quantities <- function(choices) {
+  levels <- tolower(sub(":.*$", "", names(choices)))
+  sprintf(
+    "The report has %s: %s. Choose the one that colors the ROIs with Quantity, below your files.",
+    paste(format_count(length(choices)), if (length(choices) == 1) "quantity" else "quantities"),
+    and_list(sprintf("%s for %s", unname(choices), levels))
   )
 }
 
@@ -189,10 +219,10 @@ text_spectronaut_no_proteins <- function() {
   "The Spectronaut report has column names but no proteins. Please export it again."
 }
 
-text_spectronaut_not_number <- function(n) {
+text_spectronaut_not_number <- function(n, quantities = "PG.Quantity") {
   sprintf(
-    "%s in the PG.Quantity columns %s not a number, so %s read as missing.",
-    count_text(n, "value"), if (n == 1) "is" else "are", if (n == 1) "it is" else "they are"
+    "%s in the %s columns %s not a number, so %s read as missing.",
+    count_text(n, "value"), and_list(quantities), if (n == 1) "is" else "are", if (n == 1) "it is" else "they are"
   )
 }
 

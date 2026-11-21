@@ -199,6 +199,68 @@ sn_lines <- c(
 )
 writeBin(charToRaw(paste0(paste(sn_lines, collapse = "\r\n"), "\r\n")), file.path(out_dir, "spectronaut_report.tsv"))
 
+# ---- Spectronaut precursor report, long layout (made-up values) ----------------
+# The layout of a Spectronaut report at precursor level, as exported in the
+# lab: one row per precursor and run, the run in R.FileName (no "[n]" and no
+# ".d"), the protein's columns, PG.Quantity (the protein's value, repeated on
+# each of its precursors' rows) and EG.TotalQuantity (Settings) (the
+# precursor's). 5 runs, roi_1 to roi_5; roi_6 has none.
+# Gls (P00001) has LMEGEESR twice at charge 2: once plain, once with an
+# oxidized M, so their names are shared and get the modified sequence.
+# Gls (P00002) shares the gene with P00001. Vim has LLEGEESR at charges 2 and
+# 3. Actb's precursor is NaN in roi_3 and has no row in roi_4.
+pr_runs <- sprintf("20260101_XX_madeup_IF_roi_%d_Slot2-%d_1_%d", 1:5, 1:5, 2000 + 1:5)
+pr_precursors <- data.frame(
+  group = c("P00001;P00001-2", "P00001;P00001-2", "P00002", "P00004", "P00004", "P00005"),
+  gene = c("Gls", "Gls", "Gls", "Vim;Vim2", "Vim;Vim2", "Actb"),
+  name = c("GLS_MOUSE", "GLS_MOUSE", "GLS2_MOUSE", "VIME_MOUSE", "VIME_MOUSE", "ACTB_MOUSE"),
+  description = c(
+    "Glutaminase;Isoform 2 of Glutaminase", "Glutaminase;Isoform 2 of Glutaminase", "Glutaminase, other form",
+    "Vimentin", "Vimentin", "Actin, cytoplasmic 1"
+  ),
+  sequence = c("LMEGEESR", "LMEGEESR", "VSDAAGK", "LLEGEESR", "LLEGEESR", "AGFAGDDAPR"),
+  modified = c("_LMEGEESR_", "_LM[Oxidation (M)]EGEESR_", "_VSDAAGK_", "_LLEGEESR_", "_LLEGEESR_", "_AGFAGDDAPR_"),
+  charge = c(2, 2, 2, 2, 3, 2)
+)
+# one value per precursor (rows) and run (columns); NA: no row in that run
+pr_values <- rbind(
+  c(50, 60, 70, 80, 90),
+  c(5, 6, 7, 8, 9),
+  c(30, 30, 30, 30, 30),
+  c(1024, 512, 256, 128, 64),
+  c(100, 50, 25, 12.5, 6.25),
+  c(16, 32, NaN, NA, 128)
+)
+# the protein's value: its highest precursor in that run
+pr_protein <- function(run) {
+  v <- pr_values[, run]
+  sapply(pr_precursors$group, function(g) {
+    x <- v[pr_precursors$group == g & !is.na(v) & !is.nan(v)]
+    if (length(x) == 0) NaN else max(x)
+  })
+}
+pr_header <- c(
+  "R.Condition", "R.FileName", "PG.Genes", "PG.ProteinAccessions", "PG.ProteinDescriptions", "PG.ProteinGroups",
+  "PG.ProteinNames", "PG.Qvalue", "PG.Quantity", "PEP.StrippedSequence", "EG.ModifiedSequence", "EG.Qvalue",
+  "EG.IsImputed", "EG.TotalQuantity (Settings)", "FG.Charge"
+)
+pr_lines <- paste(pr_header, collapse = "\t")
+for (run in seq_along(pr_runs)) {
+  protein <- pr_protein(run)
+  for (i in seq_len(nrow(pr_precursors))) {
+    if (is.na(pr_values[i, run]) && !is.nan(pr_values[i, run])) next
+    p <- pr_precursors[i, ]
+    pr_lines <- c(pr_lines, paste(c(
+      "tumor", pr_runs[run], p$gene, p$group, p$description, p$group, p$name, "0.001",
+      format(protein[[i]]), p$sequence, p$modified, "0.0005", "False", format(pr_values[i, run]), p$charge
+    ), collapse = "\t"))
+  }
+}
+writeBin(
+  charToRaw(paste0(paste(pr_lines, collapse = "\r\n"), "\r\n")),
+  file.path(out_dir, "spectronaut_precursor_report.tsv")
+)
+
 # ---- image (PNG, 200 x 200 = full size / 20) ---------------------------------
 # Dark background with brighter shapes where the ROIs are, so a misaligned
 # overlay is easy to spot by eye.

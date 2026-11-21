@@ -87,3 +87,11 @@ test_that("app_dataset() passes the Spectronaut choices on", {
   d <- app_dataset(parts, list(feature_names = "groups", log2 = TRUE))$dataset
   expect_identical(d$features$P00004[1], 10)
 })
+
+test_that("app_dataset() passes the quantity on", {
+  parts <- fixture_parts()
+  parts$table <- read_feature_table(test_path("fixtures", "spectronaut_precursor_report.tsv"))
+  d <- app_dataset(parts, list(quantity = "EG.TotalQuantity (Settings)"))$dataset
+  expect_identical(d$table$quantity, "EG.TotalQuantity (Settings)")
+  expect_true("Vim \u00b7 LLEGEESR/2+" %in% names(d$features))
+})

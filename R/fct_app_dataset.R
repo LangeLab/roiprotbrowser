@@ -10,7 +10,7 @@
 #' @param parts The readers' results: `image`, `rois`, `project`, `table`
 #'   (each `NULL` if not uploaded or not readable).
 #' @param choices Choices made in the app: `id_source`, `id_column`,
-#'   `feature_names`, `log2`, `image_name`, `downscale`, `pixel_size_um`
+#'   `feature_names`, `log2`, `quantity`, `image_name`, `downscale`, `pixel_size_um`
 #'   (`NULL` if not made), and
 #'   `column_types` (features switched between number and category, e.g.
 #'   `list(Score = "category")`; switches for features that are not in
@@ -33,7 +33,8 @@ app_dataset <- function(parts, choices = list(), limits = upload_limits()) {
           id_source = choices$id_source, id_column = choices$id_column,
           image_name = choices$image_name, downscale = choices$downscale,
           pixel_size_um = choices$pixel_size_um,
-          feature_names = choices$feature_names, log2 = isTRUE(choices$log2), limits = limits
+          feature_names = choices$feature_names, log2 = isTRUE(choices$log2),
+          quantity = choices$quantity, limits = limits
         )
         set_column_types(dataset, types[names(types) %in% names(dataset$features)])
       },

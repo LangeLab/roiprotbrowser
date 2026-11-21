@@ -6,8 +6,10 @@
 #'   column, except for a Spectronaut report, where the ROI names are found
 #'   in the sample names), showing the app's choice, or "Choose" when it
 #'   needs one;
-#' * for a Spectronaut report: "Feature names from" (gene names, protein
-#'   groups or protein names) and the box "Show log2 values";
+#' * for a Spectronaut report: "Quantity" (only when it has several, e.g.
+#'   PG.Quantity for proteins and EG.TotalQuantity for precursors), "Feature
+#'   names from" (gene names, protein groups or protein names) and the box
+#'   "Show log2 values";
 #' * a picker when the QuPath project file has several images;
 #' * fields for the downsample factor and the pixel size, when there is no
 #'   project file or its sizes do not fit the image (the pixel size also
@@ -33,8 +35,8 @@
 #' @return The server returns a list: `dataset` (a reactive with the
 #'   dataset or `NULL`), `messages` (a reactive with its messages) and
 #'   `choices` (a reactive with the choices made by hand: `id_source`,
-#'   `id_column`, `feature_names`, `log2`, `image_name`, `downscale`,
-#'   `pixel_size_um`; `NULL` where the app chose).
+#'   `id_column`, `feature_names`, `log2`, `quantity`, `image_name`,
+#'   `downscale`, `pixel_size_um`; `NULL` where the app chose).
 #' @noRd
 mod_dataset_ui <- function(id) {
   ns <- NS(id)
@@ -53,6 +55,11 @@ mod_dataset_ui <- function(id) {
     ),
     conditionalPanel(
       "output.show_spectronaut", ns = ns,
+      # only for a report with several quantities, e.g. proteins and precursors
+      conditionalPanel(
+        "output.show_quantity", ns = ns,
+        selectInput(ns("quantity"), "Quantity", choices = NULL)
+      ),
       selectInput(ns("feature_names"), "Feature names from", choices = spectronaut_name_choices_all()),
       checkboxInput(ns("log2"), "Show log2 values", value = FALSE),
       helpText(text_log2_help())
@@ -101,17 +108,19 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
                                restore = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     choices <- reactiveValues(
-      id_source = NULL, id_column = NULL, feature_names = NULL, log2 = NULL, image_name = NULL
+      id_source = NULL, id_column = NULL, feature_names = NULL, log2 = NULL, quantity = NULL, image_name = NULL
     )
     # a new ROI file or table: the app chooses the ROI ID again
     observeEvent(list(upload$rois(), upload$table()), {
       choices$id_source <- NULL
       choices$id_column <- NULL
     })
-    # a new table starts with gene names and the report's values
+    # a new table starts with its first quantity, gene names and the
+    # report's values
     observeEvent(upload$table(), {
       choices$feature_names <- NULL
       choices$log2 <- NULL
+      choices$quantity <- NULL
     })
     observeEvent(upload$project(), choices$image_name <- NULL, ignoreNULL = FALSE)
 
@@ -127,8 +136,8 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     observeEvent(restore(), {
       saved <- restore()$content$input_files$choices
       if (is.null(saved)) return()
-      for (name in c("id_source", "id_column", "feature_names", "image_name")) {
-        choices[[name]] <- if (is.na(saved[[name]])) NULL else saved[[name]]
+      for (name in c("id_source", "id_column", "feature_names", "quantity", "image_name")) {
+        choices[[name]] <- if (is.na(saved[[name]] %||% NA)) NULL else saved[[name]]
       }
       choices$log2 <- if (isTRUE(saved$log2)) TRUE
       updateNumericInput(session, "downscale", value = saved$downscale)
@@ -158,6 +167,9 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
         )
       }
       if (identical(d$table$format, "spectronaut")) {
+        if (length(d$table$quantity_choices) > 1) {
+          updateSelectInput(session, "quantity", choices = d$table$quantity_choices, selected = d$table$quantity)
+        }
         updateSelectInput(session, "feature_names", choices = d$table$name_choices, selected = d$table$feature_names)
         updateCheckboxInput(session, "log2", value = d$table$log2)
       }
@@ -181,6 +193,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     pick("id_column", function(d) d$id$column)
     pick("image_name", function(d) d$scale$image_name)
     pick("feature_names", function(d) d$table$feature_names)
+    pick("quantity", function(d) d$table$quantity)
     observeEvent(input$log2, {
       d <- dataset()
       if (!is.null(d) && !identical(isTRUE(input$log2), isTRUE(d$table$log2))) choices$log2 <- isTRUE(input$log2)
@@ -194,6 +207,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       !is.null(table) && !identical(table$format, "spectronaut")
     })
     output$show_spectronaut <- reactive(identical(dataset()$table$format, "spectronaut"))
+    output$show_quantity <- reactive(length(dataset()$table$quantity_choices) > 1)
     output$show_image_name <- reactive({
       project <- upload$project()
       !is.null(project) && nrow(project$images) > 1
@@ -217,7 +231,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     output$show_pixel_size <- reactive(pixel_size_needed() && opened())
     output$show_scale_link <- pixel_size_needed
     for (name in c(
-      "show_id", "show_id_column", "show_spectronaut", "show_image_name",
+      "show_id", "show_id_column", "show_spectronaut", "show_quantity", "show_image_name",
       "show_downscale", "show_pixel_size", "show_scale_link"
     )) {
       outputOptions(output, name, suspendWhenHidden = FALSE)

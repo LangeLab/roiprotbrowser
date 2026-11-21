@@ -15,6 +15,31 @@ real_files <- function(pattern) {
   files[!empty]
 }
 
+# The real tables, those whose rows link to the ROIs of the first ROI file
+# first (local-data/ can hold a table of another sample), the smallest first
+# (the app checks upload the first one; a precursor report is large).
+# Worked out once per run.
+linked_tables <- local({
+  found <- NULL
+  function() {
+    if (!is.null(found)) return(found)
+    tables <- real_files("\\.(csv|tsv|txt)$")
+    rois_files <- real_files("\\.geojson$")
+    if (length(tables) > 1 && length(rois_files) > 0) {
+      rois <- read_rois(rois_files[1])$rois
+      linked <- vapply(tables, function(path) {
+        table <- read_feature_table(path)
+        match <- if (identical(table$format, "spectronaut")) "piece" else "exact"
+        !identical(find_roi_id(rois, table$table, match = match)$status, "needs a choice")
+      }, logical(1))
+      if (any(!linked)) message(sprintf("smoke: %d table(s) that do not link to the ROIs put last", sum(!linked)))
+      tables <- tables[order(!linked, file.size(tables))]
+    }
+    found <<- tables
+    tables
+  }
+})
+
 # Build the dataset; with several project images, use the one whose shape
 # fits (names are not printed).
 smoke_dataset <- function(image, rois, project, table) {
@@ -123,7 +148,7 @@ test_that("smoke: a dataset is built from the real files, and the ROIs line up",
   images <- real_files("\\.(png|jpe?g|tiff?)$")
   rois_files <- real_files("\\.geojson$")
   projects <- real_files("\\.qpproj$")
-  tables <- real_files("\\.(csv|tsv|txt)$")
+  tables <- linked_tables()
   skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
   rois <- read_rois(rois_files[1])
   project <- if (length(projects) > 0) read_qupath_project(projects[1])
@@ -156,12 +181,41 @@ test_that("smoke: a dataset is built from the real files, and the ROIs line up",
   }
 })
 
+test_that("smoke: each quantity of a Spectronaut report with several is built, with an ROI's details (#33)", {
+  skip_if_not(dir.exists(local_data), "local-data/ is missing")
+  images <- real_files("\\.(png|jpe?g|tiff?)$")
+  rois_files <- real_files("\\.geojson$")
+  projects <- real_files("\\.qpproj$")
+  skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
+  tables <- Filter(function(t) identical(t$format, "spectronaut") && length(t$quantities) > 1, lapply(linked_tables(), read_feature_table))
+  skip_if(length(tables) == 0, "no real Spectronaut report with several quantities")
+  image <- read_image(images[1])
+  rois <- read_rois(rois_files[1])
+  project <- if (length(projects) > 0) read_qupath_project(projects[1])
+  for (i in seq_along(tables)) {
+    message(sprintf("smoke report %d: %.0f MB in memory once read", i, as.numeric(utils::object.size(tables[[i]])) / 2^20))
+    for (quantity in names(tables[[i]]$quantities)) {
+      seconds <- system.time(d <- build_dataset(image, rois, project, tables[[i]], quantity = quantity))[["elapsed"]]
+      expect_identical(d$table$quantity, quantity)
+      expect_false("problem" %in% d$messages$level)
+      expect_identical(d$needs, character())
+      linked <- which(!is.na(d$rois$id))[1]
+      summary_s <- system.time(summary <- roi_summary(d, d$rois$id[linked]))[["elapsed"]]
+      message(sprintf(
+        "smoke report %d, a %s quantity: %d features, %d of %d ROIs with a row, built in %.2f s; an ROI's details in %.2f s",
+        i, tables[[i]]$quantities[[quantity]]$level, sum(!names(d$features) %in% d$measurements),
+        sum(!is.na(d$rois$id)) - length(d$matching$rois_without_row), nrow(d$rois), seconds, summary_s
+      ))
+    }
+  }
+})
+
 test_that("smoke: figures are drawn from the real files, and the stand-in lands where the image is", {
   skip_if_not(dir.exists(local_data), "local-data/ is missing")
   images <- real_files("\\.(png|jpe?g|tiff?)$")
   rois_files <- real_files("\\.geojson$")
   projects <- real_files("\\.qpproj$")
-  tables <- real_files("\\.(csv|tsv|txt)$")
+  tables <- linked_tables()
   skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
   rois <- read_rois(rois_files[1])
   project <- if (length(projects) > 0) read_qupath_project(projects[1])
@@ -212,7 +266,7 @@ test_that("smoke: the app loads the real files and draws features, with the imag
   images <- real_files("\\.(png|jpe?g|tiff?)$")
   rois_files <- real_files("\\.geojson$")
   projects <- real_files("\\.qpproj$")
-  tables <- real_files("\\.(csv|tsv|txt)$")
+  tables <- linked_tables()
   skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
   # feature names are used to pick features, never printed
   features <- if (length(tables) > 0) names(read_feature_table(tables[1])$table)[-1]
@@ -265,7 +319,7 @@ test_that("smoke: crop and labels work on the real files", {
   images <- real_files("\\.(png|jpe?g|tiff?)$")
   rois_files <- real_files("\\.geojson$")
   projects <- real_files("\\.qpproj$")
-  tables <- real_files("\\.(csv|tsv|txt)$")
+  tables <- linked_tables()
   skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
   rois <- read_rois(rois_files[1])
   project <- if (length(projects) > 0) read_qupath_project(projects[1])
@@ -306,7 +360,7 @@ test_that("smoke: in the app, labels, the opacity slider and \"Crop to this view
   images <- real_files("\\.(png|jpe?g|tiff?)$")
   rois_files <- real_files("\\.geojson$")
   projects <- real_files("\\.qpproj$")
-  tables <- real_files("\\.(csv|tsv|txt)$")
+  tables <- linked_tables()
   skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
   # the largest image: the slowest case
   i <- which.max(file.size(images))
@@ -387,7 +441,7 @@ test_that("smoke: figures are exported from the real files in every format", {
   images <- real_files("\\.(png|jpe?g|tiff?)$")
   rois_files <- real_files("\\.geojson$")
   projects <- real_files("\\.qpproj$")
-  tables <- real_files("\\.(csv|tsv|txt)$")
+  tables <- linked_tables()
   skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
   rois <- read_rois(rois_files[1])
   project <- if (length(projects) > 0) read_qupath_project(projects[1])
@@ -446,7 +500,7 @@ test_that("smoke: the app downloads a figure and a zip from the real files", {
   images <- real_files("\\.(png|jpe?g|tiff?)$")
   rois_files <- real_files("\\.geojson$")
   projects <- real_files("\\.qpproj$")
-  tables <- real_files("\\.(csv|tsv|txt)$")
+  tables <- linked_tables()
   skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
   features <- if (length(tables) > 0) names(read_feature_table(tables[1])$table)[-1]
   # the largest image: the slowest case
@@ -490,7 +544,7 @@ test_that("smoke: work saved from the real files opens again the same", {
   images <- real_files("\\.(png|jpe?g|tiff?)$")
   rois_files <- real_files("\\.geojson$")
   projects <- real_files("\\.qpproj$")
-  tables <- real_files("\\.(csv|tsv|txt)$")
+  tables <- linked_tables()
   skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
   folder <- withr::local_tempdir(tmpdir = tempdir())
 
@@ -581,7 +635,7 @@ test_that("smoke: the main path in the app; everything and settings only come ba
   images <- real_files("\\.(png|jpe?g|tiff?)$")
   rois_files <- real_files("\\.geojson$")
   projects <- real_files("\\.qpproj$")
-  tables <- real_files("\\.(csv|tsv|txt)$")
+  tables <- linked_tables()
   skip_if(length(images) == 0 || length(rois_files) == 0, "no real image or GeoJSON file")
   features <- if (length(tables) > 0) names(read_feature_table(tables[1])$table)[-1]
   i <- which.max(file.size(images))

@@ -2,7 +2,7 @@
 % Please edit documentation in R/fct_read_feature_table.R
 \name{spectronaut_feature_names}
 \alias{spectronaut_feature_names}
-\title{Feature names for the proteins of a Spectronaut report}
+\title{Feature names for the features of a Spectronaut report}
 \usage{
 spectronaut_feature_names(proteins, from = "genes")
 }
@@ -13,11 +13,13 @@ spectronaut_feature_names(proteins, from = "genes")
 "names" (`PG.ProteinNames`).}
 }
 \value{
-One name per protein.
+One name per feature.
 }
 \description{
 Each protein is named by the first entry of the chosen column (e.g.
 "Arxes1" for "Arxes1;Arxes2"). An empty entry gives the first protein
-group ID. A name that two proteins share gets the protein group in
-brackets, e.g. "Gls (D3Z7P3-2)", so every protein has its own name.
+group ID. A peptide or precursor adds its sequence, and a precursor its
+charge, e.g. "Vim · LLEGEESR/2+". A name that two features share
+gets the protein group in brackets, e.g. "Gls (D3Z7P3-2)" (a precursor
+gets its modified sequence), so every feature has its own name.
 }

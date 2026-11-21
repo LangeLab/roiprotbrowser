@@ -30,7 +30,8 @@ run_app()
 
 The app opens in your browser. The "How to use" tab gives the steps at a
 glance, and "Prepare your files" shows how to export the files from QuPath
-(and which feature tables work, including a Spectronaut protein report).
+(and which feature tables work, including Spectronaut protein, peptide and
+precursor reports).
 
 ## If you want to test with the demo data
 

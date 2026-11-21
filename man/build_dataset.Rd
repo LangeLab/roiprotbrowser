@@ -16,6 +16,7 @@ build_dataset(
   pixel_size_um = NULL,
   feature_names = NULL,
   log2 = FALSE,
+  quantity = NULL,
   column_types = NULL,
   limits = upload_limits()
 )
@@ -51,6 +52,10 @@ names come from, "genes" (`PG.Genes`, the default), "groups"
 \item{log2}{For a Spectronaut report: `TRUE` shows the log2 of each
 value (values of 0 or less become missing). Not used for other tables.}
 
+\item{quantity}{For a Spectronaut report with several quantities: the
+one shown, e.g. "PG.Quantity" (the default, if the report has it) or
+"EG.TotalQuantity (Settings)". Not used for other tables.}
+
 \item{column_types}{Column types set by hand, e.g.
 `c(Score = "category")`; see [set_column_types()].}
 
@@ -70,12 +75,15 @@ A `roiprot_dataset`: a list with
     measurements (the others come from the table);
   * `feature_keys`: one key per feature that stays the same when the
     feature names change (for a Spectronaut report, "protein:" and the
-    protein group; otherwise the name), named by feature;
+    protein group, or for a precursor "precursor:" with its protein
+    group, modified sequence and charge; otherwise the name), named by
+    feature;
   * `feature_labels`: how each feature is shown in lists, e.g. "Nova2 -
     A0A1W2P872" for a protein (otherwise its name), named by feature;
   * `table`: the table's `format` ("wide", "spectronaut" or `NA` with
-    no table), and for a Spectronaut report `feature_names` and `log2`
-    as used, and `name_choices` (see `spectronaut_name_choices()`);
+    no table), and for a Spectronaut report `feature_names`, `log2` and
+    `quantity` as used, `name_choices` (see `spectronaut_name_choices()`)
+    and `quantity_choices` (see `spectronaut_quantity_choices()`);
   * `id`: the ROI ID choice: `source`, `column`, `status` ("found",
     "set by hand", "no table" or "needs a choice") and `options` (how
     well name and class match);
@@ -118,9 +126,10 @@ if names are unique, otherwise the class.
 **Spectronaut report.** Each sample (a row once the report is turned
 around) is linked to the ROI whose ID is a whole piece of the sample's
 name, e.g. "tumor_1" in "run_IF_tumor_1_Slot1-39" (not in
-"run_IF_tumor_10_Slot1-52"). The proteins are named from the column
-chosen in `feature_names`, and `log2` shows log2 values instead of the
-report's.
+"run_IF_tumor_10_Slot1-52"). The quantity chosen in `quantity` colors
+the ROIs (e.g. `PG.Quantity` for proteins, `EG.TotalQuantity (Settings)`
+for precursors), the features are named from the column chosen in
+`feature_names`, and `log2` shows log2 values instead of the report's.
 
 **Scale.** The downsample factor is the full-resolution size from the
 QuPath project file divided by the image size, for width and height

@@ -2,7 +2,7 @@ test_that("the help page has the QuPath export steps, the downsample rule and th
   page <- as.character(help_page())
   for (heading in c("Prepare your files", "1. The image", "Which downsample factor?", "2. The ROI file (GeoJSON)",
                     "3. The QuPath project file", "4. The feature table", "Option A: your own table",
-                    "Option B: a Spectronaut protein report", "What the app checks", "Size limits")) {
+                    "Option B: a Spectronaut report", "What the app checks", "Size limits")) {
     expect_match(page, sprintf(">%s</h", heading), fixed = TRUE, label = heading)
   }
   for (step in c("Rendered RGB (with overlays)", "Hide all annotations and detections", "nothing is selected",
@@ -15,6 +15,9 @@ test_that("the help page has the QuPath export steps, the downsample rule and th
                  # the Spectronaut report: the columns it needs, and how samples find their ROI
                  "PG.ProteinGroups", "one <code>PG.Quantity</code> column per sample", "tab-separated",
                  "must contain its QuPath ROI name", "Feature names from", "Show log2 values",
+                 # a precursor report, and the choice of quantity (#33)
+                 "one row per precursor and run", "<code>R.FileName</code>", "<strong>Quantity</strong>",
+                 sprintf("the limit is %s MB", upload_limits()$table_mb),
                  # the values are not normalized by the app: that is chosen in Spectronaut
                  "does not normalize them", "cross-run normalization", "is your responsibility")) {
     expect_match(page, step, fixed = TRUE, label = step)

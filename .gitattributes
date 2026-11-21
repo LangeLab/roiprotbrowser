@@ -1,2 +1,3 @@
 # Spectronaut writes Windows line endings; the made-up report keeps them
 tests/testthat/fixtures/spectronaut_report.tsv -text
+tests/testthat/fixtures/spectronaut_precursor_report.tsv -text

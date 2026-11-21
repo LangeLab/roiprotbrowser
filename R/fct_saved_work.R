@@ -20,7 +20,8 @@
 #' * `input_files`: `files`, the `name` and `md5` checksum of each file
 #'   (`image`, `rois`, `project`, `table`; `null` if not uploaded);
 #'   `choices`, made by hand when reading them (`id_source`, `id_column`,
-#'   `feature_names` and `log2` for a Spectronaut report, `image_name`,
+#'   `feature_names`, `log2` and `quantity` for a Spectronaut report
+#'   (`quantity` added Nov 21, 2026; older files have none), `image_name`,
 #'   `downscale`, `pixel_size_um`; `null` where the app chose on its own);
 #'   and `column_types`, the features switched between number
 #'   and category.
@@ -458,6 +459,7 @@ choice_specs <- function() {
       "column the protein names come from", NA_character_, names(spectronaut_name_columns), na_ok = TRUE
     ),
     log2 = spec_flag("log2 values", FALSE),
+    quantity = spec_text("quantity of the Spectronaut report", NA_character_),
     image_name = spec_text("image in the QuPath project", NA_character_),
     downscale = spec_positive("downsample factor"),
     pixel_size_um = spec_positive("pixel size")

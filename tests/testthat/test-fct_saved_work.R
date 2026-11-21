@@ -13,7 +13,7 @@ test_that("settings saved and opened again are the same, with every part", {
   expect_identical(content$input_files$files, fixture_files())
   expect_identical(content$input_files$choices, list(
     id_source = "name", id_column = "ROI", feature_names = NA_character_, log2 = FALSE,
-    image_name = NA_character_, downscale = NA_real_, pixel_size_um = NA_real_
+    quantity = NA_character_, image_name = NA_character_, downscale = NA_real_, pixel_size_um = NA_real_
   ))
   expect_identical(content$input_files$column_types, list(Actb = "category"))
   expect_identical(content$scale$factor_x, 20)
@@ -35,10 +35,11 @@ test_that("a choice the app could not use is not saved, so the file opens again"
 
 test_that("the Spectronaut choices are saved and open again", {
   content <- saved_work("settings", figure_settings(), inputs = list(
-    choices = list(feature_names = "groups", log2 = TRUE)
+    choices = list(feature_names = "groups", log2 = TRUE, quantity = "EG.TotalQuantity (Settings)")
   ))
   expect_identical(content$input_files$choices$feature_names, "groups")
   expect_true(content$input_files$choices$log2)
+  expect_identical(content$input_files$choices$quantity, "EG.TotalQuantity (Settings)")
   expect_identical(reopened(content)$input_files$choices, content$input_files$choices)
   bad <- saved_work("settings", figure_settings(), inputs = list(choices = list(feature_names = "descriptions")))
   expect_identical(bad$input_files$choices$feature_names, NA_character_)

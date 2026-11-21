@@ -14,7 +14,7 @@ read_feature_table(
 \item{path}{Table file (e.g. CSV or TSV).}
 
 \item{format}{Table format: "auto", "wide" (ROIs as rows) or
-"spectronaut" (Spectronaut's protein report).}
+"spectronaut" (a Spectronaut report).}
 
 \item{limits}{Upload limits; see `upload_limits()`.}
 }
@@ -23,11 +23,15 @@ A list with `table` (a data frame; number columns are numeric,
   category columns are text), `column_types` (a named character vector,
   "number" or "category" for each column), `messages` (a data frame
   with columns `level` and `text`) and `format`. A Spectronaut report
-  also has `proteins` (one row per protein feature, in the table's
-  order: `groups`, `genes`, `names`, as in the report's `PG.` columns,
-  `NA` where the report has no such column) and `id_column` (the column
-  with the samples). If the file cannot be used, the function stops with
-  a plain-language message.
+  also has `proteins` (one row per feature, in the table's order:
+  `groups`, `genes`, `names`, as in the report's `PG.` columns, `NA`
+  where the report has no such column; for a peptide or precursor also
+  `sequence`, `modified` and `charge`; and `key`), `id_column` (the
+  column with the samples), `quantity` (the quantity in `table`),
+  `quantities` (each quantity's `table`, `proteins` and `level`:
+  "protein", "peptide" or "precursor") and `read_texts` (the note on
+  what was read, per quantity). If the file cannot be used, the function
+  stops with a plain-language message.
 }
 \description{
 Reads a table of per-ROI values ("features"). Two formats are read:
@@ -39,19 +43,25 @@ Reads a table of per-ROI values ("features"). Two formats are read:
   are missing values. Each column is detected as number or category.
   Column names are kept as they are; only exactly repeated names get a
   number added, so every feature has its own name.
-* **spectronaut**: Spectronaut's protein report (one row per protein,
-  one `PG.Quantity` column per sample). It is turned around into one row
-  per sample, with the sample's name in a column "Spectronaut sample"
-  (without the `[1] ` at the start and the `.PG.Quantity` at the end).
-  Each sample is linked to the QuPath ROI whose name is a whole piece of
-  the sample's name (see `build_dataset()`). The proteins are named by
-  their gene (see [spectronaut_feature_names()]; another name column can
-  be chosen in `build_dataset()`). `NaN` and `Filtered` are missing
-  values.
+* **spectronaut**: a Spectronaut report, in the pivot layout (e.g. the
+  protein report: one row per protein, one `PG.Quantity` column per
+  sample) or the long layout (e.g. a precursor report: one row per
+  precursor and run, the run in `R.FileName`). Each quantity it has
+  (e.g. `PG.Quantity`, `EG.TotalQuantity (Settings)`) is turned around
+  into one row per sample, with the sample's name in a column
+  "Spectronaut sample" (without the `[1] ` at the start and the quantity
+  at the end), and one column per protein, peptide or precursor, as the
+  quantity's level. Each sample is linked to the QuPath ROI whose name is
+  a whole piece of the sample's name (see `build_dataset()`). The
+  features are named by their gene, with a peptide's sequence (see
+  [spectronaut_feature_names()]; another name column, and another
+  quantity, can be chosen in `build_dataset()`). `NaN` and `Filtered`
+  are missing values.
 
 With `format = "auto"` (the default), a table with a `PG.ProteinGroups`
-column and columns ending in `.PG.Quantity` is a Spectronaut report;
-any other table is wide.
+column and quantity columns (`[n] <run>.PG.Quantity` and the like, or
+`R.FileName` with e.g. `PG.Quantity`) is a Spectronaut report; any
+other table is wide.
 
 The reading itself is done by one small function per table format (see
 `table_readers`), so a new format only needs one more reader.

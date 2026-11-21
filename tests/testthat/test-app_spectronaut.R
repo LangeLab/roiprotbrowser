@@ -68,3 +68,34 @@ test_that("a wide table still shows the table column with the ROI ID", {
   expect_true(is_shown(app, "dataset-id_column"))
   expect_false(is_shown(app, "dataset-feature_names"))
 })
+
+test_that("a report with several quantities offers Quantity, and precursors can color the ROIs (#33)", {
+  app <- start_app()
+  upload_fixtures(
+    app, image = "image.png", rois = "rois.geojson", project = "project.qpproj",
+    table = "spectronaut_precursor_report.tsv"
+  )
+  wait_for_figure_text(app, "Gls (P00001;P00001-2)")
+  expect_true(is_shown(app, "dataset-quantity"))
+  expect_identical(app$get_value(input = "dataset-quantity"), "PG.Quantity")
+  expect_match(app$get_text("#figure-messages"), "4 proteins (PG.Quantity) in 5 samples", fixed = TRUE)
+  expect_match(app$get_text("#figure-messages"), "The report has 2 quantities", fixed = TRUE)
+
+  app$set_inputs(`dataset-quantity` = "EG.TotalQuantity (Settings)")
+  wait_for_figure_text(app, "Gls \u00b7 LMEGEESR/2+ (_LMEGEESR_)")
+  expect_match(app$get_text("#figure-messages"), "6 precursors (EG.TotalQuantity (Settings)) in 5 samples", fixed = TRUE)
+  app$set_inputs(`figure-feature` = "Vim \u00b7 LLEGEESR/3+")
+  app$wait_for_js("document.querySelector('#figure-feature').parentElement.querySelector('.selectize-input .item').innerText.includes('LLEGEESR/3+')")
+  expect_identical(shown_feature_label(app), "Vim \u00b7 LLEGEESR/3+ \u00b7 P00004")
+  # "Feature names from" still works on precursors, keeping the one shown
+  app$set_inputs(`dataset-feature_names` = "groups")
+  wait_for_settings(app, function(s) identical(s$view$feature, "P00004 \u00b7 LLEGEESR/3+"))
+})
+
+test_that("a report with one quantity does not show Quantity", {
+  app <- start_app()
+  upload_spectronaut(app)
+  wait_for_figure_text(app, "Gls (P00001;P00001-2)")
+  expect_false(is_shown(app, "dataset-quantity"))
+  expect_true(is_shown(app, "dataset-feature_names"))
+})

@@ -310,3 +310,40 @@ test_that("build_dataset() says the ROI IDs of a Spectronaut report are in the s
   d <- build_dataset(parts$image, parts$rois, parts$project, parts$table, id_source = "name")
   expect_true(any(grepl("None of the ROIs' annotation names are part of the sample names", d$messages$text, fixed = TRUE)))
 })
+
+# ---- Spectronaut report with several quantities (#33) --------------------------
+
+precursor_dataset <- function(...) {
+  parts <- fixture_parts()
+  parts$table <- read_feature_table(test_path("fixtures", "spectronaut_precursor_report.tsv"))
+  build_dataset(parts$image, parts$rois, parts$project, parts$table, ...)
+}
+
+test_that("build_dataset() shows the chosen quantity, with its features and its note", {
+  proteins <- precursor_dataset()
+  expect_identical(proteins$table$quantity, "PG.Quantity")
+  expect_identical(proteins$features$Vim, c(1024, 512, 256, 128, 64, NA))
+  expect_length(proteins$table$quantity_choices, 2)
+
+  d <- precursor_dataset(quantity = "EG.TotalQuantity (Settings)")
+  expect_identical(d$table$quantity, "EG.TotalQuantity (Settings)")
+  expect_identical(d$features[["Vim \u00b7 LLEGEESR/3+"]], c(100, 50, 25, 12.5, 6.25, NA))
+  expect_identical(d$feature_keys[["Vim \u00b7 LLEGEESR/3+"]], "precursor:P00004|_LLEGEESR_|3")
+  expect_identical(d$feature_labels[["Vim \u00b7 LLEGEESR/3+"]], "Vim \u00b7 LLEGEESR/3+ \u00b7 P00004")
+  expect_true(any(startsWith(d$messages$text, "Spectronaut precursor report: 6 precursors (EG.TotalQuantity (Settings))")))
+  expect_false(any(grepl("4 proteins", d$messages$text, fixed = TRUE)))
+  expect_output(print(d), "Table: Spectronaut report; EG.TotalQuantity (Settings); named from PG.Genes", fixed = TRUE)
+  # protein groups first: the label adds the gene
+  groups <- precursor_dataset(quantity = "EG.TotalQuantity (Settings)", feature_names = "groups")
+  expect_identical(groups$feature_labels[["P00004 \u00b7 LLEGEESR/3+"]], "P00004 \u00b7 LLEGEESR/3+ \u00b7 Vim")
+  expect_identical(groups$feature_keys[["P00004 \u00b7 LLEGEESR/3+"]], d$feature_keys[["Vim \u00b7 LLEGEESR/3+"]])
+  # log2 works on precursors too
+  logged <- precursor_dataset(quantity = "EG.TotalQuantity (Settings)", log2 = TRUE)
+  expect_identical(logged$features[["Vim \u00b7 LLEGEESR/2+"]][1:5], c(10, 9, 8, 7, 6))
+})
+
+test_that("a quantity the report does not have gives the first one", {
+  d <- precursor_dataset(quantity = "PG.IBAQ")
+  expect_identical(d$table$quantity, "PG.Quantity")
+  expect_identical(spectronaut_dataset(quantity = "EG.TotalQuantity (Settings)")$table$quantity, "PG.Quantity")
+})

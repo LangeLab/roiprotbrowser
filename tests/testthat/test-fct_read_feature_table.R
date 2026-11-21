@@ -124,7 +124,7 @@ test_that("a wide table stays wide, and a table that is not a report cannot be r
   expect_identical(read_feature_table(test_path("fixtures", "features.csv"))$format, "wide")
   expect_error(
     read_feature_table(test_path("fixtures", "features.csv"), format = "spectronaut"),
-    "not a Spectronaut protein report", class = "roiprot_problem"
+    "not a Spectronaut report the app can read", class = "roiprot_problem"
   )
 })
 
@@ -158,4 +158,112 @@ test_that("spectronaut_name_choices() offers only the columns a report has", {
     spectronaut_name_choices(proteins),
     c("Gene names (PG.Genes)" = "genes", "Protein groups (PG.ProteinGroups)" = "groups")
   )
+})
+
+# ---- Spectronaut report, long layout, several quantities (#33) ---------------
+
+test_that("read_feature_table() finds a long Spectronaut report and reads each quantity", {
+  res <- read_feature_table(test_path("fixtures", "spectronaut_precursor_report.tsv"))
+  expect_identical(res$format, "spectronaut")
+  expect_identical(names(res$quantities), c("PG.Quantity", "EG.TotalQuantity (Settings)"))
+  expect_identical(
+    spectronaut_quantity_choices(res$quantities),
+    c("Proteins: PG.Quantity" = "PG.Quantity", "Precursors: EG.TotalQuantity (Settings)" = "EG.TotalQuantity (Settings)")
+  )
+  # PG.Quantity first: one column per protein, as in a protein report
+  expect_identical(res$quantity, "PG.Quantity")
+  expect_identical(names(res$table), c("Spectronaut sample", "Gls (P00001;P00001-2)", "Gls (P00002)", "Vim", "Actb"))
+  expect_identical(res$table[["Spectronaut sample"]][1], "20260101_XX_madeup_IF_roi_1_Slot2-1_1_2001")
+  expect_identical(res$table$Vim, c(1024, 512, 256, 128, 64))
+  # NaN in roi_3, no row in roi_4: both missing
+  expect_identical(res$table$Actb, c(16, 32, NA, NA, 128))
+  expect_identical(unname(res$column_types[-1]), rep("number", 4))
+})
+
+test_that("a precursor is named by its gene, sequence and charge; a shared name gets the modified sequence", {
+  q <- read_feature_table(test_path("fixtures", "spectronaut_precursor_report.tsv"))$quantities[["EG.TotalQuantity (Settings)"]]
+  expect_identical(q$level, "precursor")
+  expect_identical(names(q$table), c(
+    "Spectronaut sample",
+    "Gls \u00b7 LMEGEESR/2+ (_LMEGEESR_)", "Gls \u00b7 LMEGEESR/2+ (_LM[Oxidation (M)]EGEESR_)",
+    "Gls \u00b7 VSDAAGK/2+", "Vim \u00b7 LLEGEESR/2+", "Vim \u00b7 LLEGEESR/3+", "Actb \u00b7 AGFAGDDAPR/2+"
+  ))
+  expect_identical(q$table[["Vim \u00b7 LLEGEESR/3+"]], c(100, 50, 25, 12.5, 6.25))
+  expect_identical(q$proteins$key[5], "precursor:P00004|_LLEGEESR_|3")
+  expect_identical(
+    spectronaut_feature_names(q$proteins, "groups")[4:5],
+    c("P00004 \u00b7 LLEGEESR/2+", "P00004 \u00b7 LLEGEESR/3+")
+  )
+})
+
+test_that("read_feature_table() says what it read from a report with several quantities", {
+  res <- read_feature_table(test_path("fixtures", "spectronaut_precursor_report.tsv"))
+  expect_identical(res$messages$text, c(
+    paste(
+      "Spectronaut precursor report: 4 proteins (PG.Quantity) in 5 samples. Each sample is linked to the ROI",
+      "whose name is part of the sample's name. 6 columns are not used (R.Condition, PG.ProteinAccessions,",
+      "PG.ProteinDescriptions and 3 more)."
+    ),
+    paste(
+      "The report has 2 quantities: PG.Quantity for proteins and EG.TotalQuantity (Settings) for precursors.",
+      "Choose the one that colors the ROIs with Quantity, below your files."
+    )
+  ))
+  expect_match(res$read_texts[["EG.TotalQuantity (Settings)"]], "6 precursors (EG.TotalQuantity (Settings)) in 5 samples", fixed = TRUE)
+})
+
+test_that("a pivot report with several quantities offers each, and a report with one offers none", {
+  path <- withr::local_tempfile(fileext = ".tsv")
+  writeLines(c(
+    "PG.ProteinGroups\tPG.Genes\t[1] run_roi_1.d.PG.Quantity\t[2] run_roi_2.d.PG.Quantity\t[1] run_roi_1.d.PG.IBAQ\t[2] run_roi_2.d.PG.IBAQ\t[1] run_roi_1.d.PG.Qvalue",
+    "P1\tVim\t10\t20\t1\t2\t0.01",
+    "P2\tActb\t30\tNaN\t3\t4\t0.01"
+  ), path)
+  res <- read_feature_table(path)
+  expect_identical(names(res$quantities), c("PG.Quantity", "PG.IBAQ"))
+  expect_identical(res$quantities$PG.IBAQ$table$Vim, c(1, 2))
+  expect_identical(res$quantities$PG.IBAQ$table[["Spectronaut sample"]], c("run_roi_1", "run_roi_2"))
+  expect_identical(res$table$Actb, c(30, NA))
+  # a per-sample column that is not a quantity is not used, named once
+  expect_match(res$messages$text[1], "1 column is not used (PG.Qvalue)", fixed = TRUE)
+  one <- read_feature_table(test_path("fixtures", "spectronaut_report.tsv"))
+  expect_identical(names(one$quantities), "PG.Quantity")
+  expect_identical(nrow(one$messages), 1L)
+})
+
+test_that("PEP.Quantity gives one feature per peptide, named by its gene and sequence", {
+  path <- withr::local_tempfile(fileext = ".tsv")
+  writeLines(c(
+    "R.FileName\tPG.ProteinGroups\tPG.Genes\tPG.Quantity\tPEP.StrippedSequence\tPEP.Quantity\tEG.ModifiedSequence\tFG.Charge\tEG.TotalQuantity (Settings)",
+    # one Vim peptide with two precursors: its PEP.Quantity is on both rows
+    "run_roi_1\tP4\tVim\t1000\tLLEGEESR\t300\t_LLEGEESR_\t2\t200",
+    "run_roi_1\tP4\tVim\t1000\tLLEGEESR\t300\t_LLEGEESR_\t3\t100",
+    "run_roi_1\tP5\tActb\t50\tAGFAGDDAPR\t50\t_AGFAGDDAPR_\t2\t50",
+    "run_roi_2\tP4\tVim\t800\tLLEGEESR\t240\t_LLEGEESR_\t2\t160",
+    "run_roi_2\tP4\tVim\t800\tLLEGEESR\t240\t_LLEGEESR_\t3\t80"
+  ), path)
+  res <- read_feature_table(path)
+  expect_identical(
+    unname(spectronaut_quantity_choices(res$quantities)), c("PG.Quantity", "PEP.Quantity", "EG.TotalQuantity (Settings)")
+  )
+  q <- res$quantities$PEP.Quantity
+  expect_identical(q$level, "peptide")
+  expect_identical(names(q$table), c("Spectronaut sample", "Vim · LLEGEESR", "Actb · AGFAGDDAPR"))
+  expect_identical(q$table[["Vim · LLEGEESR"]], c(300, 240))
+  expect_identical(q$table[["Actb · AGFAGDDAPR"]], c(50, NA))
+  expect_identical(q$proteins$key, c("peptide:P4|LLEGEESR", "peptide:P5|AGFAGDDAPR"))
+  expect_match(res$messages$text[2], "PEP.Quantity for peptides", fixed = TRUE)
+})
+
+test_that("a precursor can be found by EG.PrecursorId, and modifications are taken off its sequence", {
+  path <- withr::local_tempfile(fileext = ".tsv")
+  writeLines(c(
+    "R.FileName\tPG.ProteinGroups\tPG.Genes\tEG.PrecursorId\tEG.TotalQuantity (Settings)",
+    "run_roi_1\tP1\tVim\t_LM[Oxidation (M)]EK_.2\t5",
+    "run_roi_2\tP1\tVim\t_LM[Oxidation (M)]EK_.2\t6"
+  ), path)
+  res <- read_feature_table(path)
+  expect_identical(res$quantity, "EG.TotalQuantity (Settings)")
+  expect_identical(names(res$table), c("Spectronaut sample", "Vim \u00b7 LMEK/2+"))
+  expect_identical(strip_modifications(c("_M[Oxidation (M)]EK_", "_C(cam)AR_")), c("MEK", "CAR"))
 })

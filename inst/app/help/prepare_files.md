@@ -85,7 +85,7 @@ You need three or four files. Export them once per image, and you're set.
 | Image | A smaller copy of the whole image, from QuPath (PNG is best) | Yes |
 | ROI file | The ROI shapes, as GeoJSON, from QuPath | Yes |
 | QuPath project file | `project.qpproj`, from your QuPath project folder | Recommended: it gives the app the image scale. Without it, you type the downsample factor yourself |
-| Feature table | Your own table, or a Spectronaut protein report | Yes, unless the ROI file has QuPath measurements |
+| Feature table | Your own table, or a Spectronaut report (protein, peptide or precursor) | Yes, unless the ROI file has QuPath measurements |
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -208,7 +208,7 @@ Upload `project.qpproj` from your QuPath project folder, as it is. The app only 
 </details>
 
 <details class="roiprot-section">
-<summary><h2>4. The feature table</h2><span class="roiprot-section-gist">Your own CSV or TSV table, one row per ROI, or a Spectronaut protein report as it is.</span></summary>
+<summary><h2>4. The feature table</h2><span class="roiprot-section-gist">Your own CSV or TSV table, one row per ROI, or a Spectronaut report as it is.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
 Two options: your own table, or a Spectronaut report straight out of Spectronaut.
@@ -237,11 +237,11 @@ Two options: your own table, or a Spectronaut report straight out of Spectronaut
 
 <div class="roiprot-row"><div class="roiprot-main">
 
-### Option B: a Spectronaut protein report
+### Option B: a Spectronaut report
 
 Upload it as it is, no need to change anything. The app recognizes it and flips it around, so each sample becomes a row.
 
-**The format:** Spectronaut's protein report, as a tab-separated text file (`.tsv` or `.txt`), with **one row per protein** and these columns:
+**The format:** a Spectronaut report, as a tab-separated text file (`.tsv` or `.txt`). The protein report is the simplest, with **one row per protein** and these columns:
 
 - `PG.ProteinGroups` (needed);
 - **one `PG.Quantity` column per sample** (needed), named like `[1] run_tumor_1.d.PG.Quantity`;
@@ -252,9 +252,13 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 | P20152 | Vim | 1520.3 | 980.1 |
 | Q9Z0X1 | Aifm1 | NaN | 210.7 |
 
+**A precursor or peptide report works too.** Either with one quantity column per sample, as above, or with **one row per precursor and run**: the run in `R.FileName` (needed), and the quantities as columns, e.g. `PG.Quantity` and `EG.TotalQuantity (Settings)`. A precursor is named by its gene, sequence and charge, e.g. `Vim · LLEGEESR/2+`; a peptide by its gene and sequence. These reports are large: the limit is {{table_mb}} MB.
+
+**Several quantities?** If the report has more than one (e.g. `PG.Quantity` for proteins and `EG.TotalQuantity (Settings)` for precursors, or `PG.IBAQ`), choose the one that colors the ROIs with **Quantity**, below your files. `PG.Quantity` is shown first.
+
 **Name your samples after your ROIs.** Each sample's name must contain its QuPath ROI name, as a whole piece: `tumor_1` is found in `run_tumor_1_slot3`, but not in `run_tumor_10_slot3`. Samples that match no ROI (or two) are listed, so you can check them.
 
-**Good to know:** gene names are used as feature names at first. You can switch to protein groups or protein names with **Feature names from**, below your files. Values are PG.Quantity as in the report; tick **Show log2 values** to see them as log2. `NaN` and `Filtered` are missing values.
+**Good to know:** gene names are used as feature names at first. You can switch to protein groups or protein names with **Feature names from**, below your files. Values are as in the report; tick **Show log2 values** to see them as log2. `NaN` and `Filtered` are missing values.
 
 **Normalization is up to you.** The app shows the values as they are in the report and does not normalize them. Depending on your Spectronaut settings, they may not be normalized either. Want them normalized across runs? Choose **cross-run normalization** in Spectronaut's analysis settings before you export the report. **Show log2 values** only changes the scale; it does not normalize. This also matters when you click an ROI: its list of proteins most above the other ROIs compares the values as they are. Checking that the values suit your question is your responsibility.
 
