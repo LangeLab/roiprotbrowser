@@ -123,7 +123,8 @@ A `roiprot_dataset`: a list with
     `status` ("found", "set by hand" or "no column"), `options` (each
     column tried, with how many rows and features it matched), and
     `rows_without_feature`, `duplicate_ids`, `case_ignored`,
-    `features_without_row`; otherwise `NULL`;
+    `features_without_row`, and for a Spectronaut report `proteins`
+    (each feature's `genes` and `groups`); otherwise `NULL`;
   * `needs`: what is still needed: "roi_id", "scale", or nothing;
   * `messages`: all messages, the readers' first (`level`, `text`).
 

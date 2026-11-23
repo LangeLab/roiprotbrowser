@@ -27,6 +27,18 @@ text_metadata_column_label <- function() {
   "Metadata column with the feature names"
 }
 
+text_feature_table_title <- function() {
+  "Feature table"
+}
+
+text_feature_table_empty <- function() {
+  paste(
+    "To see your features here, upload a feature metadata table under \"Your files\": one row",
+    "per feature, with results of your own analysis (e.g. p-values). Then sort and search the",
+    "features, and click one to show it on the map."
+  )
+}
+
 # ---- reading and matching ----------------------------------------------------------
 
 text_metadata_unreadable <- function() {

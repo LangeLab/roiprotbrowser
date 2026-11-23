@@ -10,6 +10,7 @@ Imports:
     colourpicker,
     config,
     data.table,
+    DT,
     gdtools,
     ggiraph,
     ggplot2,

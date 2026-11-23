@@ -30,7 +30,8 @@
 #'
 #' A click on an ROI opens a popup with its details (see [roi_summary()]);
 #' a name in its lists shows that feature, and the Figure card's header,
-#' which names the feature shown, gets a link one step back (#27).
+#' which names the feature shown, gets a link one step back (#27). A row
+#' clicked in the feature table (#21, `show_feature`) does the same.
 #'
 #' @param id Module ID.
 #' @param dataset,messages Reactives from `mod_dataset_server()`.
@@ -50,6 +51,10 @@
 #' @param zoom_image `TRUE` to zoom only the image, not the legend (see
 #'   `zoom_image_only()`); the figure carries it (`zoom_image`) for the
 #'   browser.
+#' @param show_feature A reactive with a feature to show, picked elsewhere
+#'   (a row of the feature table, `mod_feature_table_server()`), as
+#'   `list(feature, n)` (`n` counts the picks, so the same feature picked
+#'   again counts too); or `NULL`.
 #'
 #' @return The server returns a list of reactives: `settings` (the current
 #'   settings, including the image opacity) and `app` (the app's own
@@ -101,7 +106,7 @@ mod_figure_ui <- function(id) {
 #' @rdname mod_figure_controls_ui
 #' @noRd
 mod_figure_server <- function(id, dataset, messages, image, column_types = reactiveVal(list()), by_link = TRUE,
-                              restore = reactive(NULL), zoom_image = TRUE) {
+                              restore = reactive(NULL), zoom_image = TRUE, show_feature = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     # the feature names, sent again only when they change; a feature the
     # user picked stays, otherwise the first one is shown. Each feature is
@@ -626,16 +631,20 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # a name in the popup's lists: the map shows it, with one step back to
     # the feature shown before; the back link goes once used or when the
     # user picks another feature
-    observeEvent(input$details_feature, {
-      removeModal()
+    jump_to <- function(f) {
       d <- dataset()
-      f <- input$details_feature
       current <- feature_now()
       if (is.null(d) || !isTRUE(f %in% names(d$features)) || identical(f, current)) return()
       back_to(current)
       jumped_to(f)
       send_features(feature_choices(d), f)
+    }
+    observeEvent(input$details_feature, {
+      removeModal()
+      jump_to(input$details_feature)
     })
+    # a row clicked in the feature table (#21): the same, with the same way back
+    observeEvent(show_feature(), jump_to(show_feature()$feature))
     # (the list is sent again with the clicked name, and may be empty for a
     # moment on the way: that is not another pick)
     observeEvent(feature(), {

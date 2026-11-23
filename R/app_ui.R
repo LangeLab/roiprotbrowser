@@ -69,7 +69,8 @@ app_ui <- function(request) {
 						# one block, outlined after "Save your work" on "How to use"
 						div(class = "roiprot-save", h5("Save your work"), mod_save_ui("save", limits))
 					),
-					mod_figure_ui("figure")
+					# the feature table, in a sidebar on the right of the figure (#21)
+					mod_feature_table_ui("features", mod_figure_ui("figure"))
 				)
 			),
 			bslib::nav_panel(

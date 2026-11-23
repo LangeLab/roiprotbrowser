@@ -93,6 +93,9 @@ metadata_match_kinds <- c("name", "groups", "genes", "names")
 #'     `case_ignored`: the features matched only when case is ignored;
 #'     `features_without_row`: features without a row (QuPath measurements
 #'     left out, unless all features are);
+#'   * `proteins`: for a Spectronaut report, each feature's `genes` and
+#'     `groups` as in the report (`NA` for a QuPath measurement), one row
+#'     per feature; otherwise `NULL`;
 #'   * `messages`.
 #' @noRd
 match_feature_metadata <- function(metadata, features, table = NULL, measurements = character(), id_column = NULL) {
@@ -123,7 +126,8 @@ match_feature_metadata <- function(metadata, features, table = NULL, measurement
   result <- list(
     values = NULL, column_types = metadata$column_types, id_column = NA_character_, by = NA_character_,
     status = "no column", options = options, rows_without_feature = character(), duplicate_ids = character(),
-    case_ignored = character(), features_without_row = character()
+    case_ignored = character(), features_without_row = character(),
+    proteins = metadata_proteins(features, table)
   )
   if (nrow(options) == 0) {
     result$values <- metadata_values(tab, rep(NA_integer_, n), features)
@@ -200,6 +204,16 @@ metadata_feature_ids <- function(features, table = NULL) {
     }
   }
   ids
+}
+
+#' Each feature's gene and protein group, as in a Spectronaut report
+#' @noRd
+metadata_proteins <- function(features, table = NULL) {
+  if (!identical(table$format, "spectronaut")) return(NULL)
+  at <- match(features, setdiff(names(table$table), table$id_column))
+  data.frame(
+    genes = trim_id(table$proteins$genes)[at], groups = trim_id(table$proteins$groups)[at], row.names = features
+  )
 }
 
 #' Metadata columns that can hold feature IDs: text columns, and number

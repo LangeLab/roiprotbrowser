@@ -366,7 +366,8 @@ test_that("the You'll need lines are ticked once each file is in, and each one g
 
   # a closed sidebar is opened
   app$set_inputs(page = "guide")
-  app$run_js("document.querySelector('.bslib-sidebar-layout .collapse-toggle').click()")
+  # the left sidebar's own button (the feature table's sidebar is inside it)
+  app$run_js("document.querySelector('.bslib-sidebar-layout').querySelector(':scope > .collapse-toggle').click()")
   app$wait_for_js("document.querySelector('.bslib-sidebar-layout').classList.contains('sidebar-collapsed')")
   app$run_js("document.querySelector('.roiprot-guide [data-roiprot-upload=\"table\"]').click()")
   expect_identical(outlined_field(app), "upload-table")

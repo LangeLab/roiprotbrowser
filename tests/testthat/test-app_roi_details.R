@@ -160,7 +160,8 @@ test_that("the Figure card's header stays at the top while the figure scrolls", 
   app$set_inputs(`figure-height_mm` = 400)
   wait_for_settings(app, function(s) s$style$height_mm == 400)
   top <- app$get_js(paste(
-    "const main = document.querySelector('.roiprot-figure-header').closest('.main');",
+    # the page's main area, not that of the feature table's sidebar inside it
+    "const main = document.querySelector('.roiprot-figure-header').closest('.main:not(.roiprot-feature-layout)');",
     "main.scrollTop = 500;",
     "new Promise(r => requestAnimationFrame(() => r([main.scrollTop, main.getBoundingClientRect().top,",
     "document.querySelector('.roiprot-figure-header').getBoundingClientRect().top])))"

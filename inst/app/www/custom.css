@@ -1305,3 +1305,53 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
 [data-bs-theme="dark"] .roiprot-back {
   color: color-mix(in srgb, var(--bs-purple) 45%, #fff);
 }
+
+/* The sidebar on the right of the figure (#21) sits inside the left
+   one's main area, which scrolls: its own main area does not scroll (so
+   the Figure card's header stays at the top of the page as it scrolls),
+   and the sidebar stays in view, scrolling on its own if it is taller */
+.main.roiprot-feature-layout {
+  overflow: visible;
+}
+@media (min-width: 576px) {
+  .sidebar.roiprot-feature-panel {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: calc(100vh - 4rem);
+  }
+}
+
+/* The feature table (#21), in the sidebar on the right of the figure: one
+   line per row, so a long protein group does not make a row tall; the
+   table is in a box of its own that scrolls both ways, so its scrollbar
+   across is in view, with the column names kept at the top (DT's own
+   scrolling splits the names from the rows when the sidebar opens after
+   the table is drawn) */
+.roiprot-feature-panel .roiprot-dt-scroll {
+  overflow: auto;
+  /* the window less the top bar, the title, "Columns", the search and
+     the page links, so its scrollbar across stays in view */
+  max-height: max(15rem, calc(100vh - 27rem));
+  margin: 0.5rem 0;
+}
+.roiprot-feature-panel table.dataTable {
+  margin: 0 !important;
+}
+.roiprot-feature-panel table.dataTable td,
+.roiprot-feature-panel table.dataTable th {
+  white-space: nowrap;
+  padding: 0.25rem 0.5rem;
+}
+.roiprot-feature-panel table.dataTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--bs-body-bg);
+}
+.roiprot-feature-panel table.dataTable tbody tr {
+  cursor: pointer;
+}
+.roiprot-feature-table-empty {
+  color: var(--bs-secondary-color);
+}
