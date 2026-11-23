@@ -261,6 +261,21 @@ writeBin(
   file.path(out_dir, "spectronaut_precursor_report.tsv")
 )
 
+# ---- feature metadata table (CSV) --------------------------------------------
+# Results of a made-up analysis, one row per protein of the Spectronaut
+# reports (#21). P00003 has no row; P99999 matches no protein. Two rows
+# share the gene Gls, so the protein group matches more rows than the gene.
+# Vim's gene is the first of "Vim;Vim2". Actb's fold change is missing.
+metadata_rows <- list(
+  c("Protein group", "Gene", "log2 fold change", "p-value", "Pathway"),
+  c("P00001;P00001-2", "Gls", "1.5", "0.001", "Glutamine metabolism"),
+  c("P00002", "Gls", "-0.3", "0.4", "Glutamine metabolism"),
+  c("P00004", "Vim", "2.1", "0.03", "Cytoskeleton"),
+  c("P00005", "Actb", "", "0.06", "Cytoskeleton"),
+  c("P99999", "Notaprot", "1.0", "0.01", "")
+)
+writeLines(vapply(metadata_rows, paste, "", collapse = ","), file.path(out_dir, "feature_metadata.csv"))
+
 # ---- image (PNG, 200 x 200 = full size / 20) ---------------------------------
 # Dark background with brighter shapes where the ROIs are, so a misaligned
 # overlay is easy to spot by eye.

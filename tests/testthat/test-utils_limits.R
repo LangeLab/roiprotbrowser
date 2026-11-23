@@ -40,7 +40,7 @@ test_that("check_file_size() passes small files and stops with advice on large o
 
 test_that("each kind of upload has its limit, name and advice", {
   kinds <- upload_kinds()
-  expect_named(kinds, c("image", "rois", "project", "table", "spatialdata", "saved"))
+  expect_named(kinds, c("image", "rois", "project", "table", "metadata", "spatialdata", "saved"))
   for (k in kinds) {
     expect_true(k$limit %in% names(upload_limits()))
     expect_match(k$what, "^This ")

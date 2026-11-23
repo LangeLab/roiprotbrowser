@@ -10,8 +10,8 @@
 #' @param ... Options for the app:
 #'   * `upload_limits`: a list that changes some of the upload limits, e.g.
 #'     `list(image_pixels = 50e6, table_mb = 100)`. The names are
-#'     `image_pixels`, `image_mb`, `geojson_mb`, `qpproj_mb` and
-#'     `table_mb` (sizes in MB), `export_pixels` (the most pixels of
+#'     `image_pixels`, `image_mb`, `geojson_mb`, `qpproj_mb`,
+#'     `table_mb` and `metadata_mb` (sizes in MB), `export_pixels` (the most pixels of
 #'     an exported PNG or TIFF file), `saved_mb` (saved work with the
 #'     files, a zip) and `settings_mb` (a saved settings or style file).
 #'   * `demo_data`: a folder with demo data, e.g. `demo_data =

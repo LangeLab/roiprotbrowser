@@ -19,6 +19,8 @@ build_dataset(
   quantity = NULL,
   column_types = NULL,
   spatialdata = NULL,
+  metadata = NULL,
+  metadata_column = NULL,
   limits = upload_limits()
 )
 }
@@ -66,6 +68,13 @@ one shown, e.g. "PG.Quantity" (the default, if the report has it) or
 \item{spatialdata}{A SpatialData file (a `.zarr` folder, zipped), or the
 result of [read_spatialdata()]; `NULL` for the QuPath files.}
 
+\item{metadata}{A feature metadata table (one row per feature, e.g. the
+p-values of the user's own analysis), the result of
+[read_feature_metadata()], or `NULL`.}
+
+\item{metadata_column}{The metadata table's column with the feature
+IDs. `NULL` finds it.}
+
 \item{limits}{Upload limits; see `upload_limits()`.}
 }
 \value{
@@ -107,6 +116,14 @@ A `roiprot_dataset`: a list with
   * `spatialdata`: with a SpatialData file, what was used (see
     [read_spatialdata()]: `image_name`, `image_names`, `level`,
     `channels`, `shapes`, `table`); otherwise `NULL`;
+  * `metadata`: with a feature metadata table, `values` (one row per
+    feature, in the order of `features`; empty for a feature without a
+    row), `column_types` ("number" or "text"), `id_column`, `by` (what
+    the features were matched by: "name", "genes", "groups" or "names"),
+    `status` ("found", "set by hand" or "no column"), `options` (each
+    column tried, with how many rows and features it matched), and
+    `rows_without_feature`, `duplicate_ids`, `case_ignored`,
+    `features_without_row`; otherwise `NULL`;
   * `needs`: what is still needed: "roi_id", "scale", or nothing;
   * `messages`: all messages, the readers' first (`level`, `text`).
 
@@ -158,6 +175,13 @@ ID, matched to the table's instance key, so it is never asked for. The
 scale comes from the file's transforms; the pixel size from its unit,
 or from `pixel_size_um` (which wins, as over the project file).
 `image_name` chooses among the file's images; `downscale` is not used.
+
+**Feature metadata.** With `metadata`, each feature gets its row of the
+metadata table. Its ID column is the one that matches the most
+features, by the feature's name, or for a Spectronaut report also by
+gene, protein group or protein name (so a peptide or precursor gets its
+protein group's row). Spaces at the start or end, and upper and lower
+case, are ignored. The app computes nothing: the values are the table's.
 }
 \examples{
 \dontrun{

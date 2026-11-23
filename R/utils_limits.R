@@ -3,7 +3,8 @@
 #' All upload limits, in one place. Sizes are in MB (1 MB = 1024 x 1024
 #' bytes); the image also has a pixel limit, because pixels decide memory use.
 #' `export_pixels` limits the pixels of an exported PNG or TIFF file, for
-#' the same reason. `spatialdata_mb` is for a SpatialData `.zarr` folder,
+#' the same reason. `metadata_mb` is for a feature metadata table (one row
+#' per feature, see `read_feature_metadata()`). `spatialdata_mb` is for a SpatialData `.zarr` folder,
 #' zipped (only the parts needed are unzipped); `saved_mb` leaves room for
 #' it in saved work. `saved_mb` is for saved work ("Everything", a zip with
 #' the files); `settings_mb` for a settings or style file (JSON), also
@@ -18,6 +19,7 @@ upload_limits <- function() {
     geojson_mb = 50,
     qpproj_mb = 10,
     table_mb = 200,
+    metadata_mb = 50,
     spatialdata_mb = 1024,
     export_pixels = 100e6,
     saved_mb = 1100,
@@ -33,7 +35,8 @@ upload_limits <- function() {
 #' the same texts.
 #'
 #' @return A named list: `image`, `rois`, `project`, `table` (the four
-#'   files), `spatialdata` (a SpatialData file, see `read_spatialdata()`)
+#'   files), `metadata` (a feature metadata table, see
+#'   `read_feature_metadata()`), `spatialdata` (a SpatialData file, see `read_spatialdata()`)
 #'   and `saved` (saved work, see `read_saved_work()`).
 #' @noRd
 upload_kinds <- function() {
@@ -54,6 +57,10 @@ upload_kinds <- function() {
       limit = "table_mb", what = "This table",
       advice = "Please remove the columns you do not need and try again."
     ),
+    metadata = list(
+      limit = "metadata_mb", what = "This feature metadata table",
+      advice = "Please remove the columns you do not need and try again."
+    ),
     spatialdata = list(
       limit = "spatialdata_mb", what = "This SpatialData file",
       advice = "Please make a smaller .zarr with only the image, the ROI shapes and the table, without the largest image levels."
@@ -68,7 +75,7 @@ upload_kinds <- function() {
 #' Stop if an upload is over its size limit
 #'
 #' @param path File to check.
-#' @param kind "image", "rois", "project", "table", "spatialdata" or "saved" (see
+#' @param kind "image", "rois", "project", "table", "metadata", "spatialdata" or "saved" (see
 #'   `upload_kinds()`).
 #' @param limits From `upload_limits()`.
 #' @noRd

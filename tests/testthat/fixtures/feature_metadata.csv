@@ -1,0 +1,6 @@
+Protein group,Gene,log2 fold change,p-value,Pathway
+P00001;P00001-2,Gls,1.5,0.001,Glutamine metabolism
+P00002,Gls,-0.3,0.4,Glutamine metabolism
+P00004,Vim,2.1,0.03,Cytoskeleton
+P00005,Actb,,0.06,Cytoskeleton
+P99999,Notaprot,1.0,0.01,

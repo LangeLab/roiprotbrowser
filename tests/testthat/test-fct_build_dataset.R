@@ -16,9 +16,10 @@ test_that("build_dataset() turns the four files into one aligned, matched datase
     c(
       "image", "rois", "features", "column_types", "measurements", "feature_keys", "feature_labels", "table",
       "id", "scale", "matching",
-      "not_linked", "spatialdata", "needs", "messages"
+      "not_linked", "spatialdata", "metadata", "needs", "messages"
     )
   )
+  expect_null(d$metadata)
   expect_identical(d$measurements, c("Area \u00b5m^2 (QuPath)", "Cells inside (QuPath)"))
   expect_identical(d$needs, character())
 

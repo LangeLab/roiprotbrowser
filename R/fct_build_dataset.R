@@ -44,6 +44,13 @@
 #' or from `pixel_size_um` (which wins, as over the project file).
 #' `image_name` chooses among the file's images; `downscale` is not used.
 #'
+#' **Feature metadata.** With `metadata`, each feature gets its row of the
+#' metadata table. Its ID column is the one that matches the most
+#' features, by the feature's name, or for a Spectronaut report also by
+#' gene, protein group or protein name (so a peptide or precursor gets its
+#' protein group's row). Spaces at the start or end, and upper and lower
+#' case, are ignored. The app computes nothing: the values are the table's.
+#'
 #' @param image Image file, or the result of [read_image()]. Not used
 #'   with `spatialdata`.
 #' @param rois GeoJSON file, or the result of [read_rois()]. Not used with
@@ -73,6 +80,11 @@
 #'   `c(Score = "category")`; see [set_column_types()].
 #' @param spatialdata A SpatialData file (a `.zarr` folder, zipped), or the
 #'   result of [read_spatialdata()]; `NULL` for the QuPath files.
+#' @param metadata A feature metadata table (one row per feature, e.g. the
+#'   p-values of the user's own analysis), the result of
+#'   [read_feature_metadata()], or `NULL`.
+#' @param metadata_column The metadata table's column with the feature
+#'   IDs. `NULL` finds it.
 #' @inheritParams read_image
 #'
 #' @return A `roiprot_dataset`: a list with
@@ -113,6 +125,14 @@
 #'   * `spatialdata`: with a SpatialData file, what was used (see
 #'     [read_spatialdata()]: `image_name`, `image_names`, `level`,
 #'     `channels`, `shapes`, `table`); otherwise `NULL`;
+#'   * `metadata`: with a feature metadata table, `values` (one row per
+#'     feature, in the order of `features`; empty for a feature without a
+#'     row), `column_types` ("number" or "text"), `id_column`, `by` (what
+#'     the features were matched by: "name", "genes", "groups" or "names"),
+#'     `status` ("found", "set by hand" or "no column"), `options` (each
+#'     column tried, with how many rows and features it matched), and
+#'     `rows_without_feature`, `duplicate_ids`, `case_ignored`,
+#'     `features_without_row`; otherwise `NULL`;
 #'   * `needs`: what is still needed: "roi_id", "scale", or nothing;
 #'   * `messages`: all messages, the readers' first (`level`, `text`).
 #'
@@ -130,7 +150,8 @@ build_dataset <- function(image = NULL, rois = NULL, project = NULL, table = NUL
                           id_source = NULL, id_column = NULL,
                           image_name = NULL, downscale = NULL, pixel_size_um = NULL,
                           feature_names = NULL, log2 = FALSE, quantity = NULL,
-                          column_types = NULL, spatialdata = NULL, limits = upload_limits()) {
+                          column_types = NULL, spatialdata = NULL,
+                          metadata = NULL, metadata_column = NULL, limits = upload_limits()) {
   if (!is.null(spatialdata)) {
     sd <- spatialdata_part(spatialdata, image_name, limits)
     image <- sd$image
@@ -167,6 +188,14 @@ build_dataset <- function(image = NULL, rois = NULL, project = NULL, table = NUL
     if (length(outside) > 0) messages <- add_message(messages, "warning", text_rois_outside(outside, !is.null(spatialdata)))
   }
   if (ncol(linked$features) == 0) messages <- add_message(messages, "warning", text_no_features())
+  if (!is.null(metadata)) {
+    metadata <- dataset_part(metadata, read_feature_metadata, "table", limits)
+    metadata <- match_feature_metadata(
+      metadata, names(linked$features), table, linked$measurements, metadata_column
+    )
+    messages <- rbind(messages, metadata$messages)
+    metadata$messages <- NULL
+  }
 
   no_id <- linked$matching$no_id
   not_linked <- rbind(
@@ -189,6 +218,7 @@ build_dataset <- function(image = NULL, rois = NULL, project = NULL, table = NUL
       matching = linked$matching,
       not_linked = not_linked,
       spatialdata = if (!is.null(spatialdata)) sd$spatialdata,
+      metadata = metadata,
       needs = c("roi_id", "scale")[c(id$status == "needs a choice", scale$status != "ok")],
       messages = messages
     ),
@@ -450,6 +480,22 @@ print.roiprot_dataset <- function(x, ...) {
         x$table$quantity, spectronaut_name_columns[[x$table$feature_names]],
         if (isTRUE(x$table$log2)) "; log2 values" else ""
       )
+    },
+    if (!is.null(x$metadata)) {
+      m <- x$metadata
+      if (is.na(m$id_column)) {
+        "  Feature metadata: not linked (no column with feature names)"
+      } else {
+        # QuPath measurements are not counted, unless all features are
+        counted <- setdiff(rownames(m$values), x$measurements)
+        if (length(counted) == 0) counted <- rownames(m$values)
+        sprintf(
+          "  Feature metadata: %s columns; column \"%s\" matched %s of %s, by %s",
+          format_count(ncol(m$values)), m$id_column,
+          format_count(length(counted) - length(m$features_without_row)), count_text(length(counted), "feature"),
+          metadata_by_label(m$by)
+        )
+      }
     },
     sprintf("  Scale: %s", scale),
     sprintf("  Messages: %s notes, %s warnings", levels[["note"]], levels[["warning"]]),
