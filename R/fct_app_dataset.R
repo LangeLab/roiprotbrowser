@@ -10,11 +10,12 @@
 #' first without the typed scale values, then without any choice.
 #'
 #' @param parts The readers' results: `image`, `rois`, `project`, `table`
-#'   (each `NULL` if not uploaded or not readable), or `spatialdata`; and
+#'   (each `NULL` if not uploaded or not readable), or `spatialdata`; the
+#'   optional `metadata` (a feature metadata table); and
 #'   `source` ("qupath" or "spatialdata", for the message when a file is
 #'   missing).
 #' @param choices Choices made in the app: `id_source`, `id_column`,
-#'   `feature_names`, `log2`, `quantity`, `image_name`, `downscale`, `pixel_size_um`
+#'   `feature_names`, `log2`, `quantity`, `image_name`, `metadata_column`, `downscale`, `pixel_size_um`
 #'   (`NULL` if not made), and
 #'   `column_types` (features switched between number and category, e.g.
 #'   `list(Score = "category")`; switches for features that are not in
@@ -36,7 +37,8 @@ app_dataset <- function(parts, choices = list(), limits = upload_limits()) {
         dataset <- if (spatialdata) {
           build_dataset(
             spatialdata = spatialdata_image(parts$spatialdata, choices$image_name, limits),
-            pixel_size_um = choices$pixel_size_um, limits = limits
+            pixel_size_um = choices$pixel_size_um,
+            metadata = parts$metadata, metadata_column = choices$metadata_column, limits = limits
           )
         } else {
           build_dataset(
@@ -45,7 +47,8 @@ app_dataset <- function(parts, choices = list(), limits = upload_limits()) {
             image_name = choices$image_name, downscale = choices$downscale,
             pixel_size_um = choices$pixel_size_um,
             feature_names = choices$feature_names, log2 = isTRUE(choices$log2),
-            quantity = choices$quantity, limits = limits
+            quantity = choices$quantity,
+            metadata = parts$metadata, metadata_column = choices$metadata_column, limits = limits
           )
         }
         set_column_types(dataset, types[names(types) %in% names(dataset$features)])

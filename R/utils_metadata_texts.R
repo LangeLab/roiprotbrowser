@@ -17,6 +17,18 @@ metadata_by_label <- function(by) {
   )[[by]]
 }
 
+# ---- in the app -----------------------------------------------------------------
+
+text_metadata_label <- function() {
+  "Feature metadata (optional: CSV or TSV, one row per feature, e.g. p-values)"
+}
+
+text_metadata_column_label <- function() {
+  "Metadata column with the feature names"
+}
+
+# ---- reading and matching ----------------------------------------------------------
+
 text_metadata_unreadable <- function() {
   paste(
     "This feature metadata table could not be read. Please save it as CSV or as a",

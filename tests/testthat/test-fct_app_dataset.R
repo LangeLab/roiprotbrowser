@@ -95,3 +95,29 @@ test_that("app_dataset() passes the quantity on", {
   expect_identical(d$table$quantity, "EG.TotalQuantity (Settings)")
   expect_true("Vim \u00b7 LLEGEESR/2+" %in% names(d$features))
 })
+
+test_that("a feature metadata table is linked, with its ID column chosen by hand or by the app (#21)", {
+  p <- fixture_parts()
+  p$table <- read_feature_table(test_path("fixtures", "spectronaut_report.tsv"))
+  p$metadata <- read_feature_metadata(test_path("fixtures", "feature_metadata.csv"))
+  built <- app_dataset(p)
+  expect_identical(built$dataset$metadata$id_column, "Protein group")
+  expect_true(any(grepl("Feature metadata: the column \"Protein group\" matched 4 of 5", built$messages$text, fixed = TRUE)))
+
+  built <- app_dataset(p, list(metadata_column = "Gene"))
+  expect_identical(built$dataset$metadata[c("id_column", "status")], list(id_column = "Gene", status = "set by hand"))
+
+  # a column the table does not have: the app chooses, with a problem
+  built <- app_dataset(p, list(metadata_column = "Nope"))
+  expect_identical(built$dataset$metadata$id_column, "Protein group")
+  expect_match(built$messages$text[built$messages$level == "problem"], "no column \"Nope\"", fixed = TRUE)
+
+  # with a SpatialData file too, by the feature names
+  sd <- read_spatialdata(sd_fixture())
+  sd$path <- sd_fixture()
+  path <- withr::local_tempfile(fileext = ".csv")
+  writeLines(c("Feature,p-value", "Vim,0.03", "Actb,0.5"), path)
+  built <- app_dataset(list(spatialdata = sd, metadata = read_feature_metadata(path), source = "spatialdata"))
+  expect_identical(built$dataset$metadata$by, "name")
+  expect_identical(built$dataset$metadata$values["Vim", "p-value"], 0.03)
+})

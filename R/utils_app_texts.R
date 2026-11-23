@@ -38,7 +38,7 @@ text_reading <- function(kind) {
   c(
     image = "Reading the image", rois = "Reading the ROI file",
     project = "Reading the QuPath project file", table = "Reading the table",
-    spatialdata = "Reading the SpatialData file"
+    spatialdata = "Reading the SpatialData file", metadata = "Reading the feature metadata table"
   )[[kind]]
 }
 

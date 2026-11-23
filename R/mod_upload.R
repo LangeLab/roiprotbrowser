@@ -10,6 +10,11 @@
 #' file that cannot be used gets its problem shown next to it. Notes and
 #' warnings are shown with the dataset's messages, next to the figure.
 #'
+#' Under them, for either choice, an optional field for a feature metadata
+#' table (one row per feature, e.g. the p-values of the user's own
+#' analysis; see `read_feature_metadata()`), used with the files of either
+#' choice.
+#'
 #' A file over its size limit is stopped in the browser before it is sent
 #' (`inst/app/www/upload_size.js`), with a message saying what to do.
 #' Uploads stay in Shiny's temporary folder; each one is deleted when it is
@@ -25,13 +30,14 @@
 #'   typed scale fields, `mod_dataset_scale_ui()`), or `NULL`.
 #'
 #' @return The server returns a list: one reactive per file, `image`,
-#'   `rois`, `project`, `table`, `spatialdata` (the reader's result, or
-#'   `NULL`; `NULL` too for the files of the other choice; the SpatialData
+#'   `rois`, `project`, `table`, `spatialdata`, `metadata` (the reader's
+#'   result, or `NULL`; `NULL` too for the files of the other choice, but
+#'   the metadata is used with either; the SpatialData
 #'   result also has the file's `path`, to read it again for another
 #'   image); `source`, a reactive with the choice ("qupath" or
 #'   "spatialdata"); `set_source(source)`, which turns the switch; `files`, a
 #'   reactive with each file's `name`, `md5` and `path`, for the files of
-#'   the choice (`NULL` if none, or if it could not be read; a project from
+#'   the choice and the metadata (`NULL` if none, or if it could not be read; a project from
 #'   saved work has no path); and
 #'   `use_saved(files, project, note)`, which takes the files of saved work: the
 #'   `image`, `rois`, `table` and `spatialdata` as `list(path, name)`
@@ -49,7 +55,8 @@ mod_upload_ui <- function(id, limits = upload_limits(), after_project = NULL) {
     image = list("Image (PNG, JPEG or TIFF)", c(".png", ".jpg", ".jpeg", ".tif", ".tiff")),
     rois = list("ROI shapes (GeoJSON from QuPath)", c(".geojson", ".json")),
     project = list("QuPath project file (recommended)", ".qpproj"),
-    table = list("Feature table (CSV or TSV, or a Spectronaut report)", c(".csv", ".tsv", ".txt"))
+    table = list("Feature table (CSV or TSV, or a Spectronaut report)", c(".csv", ".tsv", ".txt")),
+    metadata = list(text_metadata_label(), c(".csv", ".tsv", ".txt"))
   )
   kinds <- upload_kinds()
   # the SpatialData field first: the scale fields after the project file
@@ -58,8 +65,10 @@ mod_upload_ui <- function(id, limits = upload_limits(), after_project = NULL) {
     radioButtons(ns("source"), text_source_label(), choices = source_choices(), inline = TRUE),
     lapply(names(inputs), function(kind) {
       # one block, so the sidebar's gap does not come between the field and its message
+      # the metadata goes with the files of either choice
+      only <- if (kind == "spatialdata") "roiprot-sd-only" else if (kind != "metadata") "roiprot-qupath-only"
       block <- div(
-        class = paste("roiprot-upload", if (kind == "spatialdata") "roiprot-sd-only" else "roiprot-qupath-only"),
+        class = paste(c("roiprot-upload", only), collapse = " "),
         upload_input(ns(kind), inputs[[kind]][[1]], inputs[[kind]][[2]], limits[[kinds[[kind]]$limit]]),
         div(class = "roiprot-upload-status", uiOutput(ns(paste0(kind, "_status"))))
       )
@@ -84,7 +93,7 @@ mod_upload_server <- function(id, limits = upload_limits()) {
   moduleServer(id, function(input, output, session) {
     readers <- list(
       image = read_image, rois = read_rois, project = read_qupath_project, table = read_feature_table,
-      spatialdata = read_spatialdata
+      spatialdata = read_spatialdata, metadata = read_feature_metadata
     )
     parts <- reactiveValues()
     files <- reactiveValues() # name, checksum and path of each file in use
@@ -166,13 +175,13 @@ mod_upload_server <- function(id, limits = upload_limits()) {
     exportTestValues(folders = as.list(folders))
     c(
       sapply(names(readers), function(kind) {
-        reactive(if (kind %in% source_kinds(source())) parts[[kind]])
+        reactive(if (kind %in% c(source_kinds(source()), "metadata")) parts[[kind]])
       }, simplify = FALSE),
       list(
         source = source, set_source = set_source,
         files = reactive({
           f <- reactiveValuesToList(files)
-          f[intersect(names(f), source_kinds(source()))]
+          f[intersect(names(f), c(source_kinds(source()), "metadata"))]
         }),
         use_saved = use_saved, use_demo = use_demo
       )

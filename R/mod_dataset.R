@@ -10,6 +10,8 @@
 #'   PG.Quantity for proteins and EG.TotalQuantity for precursors), "Feature
 #'   names from" (gene names, protein groups or protein names) and the box
 #'   "Show log2 values";
+#' * with a feature metadata table, the column with the feature names (the
+#'   app's choice: the one that matches the most features);
 #' * a picker when the QuPath project file has several images, or the
 #'   SpatialData file (then the ROI ID is not shown: it comes from the
 #'   file);
@@ -40,7 +42,8 @@
 #'   (a reactive with its messages) and
 #'   `choices` (a reactive with the choices made by hand: `id_source`,
 #'   `id_column`, `feature_names`, `log2`, `quantity`, `image_name`,
-#'   `downscale`, `pixel_size_um`; `NULL` where the app chose).
+#'   `metadata_column`, `downscale`, `pixel_size_um`; `NULL` where the app
+#'   chose).
 #' @noRd
 mod_dataset_ui <- function(id) {
   ns <- NS(id)
@@ -72,6 +75,13 @@ mod_dataset_ui <- function(id) {
       "output.show_image_name", ns = ns,
       selectInput(ns("image_name"), "Image in the QuPath project", choices = NULL)
     ),
+    conditionalPanel(
+      "output.show_metadata", ns = ns,
+      selectizeInput(
+        ns("metadata_column"), text_metadata_column_label(), choices = NULL,
+        options = list(placeholder = "Choose")
+      )
+    )
   )
 }
 
@@ -112,7 +122,8 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
                                restore = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     choices <- reactiveValues(
-      id_source = NULL, id_column = NULL, feature_names = NULL, log2 = NULL, quantity = NULL, image_name = NULL
+      id_source = NULL, id_column = NULL, feature_names = NULL, log2 = NULL, quantity = NULL, image_name = NULL,
+      metadata_column = NULL
     )
     # a new ROI file or table: the app chooses the ROI ID again
     observeEvent(list(upload$rois(), upload$table()), {
@@ -126,6 +137,8 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       choices$log2 <- NULL
       choices$quantity <- NULL
     })
+    # a new metadata table: the app finds its ID column again
+    observeEvent(upload$metadata(), choices$metadata_column <- NULL, ignoreNULL = FALSE)
     observeEvent(upload$project(), choices$image_name <- NULL, ignoreNULL = FALSE)
     observeEvent(upload$spatialdata(), choices$image_name <- NULL, ignoreNULL = FALSE)
     spatialdata <- reactive(!is.null(upload$spatialdata()))
@@ -164,7 +177,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     built <- reactive({
       parts <- list(
         image = upload$image(), rois = upload$rois(), project = upload$project(), table = upload$table(),
-        spatialdata = sd_part(), source = upload$source()
+        spatialdata = sd_part(), metadata = upload$metadata(), source = upload$source()
       )
       app_dataset(parts, c(reactiveValuesToList(choices), typed(), list(column_types = column_types())), limits)
     })
@@ -198,6 +211,14 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
           choices = c("Choose" = "", project$images$name), selected = d$scale$image_name %|NA|% ""
         )
       }
+      metadata <- upload$metadata()
+      if (!is.null(metadata) && !is.null(d$metadata)) {
+        updateSelectizeInput(
+          session, "metadata_column",
+          choices = names(metadata$table), selected = if (is.na(d$metadata$id_column)) character(0) else d$metadata$id_column,
+          server = TRUE
+        )
+      }
       if (length(d$spatialdata$image_names) > 1) {
         updateSelectInput(
           session, "image_name", label = text_image_name_label(TRUE),
@@ -218,6 +239,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     pick("image_name", function(d) d$scale$image_name)
     pick("feature_names", function(d) d$table$feature_names)
     pick("quantity", function(d) d$table$quantity)
+    pick("metadata_column", function(d) d$metadata$id_column)
     observeEvent(input$log2, {
       d <- dataset()
       if (!is.null(d) && !identical(isTRUE(input$log2), isTRUE(d$table$log2))) choices$log2 <- isTRUE(input$log2)
@@ -233,6 +255,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     })
     output$show_spectronaut <- reactive(identical(dataset()$table$format, "spectronaut"))
     output$show_quantity <- reactive(length(dataset()$table$quantity_choices) > 1)
+    output$show_metadata <- reactive(!is.null(dataset()$metadata))
     output$show_image_name <- reactive({
       project <- upload$project()
       (!is.null(project) && nrow(project$images) > 1) || length(dataset()$spatialdata$image_names) > 1
@@ -260,7 +283,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     output$show_pixel_size <- reactive(pixel_size_needed() && opened())
     output$show_scale_link <- pixel_size_needed
     for (name in c(
-      "show_id", "show_id_column", "show_spectronaut", "show_quantity", "show_image_name",
+      "show_id", "show_id_column", "show_spectronaut", "show_quantity", "show_image_name", "show_metadata",
       "show_downscale", "show_pixel_size", "show_scale_link"
     )) {
       outputOptions(output, name, suspendWhenHidden = FALSE)

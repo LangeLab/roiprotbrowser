@@ -128,3 +128,31 @@ test_that("files from saved work are read like uploads, with a note next to thei
     expect_false(dir.exists(dirname(table$datapath)))
   })
 })
+
+test_that("a feature metadata table is read with the files of either choice (#21)", {
+  testServer(mod_upload_server, {
+    session$setInputs(metadata = fake_upload("feature_metadata.csv"))
+    expect_identical(names(session$returned$metadata()$table)[1], "Protein group")
+    expect_identical(session$returned$files()$metadata$name, "feature_metadata.csv")
+    session$setInputs(source = "spatialdata")
+    expect_false(is.null(session$returned$metadata()))
+    expect_false(is.null(session$returned$files()$metadata))
+    # a file that cannot be used shows its problem
+    session$setInputs(metadata = fake_upload("image.png"))
+    expect_null(session$returned$metadata())
+    expect_match(as.character(output$metadata_status$html), "roiprot-problem", fixed = TRUE)
+    session$setInputs(metadata_too_large = list(size = 60 * 1024^2))
+    expect_match(
+      as.character(output$metadata_status$html), "This feature metadata table is 60 MB; the limit is 50 MB.", fixed = TRUE
+    )
+  })
+})
+
+test_that("the metadata field is shown for both choices", {
+  ui <- as.character(mod_upload_ui("upload"))
+  # the block around the field has no "-only" class of one choice
+  before <- substr(ui, 1, regexpr('for="upload-metadata"', ui, fixed = TRUE))
+  blocks <- regmatches(before, gregexpr('class="roiprot-upload[^"]*"', before))[[1]]
+  expect_identical(utils::tail(blocks, 1), 'class="roiprot-upload"')
+  expect_match(ui, "data-max-mb=\"50\"", fixed = TRUE)
+})
