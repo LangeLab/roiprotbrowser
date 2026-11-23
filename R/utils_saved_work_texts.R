@@ -12,7 +12,7 @@ NULL
 # ---- saving -------------------------------------------------------------------
 
 text_save_needs_files <- function() {
-  "To save everything, please upload the image and the ROI file first."
+  "To save everything, please upload the image and the ROI file (or the SpatialData file) first."
 }
 
 text_saved_too_large <- function(size_mb, limit_mb) {
@@ -69,7 +69,10 @@ text_saved_settings_large <- function() {
 #' What a kind of file is called in messages
 #' @noRd
 saved_file_words <- function() {
-  c(image = "the image", rois = "the ROI file", project = "the QuPath project file", table = "the table")
+  c(
+    image = "the image", rois = "the ROI file", project = "the QuPath project file", table = "the table",
+    spatialdata = "the SpatialData file"
+  )
 }
 
 text_saved_waiting <- function(files) {

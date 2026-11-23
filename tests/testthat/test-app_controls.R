@@ -8,8 +8,11 @@ test_that("the palette and the color range change the figure; the range is kept 
   app$set_inputs(`figure-feature` = "Vim")
   open_section(app, "Colors")
   bar <- legend_bar_href(app)
+  app$run_js("window.roiprotTestBar = document.querySelectorAll('#figure-figure svg image')[1].getAttribute('xlink:href')")
 
   app$set_inputs(`figure-number_palette` = "magma")
+  # the browser draws the new figure just after the server sends it
+  app$wait_for_js("document.querySelectorAll('#figure-figure svg image')[1].getAttribute('xlink:href') !== window.roiprotTestBar")
   expect_false(identical(legend_bar_href(app), bar))
   expect_identical(app$get_value(export = "figure-settings")$style$number_palette, "magma")
 

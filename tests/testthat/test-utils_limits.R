@@ -6,11 +6,11 @@ test_that("upload_limits() has every upload limit", {
   expect_identical(lim$qpproj_mb, 10)
   expect_identical(lim$table_mb, 200)
   expect_identical(lim$spatialdata_mb, 1024)
-  expect_identical(lim$saved_mb, 500)
+  expect_identical(lim$saved_mb, 1100)
 })
 
-test_that("Shiny's upload limit leaves room for the largest upload (a SpatialData file)", {
-  expect_identical(max_request_bytes(upload_limits()), 1025 * 1024^2)
+test_that("Shiny's upload limit leaves room for the largest upload (saved work with a SpatialData file)", {
+  expect_identical(max_request_bytes(upload_limits()), 1101 * 1024^2)
 })
 
 test_that("check_file_size() passes small files and stops with advice on large ones", {

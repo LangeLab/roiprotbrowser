@@ -24,14 +24,21 @@ text_back_to_tab <- function() {
   "\u2190 Back to "
 }
 
-text_upload_needed <- function() {
-  "Upload the image and the ROI file (GeoJSON) to see the figure."
+text_upload_needed <- function(source = "qupath") {
+  if (identical(source, "spatialdata")) {
+    "Upload the SpatialData file (the .zarr folder, zipped) to see the figure."
+  } else {
+    "Upload the image and the ROI file (GeoJSON) to see the figure."
+  }
 }
+
+text_source_label <- function() "Your files are"
 
 text_reading <- function(kind) {
   c(
     image = "Reading the image", rois = "Reading the ROI file",
-    project = "Reading the QuPath project file", table = "Reading the table"
+    project = "Reading the QuPath project file", table = "Reading the table",
+    spatialdata = "Reading the SpatialData file"
   )[[kind]]
 }
 

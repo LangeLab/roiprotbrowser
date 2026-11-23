@@ -347,11 +347,15 @@ text_scale_no_project <- function() {
 #' The link that opens and closes the scale fields, with a thin chevron
 #' like the style sections' (drawn in CSS): right when closed, down when open
 #' @noRd
-text_scale_link <- function(open) {
+text_scale_link <- function(open, spatialdata = FALSE) {
   tagList(
     tags$span(class = paste("roiprot-scale-arrow", if (open) "is-open"), `aria-hidden` = "true"),
-    "Type the downsample factor and pixel size"
+    if (spatialdata) "Type the pixel size" else "Type the downsample factor and pixel size"
   )
+}
+
+text_image_name_label <- function(spatialdata = FALSE) {
+  if (spatialdata) "Image in the SpatialData file" else "Image in the QuPath project"
 }
 
 text_downscale_label <- function() "Downsample factor used in QuPath's export"

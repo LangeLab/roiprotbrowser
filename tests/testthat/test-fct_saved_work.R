@@ -10,7 +10,7 @@ test_that("settings saved and opened again are the same, with every part", {
   expect_identical(content$about$format_version, 1L)
   expect_identical(content$about$app_version, app_version())
   expect_match(content$about$saved, "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$")
-  expect_identical(content$input_files$files, fixture_files())
+  expect_identical(content$input_files$files, c(fixture_files(), list(spatialdata = NULL)))
   expect_identical(content$input_files$choices, list(
     id_source = "name", id_column = "ROI", feature_names = NA_character_, log2 = FALSE,
     quantity = NA_character_, image_name = NA_character_, downscale = NA_real_, pixel_size_um = NA_real_
@@ -47,7 +47,7 @@ test_that("the Spectronaut choices are saved and open again", {
 
 test_that("without files, settings are saved with empty file parts", {
   content <- reopened(saved_work("settings", figure_settings()))
-  expect_identical(content$input_files$files, list(image = NULL, rois = NULL, project = NULL, table = NULL))
+  expect_identical(content$input_files$files, list(image = NULL, rois = NULL, project = NULL, table = NULL, spatialdata = NULL))
   expect_identical(nrow(content$scale$project_images), 0L)
   expect_identical(settings_part(content), figure_settings())
 })
@@ -167,7 +167,7 @@ test_that("everything over the limit is not kept, and the problem suggests setti
   expect_false(file.exists(file))
   expect_error(
     write_saved_work(fixture_saved_work("everything"), file, data_files = list()),
-    "please upload the image and the ROI file first", class = "roiprot_problem"
+    "please upload the image and the ROI file (or the SpatialData file) first", fixed = TRUE, class = "roiprot_problem"
   )
 })
 
@@ -397,7 +397,7 @@ test_that("work_state() leaves out the date, the files, the screen and a height 
   content <- fixture_saved_work("settings")
   later <- content
   later$about$saved <- "2030-01-01T00:00:00Z"
-  later$input_files$files <- list(image = NULL, rois = NULL, project = NULL, table = NULL)
+  later$input_files$files <- list(image = NULL, rois = NULL, project = NULL, table = NULL, spatialdata = NULL)
   later$scale <- NULL
   later$app$screen_px <- "4000"
   later$app$open_sections <- character()

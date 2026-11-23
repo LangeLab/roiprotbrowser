@@ -271,6 +271,9 @@ test_that("build_dataset() names the proteins from the chosen column, with the s
     renamed_features(genes$feature_keys, groups$feature_keys),
     c("Gls (P00001;P00001-2)" = "P00001", "Gls (P00002)" = "P00002", Vim = "P00004", Actb = "P00005")
   )
+  # no dataset now (e.g. the switch turned to files not uploaded yet): nothing renamed
+  expect_length(renamed_features(genes$feature_keys, NULL), 0)
+  expect_length(renamed_features(NULL, NULL), 0)
 })
 
 test_that("build_dataset() labels each protein with its gene and protein group", {

@@ -4,7 +4,8 @@
 #' bytes); the image also has a pixel limit, because pixels decide memory use.
 #' `export_pixels` limits the pixels of an exported PNG or TIFF file, for
 #' the same reason. `spatialdata_mb` is for a SpatialData `.zarr` folder,
-#' zipped (only the parts needed are unzipped). `saved_mb` is for saved work ("Everything", a zip with
+#' zipped (only the parts needed are unzipped); `saved_mb` leaves room for
+#' it in saved work. `saved_mb` is for saved work ("Everything", a zip with
 #' the files); `settings_mb` for a settings or style file (JSON), also
 #' inside such a zip.
 #'
@@ -19,7 +20,7 @@ upload_limits <- function() {
     table_mb = 200,
     spatialdata_mb = 1024,
     export_pixels = 100e6,
-    saved_mb = 500,
+    saved_mb = 1100,
     settings_mb = 10
   )
 }

@@ -344,16 +344,16 @@ sidebar_closed <- function(app) {
 test_that("the You'll need lines are ticked once each file is in, and each one goes to its upload field", {
   app <- start_app()
   app$click("open_guide")
-  app$wait_for_js("document.querySelectorAll('.roiprot-guide .roiprot-file-state').length === 4")
-  expect_identical(files_ticked(app), rep(FALSE, 4))
+  app$wait_for_js("document.querySelectorAll('.roiprot-guide .roiprot-file-state').length === 5")
+  expect_identical(files_ticked(app), rep(FALSE, 5))
   expect_match(app$get_text(".roiprot-guide .roiprot-check li:first-child"), "(not uploaded yet)", fixed = TRUE)
 
   # a file with a problem is not ticked
   upload_fixtures(app, image = "image.png", rois = "features.csv")
-  expect_identical(files_ticked(app), c(TRUE, FALSE, FALSE, FALSE))
+  expect_identical(files_ticked(app), c(TRUE, FALSE, FALSE, FALSE, FALSE))
   expect_match(app$get_text(".roiprot-guide .roiprot-check li:first-child"), "(uploaded)", fixed = TRUE)
   upload_fixtures(app, rois = "rois.geojson", table = "features.csv")
-  expect_identical(files_ticked(app), c(TRUE, TRUE, FALSE, TRUE))
+  expect_identical(files_ticked(app), c(TRUE, TRUE, FALSE, TRUE, FALSE))
 
   # a click on a line: the main tab, with its field in view, outlined and
   # with the keyboard focus; the outline goes after a moment
@@ -372,6 +372,20 @@ test_that("the You'll need lines are ticked once each file is in, and each one g
   expect_identical(outlined_field(app), "upload-table")
   expect_false(sidebar_closed(app))
   expect_true(wait_for_field_in_view(app, "upload-table"))
+
+  # the SpatialData line turns the switch, so its field is there to go to
+  app$wait_for_js("document.querySelector('.roiprot-flash') === null", timeout = 5000)
+  app$set_inputs(page = "guide")
+  app$run_js("document.querySelector('.roiprot-guide [data-roiprot-upload=\"spatialdata\"]').click()")
+  expect_identical(outlined_field(app), "upload-spatialdata")
+  expect_identical(app$get_value(input = "upload-source"), "spatialdata")
+  expect_true(wait_for_field_in_view(app, "upload-spatialdata"))
+  # and a QuPath line turns it back
+  app$wait_for_js("document.querySelector('.roiprot-flash') === null", timeout = 5000)
+  app$set_inputs(page = "guide")
+  app$run_js("document.querySelector('.roiprot-guide [data-roiprot-upload=\"image\"]').click()")
+  expect_identical(outlined_field(app), "upload-image")
+  expect_identical(app$get_value(input = "upload-source"), "qupath")
 })
 
 test_that("on a narrow screen, Go to upload opens the sidebar and shows the image's field", {

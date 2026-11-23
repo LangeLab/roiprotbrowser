@@ -9,20 +9,23 @@
 #'   with other data. A small JSON file.
 #' * "everything": the settings plus the image, the ROI file and the table,
 #'   in one zip (`settings.json`, `image.png` or `.jpg` or `.tif`,
-#'   `rois.geojson`, `table.csv` or `.tsv` or `.txt`). The QuPath project
-#'   file is not in it, because it holds folder paths; the sizes the app
-#'   read from it are in the settings.
+#'   `rois.geojson`, `table.csv` or `.tsv` or `.txt`); or the settings plus
+#'   the SpatialData file as it was uploaded (`spatialdata.zarr.zip`). The
+#'   QuPath project file is not in it, because it holds folder paths; the
+#'   sizes the app read from it are in the settings.
 #'
 #' The JSON has these parts:
 #' * `about` (in every file): `format` ("ROI Protein Browser saved work"),
 #'   `format_version`, `app_version`, `saved` (date and time, UTC) and
 #'   `save_type`.
 #' * `input_files`: `files`, the `name` and `md5` checksum of each file
-#'   (`image`, `rois`, `project`, `table`; `null` if not uploaded);
+#'   (`image`, `rois`, `project`, `table`, `spatialdata` (added Nov 22,
+#'   2026; older files have none); `null` if not uploaded);
 #'   `choices`, made by hand when reading them (`id_source`, `id_column`,
 #'   `feature_names`, `log2` and `quantity` for a Spectronaut report
 #'   (`quantity` added Nov 21, 2026; older files have none), `image_name`,
-#'   `downscale`, `pixel_size_um`; `null` where the app chose on its own);
+#'   `downscale`, `pixel_size_um`; `null` where the app chose on its own;
+#'   `image_name` is also the image of a SpatialData file);
 #'   and `column_types`, the features switched between number
 #'   and category.
 #' * `scale`: the scale in use (`source`, `image_name`, `full_width`,
@@ -62,7 +65,7 @@ saved_work_types <- function() c("settings", "style", "everything")
 #' @noRd
 style_label_names <- function() c("font", "font_size_pt", "color", "halo_color")
 
-upload_file_kinds <- function() c("image", "rois", "project", "table")
+upload_file_kinds <- function() c("image", "rois", "project", "table", "spatialdata")
 
 #' The app's version, e.g. "0.0.0.9000"
 #' @noRd
@@ -163,7 +166,7 @@ saved_work_json <- function(content) {
 #' @param content From `saved_work()`.
 #' @param file The file to write.
 #' @param data_files For "everything": `image`, `rois` and `table` (if
-#'   uploaded), each the path of the uploaded file.
+#'   uploaded), or `spatialdata`, each the path of the uploaded file.
 #' @param image_format The image's format ("png", "jpeg" or "tiff"), for
 #'   its name in the zip.
 #' @inheritParams read_image
@@ -175,14 +178,16 @@ write_saved_work <- function(content, file, data_files = list(), image_format = 
     writeLines(json, file, useBytes = TRUE)
     return(invisible(file))
   }
-  if (is.null(data_files$image) || is.null(data_files$rois)) stop_problem(text_save_needs_files())
+  if (is.null(data_files$spatialdata) && (is.null(data_files$image) || is.null(data_files$rois))) {
+    stop_problem(text_save_needs_files())
+  }
 
   folder <- tempfile("roiprot-save-")
   dir.create(folder)
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
   writeLines(json, file.path(folder, "settings.json"), useBytes = TRUE)
   names <- "settings.json"
-  for (kind in c("image", "rois", "table")) {
+  for (kind in c("image", "rois", "table", "spatialdata")) {
     if (is.null(data_files[[kind]])) next
     name <- zip_entry_name(kind, content$input_files$files[[kind]]$name, image_format)
     to <- file.path(folder, name)
@@ -210,7 +215,8 @@ zip_entry_name <- function(kind, name, image_format = "png") {
   ending <- switch(kind,
     image = c(png = "png", jpeg = "jpg", tiff = "tif")[[image_format]],
     rois = "geojson",
-    table = if (ending %in% c("csv", "tsv", "txt")) ending else "csv"
+    table = if (ending %in% c("csv", "tsv", "txt")) ending else "csv",
+    spatialdata = "zarr.zip"
   )
   paste0(kind, ".", ending)
 }
@@ -220,7 +226,8 @@ zip_entry_name <- function(kind, name, image_format = "png") {
 zip_entry_patterns <- function() {
   c(
     settings = "^settings\\.json$", image = "^image\\.(png|jpg|tif)$",
-    rois = "^rois\\.geojson$", table = "^table\\.(csv|tsv|txt)$"
+    rois = "^rois\\.geojson$", table = "^table\\.(csv|tsv|txt)$",
+    spatialdata = "^spatialdata\\.zarr\\.zip$"
   )
 }
 
@@ -238,7 +245,7 @@ zip_entry_patterns <- function() {
 #' @inheritParams read_image
 #'
 #' @return A list: `content` (checked and upgraded, see `saved_work`),
-#'   `files` (for "everything": `image`, `rois`, `table`, each
+#'   `files` (for "everything": `image`, `rois`, `table`, or `spatialdata`, each
 #'   `list(path, name)`; the name is the one the file had when saved) and
 #'   `messages`. If the file cannot be used, the function stops with a
 #'   plain-language message.
@@ -259,7 +266,8 @@ read_saved_work <- function(path, limits = upload_limits()) {
   }, "", USE.NAMES = FALSE)
   if (anyNA(kinds) || anyDuplicated(kinds) || !"settings" %in% kinds) stop_problem(text_saved_zip_bad())
   limit_mb <- c(
-    settings = limits$settings_mb, image = limits$image_mb, rois = limits$geojson_mb, table = limits$table_mb
+    settings = limits$settings_mb, image = limits$image_mb, rois = limits$geojson_mb, table = limits$table_mb,
+    spatialdata = limits$spatialdata_mb
   )
   if (any(entries$uncompressed_size / 1024^2 > limit_mb[kinds])) stop_problem(text_saved_zip_bad())
 
@@ -282,13 +290,13 @@ read_saved_work <- function(path, limits = upload_limits()) {
   unlink(dirname(unzipped$settings), recursive = TRUE)
   if (content$about$save_type != "everything") stop_problem(text_saved_zip_bad())
   files <- list()
-  for (kind in c("image", "rois", "table")) {
+  for (kind in c("image", "rois", "table", "spatialdata")) {
     saved <- content$input_files$files[[kind]]
     if (is.null(saved)) next
     if (is.null(unzipped[[kind]])) stop_problem(text_saved_zip_missing(saved_file_words()[[kind]]))
     files[[kind]] <- list(path = unzipped[[kind]], name = saved$name)
   }
-  if (is.null(files$image) || is.null(files$rois)) stop_problem(text_saved_zip_bad())
+  if (is.null(files$spatialdata) && (is.null(files$image) || is.null(files$rois))) stop_problem(text_saved_zip_bad())
   done <- TRUE
   list(content = content, files = files, messages = new_messages())
 }
@@ -460,7 +468,7 @@ choice_specs <- function() {
     ),
     log2 = spec_flag("log2 values", FALSE),
     quantity = spec_text("quantity of the Spectronaut report", NA_character_),
-    image_name = spec_text("image in the QuPath project", NA_character_),
+    image_name = spec_text("image in the QuPath project or SpatialData file", NA_character_),
     downscale = spec_positive("downsample factor"),
     pixel_size_um = spec_positive("pixel size")
   )
@@ -558,7 +566,7 @@ check_project_images_part <- function(rows) {
 #' @param content Saved work of type "settings" or "everything", from
 #'   `check_saved_work()`.
 #' @param parts The readers' results now: `image`, `rois`, `project`,
-#'   `table` (as for `app_dataset()`).
+#'   `table`, or `spatialdata` (as for `app_dataset()`).
 #' @param files The fingerprints of the files now, per kind (`NULL` if
 #'   not uploaded).
 #' @inheritParams read_image
@@ -583,7 +591,8 @@ fit_saved_work <- function(content, parts, files, limits = upload_limits()) {
     left_out <- c(left_out, text_left_out_id_column(choices$id_column))
     choices$id_column <- NA_character_
   }
-  if (!is.na(choices$image_name) && !choices$image_name %in% parts$project$images$name) {
+  images <- c(parts$project$images$name, parts$spatialdata$spatialdata$image_names)
+  if (!is.na(choices$image_name) && !choices$image_name %in% images) {
     left_out <- c(left_out, text_left_out_image_name(choices$image_name))
     choices$image_name <- NA_character_
   }

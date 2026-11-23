@@ -50,7 +50,7 @@ test_that("the help page gives the app's limits", {
   expect_no_match(page, "{{", fixed = TRUE)
   expect_match(page, "up to 100 million pixels (e.g. 10,000", fixed = TRUE)
   expect_match(page, "<td>100 million pixels and 300 MB</td>", fixed = TRUE)
-  expect_match(page, "<td>500 MB</td>", fixed = TRUE)
+  expect_match(page, "<td>1,100 MB</td>", fixed = TRUE)
 
   changed <- as.character(help_page(utils::modifyList(upload_limits(), list(image_pixels = 50e6, table_mb = 1000))))
   expect_match(changed, "up to 50 million pixels", fixed = TRUE)
@@ -70,7 +70,7 @@ test_that("the help pages' checklists link to the upload fields, and Before you 
   # "You'll need": one link per upload field, in the sidebar's order
   guide <- as.character(guide_page())
   links <- regmatches(guide, gregexpr("<li><a href=\"#\" data-roiprot-upload=\"[a-z]+\"", guide))[[1]]
-  expect_identical(sub(".*=\"([a-z]+)\"$", "\\1", links), c("image", "rois", "project", "table"))
+  expect_identical(sub(".*=\"([a-z]+)\"$", "\\1", links), c("image", "rois", "project", "table", "spatialdata"))
   # "Not exported yet?": a link to the other help tab, which the back link can undo
   expect_match(guide, "<a href=\"#\" data-roiprot-tab=\"help\">How to prepare your files</a>", fixed = TRUE)
   expect_no_match(guide, "onclick", fixed = TRUE)
@@ -103,7 +103,7 @@ test_that("the How to use page has the five steps, the tips and the three ways t
   }
   # the limit is filled in, and the editing note stays in the file
   expect_no_match(page, "{{", fixed = TRUE)
-  expect_match(page, "up to 500 MB", fixed = TRUE)
+  expect_match(page, "up to 1,100 MB", fixed = TRUE)
   expect_no_match(page, "Edit the words freely", fixed = TRUE)
   # the names it uses are the ones on the screen
   expect_match(page, "Crop to this view", fixed = TRUE)

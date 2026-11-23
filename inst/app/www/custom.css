@@ -171,6 +171,20 @@
 .roiprot-scale-panel + .roiprot-upload {
   margin-top: -0.75rem;
 }
+/* "QuPath files" or "SpatialData" (the switch above the upload fields,
+   mod_upload_ui()): only the fields of the choice are shown. The
+   SpatialData field comes first, so the first QuPath field keeps its
+   space when it is hidden */
+body:has(#upload-source input[value="spatialdata"]:checked) .roiprot-qupath-only,
+body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
+  display: none;
+}
+.roiprot-sd-only + .roiprot-upload {
+  margin-top: 0;
+}
+#upload-source {
+  margin-bottom: 0;
+}
 /* the part of a field's label in brackets, e.g. "(PNG, JPEG or TIFF)",
    lighter than the name of the file: the labels are already in normal
    weight, but bright on the dark page they read as bold, so this part is

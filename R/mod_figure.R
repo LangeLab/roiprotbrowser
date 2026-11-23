@@ -33,7 +33,7 @@
 #'
 #' @param id Module ID.
 #' @param dataset,messages Reactives from `mod_dataset_server()`.
-#' @param image The image reactive from `mod_upload_server()` (the
+#' @param image The image reactive from `mod_dataset_server()` (the
 #'   reader's result), so a new ROI ID choice does not make the screen
 #'   copy again.
 #' @param column_types A `reactiveVal` with the features switched between

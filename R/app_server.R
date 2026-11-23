@@ -29,6 +29,8 @@ app_server <- function(input, output, session) {
 		kind <- input$go_to_upload
 		fields <- sidebar_field_ids()
 		if (!(length(kind) == 1 && kind %in% names(fields))) return()
+		# a field of the other kind of files: turn the switch first
+		if (kind %in% names(files_in(list()))) upload$set_source(if (kind == "spatialdata") "spatialdata" else "qupath")
 		bslib::nav_select("page", "figure")
 		session$sendCustomMessage("roiprot_show_upload", fields[[kind]])
 	})
@@ -46,7 +48,7 @@ app_server <- function(input, output, session) {
 	found <- mod_dataset_server("dataset", upload, column_types, limits, restore)
 	# the dataset's messages, those about saved work put back, and the demo's note
 	messages <- reactive(rbind(found$messages(), saved$messages(), demo_messages()))
-	figure <- mod_figure_server("figure", found$dataset, messages, upload$image, column_types, by_link, restore)
+	figure <- mod_figure_server("figure", found$dataset, messages, found$image, column_types, by_link, restore)
 	settings <- mod_export_server("export", found$dataset, figure$settings, limits, restore)
 	saved <- mod_save_server("save", upload, found, settings, figure$app, column_types, restore, limits)
 	# "Try it with demo data" and "See a finished figure", with run_app(demo_data = ...)
@@ -55,7 +57,7 @@ app_server <- function(input, output, session) {
 
 #' The parts of the sidebar a help tab's link can go to
 #'
-#' The four upload fields, "Continue saved work" (`saved`) and "Save your
+#' The upload fields, "Continue saved work" (`saved`) and "Save your
 #' work" (`save`, its "What to save" choice), by the name a link gives
 #' (`data-roiprot-upload`, see `inst/app/www/help_checklists.js`).
 #'

@@ -108,9 +108,12 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
             ), dataset = found$dataset())
             if (type == "everything") {
               files <- upload$files()
-              data_files <- lapply(c(image = "image", rois = "rois", table = "table"), function(k) files[[k]]$path)
+              data_files <- lapply(
+                c(image = "image", rois = "rois", table = "table", spatialdata = "spatialdata"),
+                function(k) files[[k]]$path
+              )
               withProgress(message = "Saving your work", {
-                write_saved_work(content, file, data_files, upload$image()$format, limits)
+                write_saved_work(content, file, data_files, upload$image()$format %||% "png", limits)
               })
             } else {
               write_saved_work(content, file)
@@ -163,6 +166,8 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
         return()
       }
       open_status(NULL)
+      # the switch above the upload fields: the kind of files it was saved with
+      upload$set_source(if (is.null(content$input_files$files$spatialdata)) "qupath" else "spatialdata")
       if (content$about$save_type == "everything") {
         project <- saved_project_part(content)
         upload$use_saved(
@@ -199,7 +204,10 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
         open_status(new_messages("note", text_saved_waiting(saved[waiting])))
         return()
       }
-      parts <- list(image = upload$image(), rois = upload$rois(), project = upload$project(), table = upload$table())
+      parts <- list(
+        image = upload$image(), rois = upload$rois(), project = upload$project(), table = upload$table(),
+        spatialdata = upload$spatialdata(), source = upload$source()
+      )
       fit <- fit_saved_work(content, parts, now, limits)
       pending(NULL)
       open_status(NULL)

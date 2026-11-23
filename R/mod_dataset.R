@@ -10,7 +10,9 @@
 #'   PG.Quantity for proteins and EG.TotalQuantity for precursors), "Feature
 #'   names from" (gene names, protein groups or protein names) and the box
 #'   "Show log2 values";
-#' * a picker when the QuPath project file has several images;
+#' * a picker when the QuPath project file has several images, or the
+#'   SpatialData file (then the ROI ID is not shown: it comes from the
+#'   file);
 #' * fields for the downsample factor and the pixel size, when there is no
 #'   project file or its sizes do not fit the image (the pixel size also
 #'   when it is not known). `mod_dataset_scale_ui()` draws them; the
@@ -33,7 +35,9 @@
 #'   `mod_save_server()`): its choices made by hand.
 #'
 #' @return The server returns a list: `dataset` (a reactive with the
-#'   dataset or `NULL`), `messages` (a reactive with its messages) and
+#'   dataset or `NULL`), `image` (a reactive with the image in use: the
+#'   upload's, or the SpatialData file's for the image chosen), `messages`
+#'   (a reactive with its messages) and
 #'   `choices` (a reactive with the choices made by hand: `id_source`,
 #'   `id_column`, `feature_names`, `log2`, `quantity`, `image_name`,
 #'   `downscale`, `pixel_size_um`; `NULL` where the app chose).
@@ -123,6 +127,17 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       choices$quantity <- NULL
     })
     observeEvent(upload$project(), choices$image_name <- NULL, ignoreNULL = FALSE)
+    observeEvent(upload$spatialdata(), choices$image_name <- NULL, ignoreNULL = FALSE)
+    spatialdata <- reactive(!is.null(upload$spatialdata()))
+
+    # a SpatialData file read again for the image chosen; the upload's when
+    # that cannot be read (app_dataset() then says why)
+    sd_part <- reactive({
+      part <- upload$spatialdata()
+      chosen <- spatialdata_image(part, choices$image_name, limits)
+      if (is.null(chosen$image)) part else chosen
+    })
+    image <- reactive(if (spatialdata()) sd_part()$image else upload$image())
 
     # whether the scale fields are open (see the link below)
     opened <- reactiveVal(FALSE)
@@ -147,7 +162,10 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     }, priority = 20)
 
     built <- reactive({
-      parts <- list(image = upload$image(), rois = upload$rois(), project = upload$project(), table = upload$table())
+      parts <- list(
+        image = upload$image(), rois = upload$rois(), project = upload$project(), table = upload$table(),
+        spatialdata = sd_part(), source = upload$source()
+      )
       app_dataset(parts, c(reactiveValuesToList(choices), typed(), list(column_types = column_types())), limits)
     })
     dataset <- reactive(built()$dataset)
@@ -176,8 +194,14 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       project <- upload$project()
       if (!is.null(project) && nrow(project$images) > 1) {
         updateSelectInput(
-          session, "image_name",
+          session, "image_name", label = text_image_name_label(FALSE),
           choices = c("Choose" = "", project$images$name), selected = d$scale$image_name %|NA|% ""
+        )
+      }
+      if (length(d$spatialdata$image_names) > 1) {
+        updateSelectInput(
+          session, "image_name", label = text_image_name_label(TRUE),
+          choices = d$spatialdata$image_names, selected = d$spatialdata$image_name
         )
       }
     })
@@ -199,7 +223,8 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       if (!is.null(d) && !identical(isTRUE(input$log2), isTRUE(d$table$log2))) choices$log2 <- isTRUE(input$log2)
     }, ignoreInit = TRUE)
 
-    output$show_id <- reactive(!is.null(dataset()))
+    # the ROI ID of a SpatialData file comes from the file
+    output$show_id <- reactive(!is.null(dataset()) && is.null(dataset()$spatialdata))
     # a Spectronaut report has no column to choose: the ROI names are found
     # in the sample names
     output$show_id_column <- reactive({
@@ -210,13 +235,15 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     output$show_quantity <- reactive(length(dataset()$table$quantity_choices) > 1)
     output$show_image_name <- reactive({
       project <- upload$project()
-      !is.null(project) && nrow(project$images) > 1
+      (!is.null(project) && nrow(project$images) > 1) || length(dataset()$spatialdata$image_names) > 1
     })
     # The scale fields: while the scale is not known (no project file, or
     # one that does not give it) or a number is typed in them (it wins), a
-    # link under the project file opens and closes them.
+    # link under the project file opens and closes them. A SpatialData file
+    # gives the factor, so only the pixel size can be needed.
     factor_needed <- reactive({
       d <- dataset()
+      if (identical(upload$source(), "spatialdata")) return(FALSE)
       is.null(upload$project()) || !is.null(typed_number(input$downscale)) ||
         (!is.null(d) && d$scale$status %in% c("type factor", "does not fit"))
     })
@@ -226,7 +253,9 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
         (!is.null(d) && is.na(d$scale$pixel_width_um))
     })
     observeEvent(input$scale_by_hand, opened(!opened()))
-    observeEvent(opened(), updateActionLink(session, "scale_by_hand", label = text_scale_link(opened())))
+    observeEvent(list(opened(), upload$source()), {
+      updateActionLink(session, "scale_by_hand", label = text_scale_link(opened(), identical(upload$source(), "spatialdata")))
+    })
     output$show_downscale <- reactive(factor_needed() && opened())
     output$show_pixel_size <- reactive(pixel_size_needed() && opened())
     output$show_scale_link <- pixel_size_needed
@@ -238,7 +267,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     }
 
     list(
-      dataset = dataset, messages = reactive(built()$messages),
+      dataset = dataset, image = image, messages = reactive(built()$messages),
       choices = reactive(c(reactiveValuesToList(choices), typed()))
     )
   })
