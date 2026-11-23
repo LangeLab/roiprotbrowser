@@ -21,8 +21,10 @@ Imports:
     jsonlite,
     magick,
     markdown,
+    nanoparquet,
     png,
     ragg,
+    Rarr,
     RColorBrewer,
     sf,
     shiny,
@@ -33,6 +35,7 @@ Imports:
     viridisLite,
     zip
 Encoding: UTF-8
+biocViews:
 URL: https://github.com/biancarsbio/roiprotbrowser
 BugReports: https://github.com/biancarsbio/roiprotbrowser/issues
 Suggests: 
