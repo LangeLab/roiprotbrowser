@@ -131,6 +131,21 @@ text_link_check_failed <- function(version) {
   ), version)
 }
 
+text_zoom_check_passed <- function(version) {
+  sprintf(
+    "roiprotbrowser: zoom check passed (ggiraph %s): the zoom moves only the image, not the legend.",
+    version
+  )
+}
+
+text_zoom_check_failed <- function(version) {
+  sprintf(paste(
+    "roiprotbrowser: zoom check failed (ggiraph %s): the image's part of the figure is not where",
+    "the browser looks for it. The whole figure zooms instead, legend included.",
+    "Please report this; it may come from a ggiraph update."
+  ), version)
+}
+
 # the demo folder, checked when the app starts (read_demo_folder())
 
 text_demo_no_folder <- function(folder) {

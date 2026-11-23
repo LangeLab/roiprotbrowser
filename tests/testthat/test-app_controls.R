@@ -162,12 +162,12 @@ test_that("\"Crop to this view\" after zooming shows only that area, drawn again
   app$wait_for_js("document.getElementById('figure-crop_left').value !== '0'")
 
   crop <- app$get_value(export = "figure-settings")$view$crop
-  # 2x zoom into the middle of the 200 x 200 px image: about the middle half
-  # (wider across, where the view also shows the legend's side)
+  # 2x zoom into the middle of the 200 x 200 px image: the middle half,
+  # across too (only the image zooms, within its area, #37)
   expect_lt(abs((crop$x_min + crop$x_max) / 2 - 100), 10)
   expect_lt(abs((crop$y_min + crop$y_max) / 2 - 100), 10)
   expect_lt(abs((crop$y_max - crop$y_min) - 100), 10)
-  expect_lt(crop$x_max - crop$x_min, 150)
+  expect_lt(abs((crop$x_max - crop$x_min) - 100), 10)
   # the fields show the crop
   edges <- vapply(c("left", "right", "bottom", "top"), function(e) app$get_value(input = paste0("figure-crop_", e)), numeric(1))
   expect_equal(unname(edges), unlist(crop, use.names = FALSE))
@@ -176,7 +176,7 @@ test_that("\"Crop to this view\" after zooming shows only that area, drawn again
   expect_identical(app$get_value(export = "figure-image_links"), 2L)
   expect_equal(figure_image_size(app), c(crop$x_max - crop$x_min, crop$y_max - crop$y_min))
   # and the zoom is reset in the new drawing
-  expect_false(grepl("scale", app$get_js("document.querySelector('#figure-figure svg g[id$=_rootg]').getAttribute('transform') || ''")))
+  expect_false(grepl("scale", figure_zoom_transform(app)))
 
   app$click("figure-crop_reset")
   app$wait_for_js("document.getElementById('figure-crop_right').value === '200'")
@@ -218,8 +218,113 @@ test_that("the zoom is kept when the figure is drawn again for another feature o
   app$wait_for_js(sprintf("document.querySelector('#figure-figure svg').id !== '%s'", id))
   Sys.sleep(0.5)
   expect_identical(app$get_value(export = "figure-settings")$view$crop, list(x_min = 50, x_max = 150, y_min = 50, y_max = 150))
-  expect_false(grepl("scale", app$get_js("document.querySelector('#figure-figure svg g[id$=_rootg]').getAttribute('transform') || ''")))
+  expect_false(grepl("scale", figure_zoom_transform(app)))
   expect_true(figure_zoom_on(app))
+})
+
+test_that("only the image zooms: the legend keeps its place and size, the image stays in its area (#37)", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  legend <- figure_legend_box(app)
+  area <- figure_image_area(app)
+  # unzoomed, the view is the whole image
+  expect_lt(max(abs(figure_view(app) - c(0, 1, 0, 1))), 0.001)
+
+  zoom_figure(app)
+  # 2x into the middle: the middle half of the image, both ways
+  expect_lt(max(abs(figure_view(app) - c(0.25, 0.75, 0.25, 0.75))), 0.01)
+  # the legend and the image's area have not moved or changed size
+  expect_lt(max(abs(figure_legend_box(app) - legend)), 0.5)
+  expect_lt(max(abs(figure_image_area(app) - area)), 0.5)
+  # the zoom is on the image's group, which holds the ROIs, labels and
+  # scale bar, inside the group with the image's clip; not on the whole figure
+  expect_identical(app$get_js("document.querySelector('#figure-figure svg g[id$=_rootg]').getAttribute('transform')"), NULL)
+  expect_match(figure_zoom_transform(app), "scale\\(2")
+  parts <- app$get_js(paste(
+    "const z = document.querySelector('#figure-figure svg').__roiprotZoom;",
+    "({clip: z.panel.getAttribute('clip-path') !== null,",
+    "rois: z.inner.querySelectorAll('[data-id]').length === document.querySelectorAll('#figure-figure svg [data-id]').length,",
+    "scale_bar: Array.from(z.inner.querySelectorAll('text')).some(t => /\\u00b5m/.test(t.textContent)),",
+    "bar: z.panel.contains(document.querySelectorAll('#figure-figure svg image')[1])})"
+  ))
+  expect_identical(parts, list(clip = TRUE, rois = TRUE, scale_bar = TRUE, bar = FALSE))
+
+  # hover still works on a zoomed ROI: the one in the middle of the view
+  middle <- c((area[1] + area[3]) / 2, (area[2] + area[4]) / 2)
+  roi <- app$get_js(sprintf("document.elementFromPoint(%f, %f).getAttribute('data-id')", middle[1], middle[2]))
+  expect_type(roi, "character")
+  browser <- app$get_chromote_session()
+  browser$Input$dispatchMouseEvent(type = "mouseMoved", x = 1, y = 1)
+  app$wait_for_js(sprintf(
+    "getComputedStyle(document.querySelector(\"#figure-figure svg path[data-id='%s']\")).getPropertyValue('stroke') !== 'rgb(255, 212, 0)'", roi
+  ))
+  browser$Input$dispatchMouseEvent(type = "mouseMoved", x = middle[1], y = middle[2])
+  app$wait_for_js(sprintf(
+    "getComputedStyle(document.querySelector(\"#figure-figure svg path[data-id='%s']\")).getPropertyValue('stroke') === 'rgb(255, 212, 0)'", roi
+  ))
+  expect_match(app$get_js("Array.from(document.querySelectorAll('div[class^=\"tooltip_\"]')).map(d => d.innerHTML).join('')"), roi, fixed = TRUE)
+
+  # "reset pan/zoom" shows the whole image again
+  app$run_js("document.querySelector('#figure-figure .ggiraph-toolbar-icon-zoom_reset').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+  app$wait_for_js("!/scale\\((?!1\\))/.test(roiprotZoomGroup(document.querySelector('#figure-figure svg')).getAttribute('transform') || '')")
+  expect_lt(max(abs(figure_view(app) - c(0, 1, 0, 1))), 0.01)
+  expect_lt(max(abs(figure_legend_box(app) - legend)), 0.5)
+})
+
+test_that("\"zoom with rectangle\" zooms the image to the dragged area, also when already zoomed (#37)", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  legend <- figure_legend_box(app)
+  zoom_figure(app)
+  before <- figure_view(app)
+
+  # drag from a quarter to a half of the image's area, across and down
+  a <- figure_image_area(app)
+  from <- c(a[1] + 0.25 * (a[3] - a[1]), a[2] + 0.25 * (a[4] - a[2]))
+  to <- c(a[1] + 0.5 * (a[3] - a[1]), a[2] + 0.5 * (a[4] - a[2]))
+  app$run_js("document.querySelector('#figure-figure .ggiraph-toolbar-icon-zoom_rect').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+  browser <- app$get_chromote_session()
+  browser$Input$dispatchMouseEvent(type = "mouseMoved", x = from[1], y = from[2])
+  browser$Input$dispatchMouseEvent(type = "mousePressed", x = from[1], y = from[2], button = "left", clickCount = 1)
+  for (i in 1:4) {
+    step <- from + (to - from) * i / 4
+    browser$Input$dispatchMouseEvent(type = "mouseMoved", x = step[1], y = step[2], button = "left")
+  }
+  # the outline being dragged moves with the image
+  expect_true(app$get_js("document.querySelector('#figure-figure .roiprot-zoom-image > g.dragrect') !== null"))
+  browser$Input$dispatchMouseEvent(type = "mouseReleased", x = to[1], y = to[2], button = "left", clickCount = 1)
+  app$wait_for_js(sprintf(
+    "const v = roiprotViewFractions(document.getElementById('figure-figure')); v.right - v.left < %f",
+    0.5 * (before[2] - before[1])
+  ))
+  Sys.sleep(0.5) # the zoom moves there in a short transition
+
+  # in view: about the dragged part of what was in view (ggiraph fits the
+  # rectangle to the figure's shape, so a little less of it)
+  dragged <- c(before[1] + (before[2] - before[1]) * c(0.25, 0.5), before[3] + (before[4] - before[3]) * c(0.25, 0.5))
+  view <- figure_view(app)
+  expect_gt(view[1], dragged[1] - 0.01)
+  expect_lt(view[2], dragged[2] + 0.01)
+  expect_gt(view[3], dragged[3] - 0.01)
+  expect_lt(view[4], dragged[4] + 0.01)
+  expect_lt(abs((view[1] + view[2]) / 2 - mean(dragged[1:2])), 0.05)
+  expect_lt(abs((view[3] + view[4]) / 2 - mean(dragged[3:4])), 0.05)
+  expect_lt(max(abs(figure_legend_box(app) - legend)), 0.5)
+})
+
+test_that("if the zoom check failed, the whole figure zooms, as before (#37)", {
+  app <- start_app(function() {
+    library(roiprotbrowser)
+    assign("zoom_image", FALSE, envir = roiprotbrowser:::screen_cache)
+    run_app()
+  })
+  upload_all_fixtures(app)
+  legend <- figure_legend_box(app)
+  zoom_figure(app)
+  expect_false(app$get_js("!!document.querySelector('#figure-figure svg').__roiprotZoom"))
+  expect_match(app$get_js("document.querySelector('#figure-figure svg g[id$=_rootg]').getAttribute('transform')"), "scale\\(")
+  # the legend zooms with the image
+  expect_gt(max(abs(figure_legend_box(app) - legend)), 10)
 })
 
 test_that("the magnifier icon shows whether zoom is on, also after a redraw", {

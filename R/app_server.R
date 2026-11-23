@@ -9,6 +9,7 @@ app_server <- function(input, output, session) {
 	# Shiny accepts only 5 MB by default; each file has its own limit below this
 	options(shiny.maxRequestSize = max_request_bytes(limits))
 	by_link <- image_by_link()
+	zoom_image <- zoom_image_only()
 
 	observeEvent(input$open_guide, bslib::nav_select("page", "guide"))
 	observeEvent(input$open_help, bslib::nav_select("page", "help"))
@@ -48,7 +49,7 @@ app_server <- function(input, output, session) {
 	found <- mod_dataset_server("dataset", upload, column_types, limits, restore)
 	# the dataset's messages, those about saved work put back, and the demo's note
 	messages <- reactive(rbind(found$messages(), saved$messages(), demo_messages()))
-	figure <- mod_figure_server("figure", found$dataset, messages, found$image, column_types, by_link, restore)
+	figure <- mod_figure_server("figure", found$dataset, messages, found$image, column_types, by_link, restore, zoom_image)
 	settings <- mod_export_server("export", found$dataset, figure$settings, limits, restore)
 	saved <- mod_save_server("save", upload, found, settings, figure$app, column_types, restore, limits)
 	# "Try it with demo data" and "See a finished figure", with run_app(demo_data = ...)

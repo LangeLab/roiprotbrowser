@@ -71,6 +71,41 @@ test_that("the startup check notices a drawing that differs apart from the image
   expect_false(check_image_link())
 })
 
+test_that("the zoom check finds the image's group with the installed ggiraph (#37)", {
+  expect_true(check_zoom_image())
+  # also in a figure of the made-up files, with the image by link
+  d <- fixture_dataset()
+  s <- settings_for("Vim", labels = list(show = "id and value"))
+  html <- screen_figure(d, s, figure_image(d, s), url = "IMAGE")$x$html
+  expect_true(check_zoom_image(html))
+})
+
+test_that("the zoom check notices a drawing without the image's group as expected (#37)", {
+  html <- check_drawing()
+  # the image's group without its clip
+  expect_false(check_zoom_image(sub("<g clip-path='url\\(#check_c3\\)'>", "<g>", html)))
+  # the legend's color bar (the second picture) moved into the image's
+  # group, just before the legend's group starts
+  bar <- regmatches(html, gregexpr("<image [^>]*/>", html))[[1]][2]
+  legend_start <- "(</g>\\s*<g clip-path='url\\(#check_c1\\)'>)"
+  expect_match(html, legend_start)
+  moved <- sub(legend_start, paste0(bar, "\\1"), sub(bar, "", html, fixed = TRUE))
+  expect_false(check_zoom_image(moved))
+  # no image at all
+  expect_false(check_zoom_image(gsub("<image [^>]*/>", "", html)))
+  expect_false(check_zoom_image(""))
+})
+
+test_that("the app runs the zoom check once, logs it, and falls back to zooming the whole figure (#37)", {
+  local_screen_cache()
+  expect_message(expect_true(zoom_image_only()), "only the image")
+  expect_silent(expect_true(zoom_image_only())) # cached, not checked again
+
+  local_screen_cache()
+  local_mocked_bindings(check_zoom_image = function(html) stop("ggiraph changed"))
+  expect_message(expect_false(zoom_image_only()), "whole figure zooms")
+})
+
 test_that("the app runs the check once, logs it, and falls back to the image inside", {
   local_screen_cache()
   expect_message(expect_true(image_by_link()), "by link")

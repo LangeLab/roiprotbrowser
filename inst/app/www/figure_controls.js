@@ -12,7 +12,8 @@
 // of the image is in view, as fractions of the image as drawn, counted from
 // its left and top edges. R turns them into image pixels (view_to_crop()).
 //
-// The zoom is kept when the figure is drawn again (see below).
+// Only the image zooms, not the legend (#37), and the zoom is kept when the
+// figure is drawn again (see below).
 
 function roiprotFigureImage(figureId) {
   var figure = document.getElementById(figureId);
@@ -56,12 +57,13 @@ $(document).on("shiny:value", function (event) {
 });
 
 // The part of the image in view, as fractions of the image as drawn
-// (null if the figure is not drawn or not shown).
+// (null if the figure is not drawn or not shown). The view is the image's
+// area when only the image zooms, else the whole figure.
 function roiprotViewFractions(figure) {
   var svg = figure && figure.querySelector("svg");
   var image = svg && svg.querySelector("image");
   if (!image) return null;
-  var view = svg.getBoundingClientRect();
+  var view = roiprotZoomArea(svg);
   var drawn = image.getBoundingClientRect();
   if (!(drawn.width > 0 && drawn.height > 0)) return null;
   return {
@@ -78,6 +80,139 @@ $(document).on("click", "[data-crop-view]", function () {
   Shiny.setInputValue(this.getAttribute("data-crop-view"), fractions, { priority: "event" });
 });
 
+// ---- zoom only the image, not the legend (#37) ----
+//
+// ggiraph zooms the whole drawing: d3-zoom sets a transform on the group
+// "<id>_rootg", which holds the legend too. Here the zoom goes to the
+// image's part of the drawing instead: the group around the first picture
+// (the image; the legend's color bar is a later picture). That group has
+// a clip, the image's area, and holds the image, the ROIs, the labels and
+// the scale bar (so its length stays right in um). Its content is put in
+// an inner group, and each transform d3-zoom sets on "<id>_rootg" is moved
+// to the inner group at once, before the browser shows it. So only the
+// image zooms and pans, within its area; the legend keeps its place and
+// size. Both groups use the drawing's own units, so the image lands where
+// d3-zoom puts it, and d3-zoom's own record of the zoom (`__zoom` on the
+// svg) is not touched, so scrolling and dragging go on from it. At zoom 1
+// nothing moves, so the screen still matches the export.
+//
+// ggiraph's "zoom with rectangle" measures the drag and the drawing on
+// "<id>_rootg" as if it were zoomed. So "<id>_rootg" gives the inner
+// group's place on screen (getScreenCTM) and its own size unzoomed
+// (getBBox), and the outline drawn while dragging goes into the inner
+// group, where those measures put it.
+//
+// R's startup check says whether ggiraph draws the figure this way
+// (`x.zoom_image`, see zoom_image_only()). If not, or if a figure is not
+// drawn this way, the whole figure zooms, as before.
+
+var roiprotZoomImage = {}; // by figure: whether R's check passed
+
+// The clip rectangle of a group (null if it has none).
+function roiprotClipRect(group) {
+  var match = /url\(\s*["']?#([^"')\s]+)["']?\s*\)/.exec(group.getAttribute("clip-path") || "");
+  var clip = match && document.getElementById(match[1]);
+  var rect = clip && clip.querySelector("rect");
+  return rect && rect.width.baseVal.value > 0 && rect.height.baseVal.value > 0 ? rect : null;
+}
+
+// Make the figure's zoom move only its image (once per drawing).
+function roiprotPrepareZoom(figure) {
+  var svg = figure.querySelector("svg");
+  if (!svg || svg.__roiprotZoom !== undefined || !roiprotZoomImage[figure.id]) return;
+  var root = svg.querySelector("g[id$='_rootg']");
+  if (!root) return;
+  svg.__roiprotZoom = null;
+  var images = root.querySelectorAll("image");
+  var panel = images.length > 0 ? images[0].parentNode : null;
+  var clip = panel && roiprotClipRect(panel);
+  if (!clip || panel.parentNode !== root || (images.length > 1 && panel.contains(images[1]))) return;
+
+  var inner = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  inner.setAttribute("class", "roiprot-zoom-image");
+  while (panel.firstChild) inner.appendChild(panel.firstChild);
+  panel.appendChild(inner);
+  var moved = root.getAttribute("transform");
+  if (moved !== null) {
+    root.removeAttribute("transform");
+    inner.setAttribute("transform", moved);
+  }
+
+  new MutationObserver(function (records) {
+    records.forEach(function (record) {
+      if (record.type === "attributes") {
+        var transform = root.getAttribute("transform");
+        if (transform === null) return;
+        root.removeAttribute("transform");
+        inner.setAttribute("transform", transform);
+      } else {
+        record.addedNodes.forEach(function (node) {
+          if (node.nodeType === 1 && node.classList.contains("dragrect")) inner.appendChild(node);
+        });
+      }
+    });
+  }).observe(root, { attributes: true, attributeFilter: ["transform"], childList: true });
+
+  // for "zoom with rectangle" (see above)
+  var ownBBox = root.getBBox;
+  root.getScreenCTM = function () {
+    return inner.getScreenCTM();
+  };
+  root.getBBox = function () {
+    var transform = inner.getAttribute("transform");
+    if (transform === null) return ownBBox.call(root);
+    inner.removeAttribute("transform");
+    try {
+      return ownBBox.call(root);
+    } finally {
+      inner.setAttribute("transform", transform);
+    }
+  };
+
+  svg.__roiprotZoom = { panel: panel, inner: inner, clip: clip };
+}
+
+// The group the zoom is on: the inner image group, or "<id>_rootg".
+function roiprotZoomGroup(svg) {
+  return svg.__roiprotZoom ? svg.__roiprotZoom.inner : svg.querySelector("g[id$='_rootg']");
+}
+
+// The part of the figure the zoom shows, on screen: the image's area when
+// only the image zooms, else the whole figure.
+function roiprotZoomArea(svg) {
+  var parts = svg.__roiprotZoom;
+  if (!parts) return svg.getBoundingClientRect();
+  var m = parts.panel.getScreenCTM();
+  var rect = parts.clip;
+  var corner = function (x, y) {
+    var p = svg.createSVGPoint();
+    p.x = x;
+    p.y = y;
+    return p.matrixTransform(m);
+  };
+  var x = rect.x.baseVal.value;
+  var y = rect.y.baseVal.value;
+  var a = corner(x, y);
+  var b = corner(x + rect.width.baseVal.value, y + rect.height.baseVal.value);
+  var left = Math.min(a.x, b.x);
+  var top = Math.min(a.y, b.y);
+  var right = Math.max(a.x, b.x);
+  var bottom = Math.max(a.y, b.y);
+  return { left: left, top: top, right: right, bottom: bottom, width: right - left, height: bottom - top };
+}
+
+// Prepare each new drawing of the figure as soon as it is in the page,
+// before the browser shows it.
+var roiprotWatched = {};
+
+function roiprotWatchFigure(figure) {
+  if (roiprotWatched[figure.id] === figure) return;
+  roiprotWatched[figure.id] = figure;
+  new MutationObserver(function () {
+    roiprotPrepareZoom(figure);
+  }).observe(figure, { childList: true, subtree: true });
+}
+
 // ---- the zoom kept when the figure is drawn again ----
 //
 // A feature or style change draws a new figure, and a new ggiraph figure
@@ -91,7 +226,8 @@ $(document).on("click", "[data-crop-view]", function () {
 // image (zoom stays on if it was on).
 //
 // ggiraph zooms with d3-zoom: the zoom is a transform on the drawing's
-// group "<id>_rootg", and d3 keeps the same transform on the svg element
+// group "<id>_rootg" (moved to the image's group, see "zoom only the
+// image" above), and d3 keeps the same transform on the svg element
 // (`__zoom`), from which it goes on when the user zooms further.
 
 var roiprotFigureAreas = {};
@@ -153,11 +289,11 @@ function roiprotShowZoomState(figure) {
 // figure's zoom limits.
 function roiprotShowFractions(figure, fractions, like, limits) {
   var svg = figure.querySelector("svg");
-  var group = svg && svg.querySelector("g[id$='_rootg']");
+  var group = svg && roiprotZoomGroup(svg);
   var image = group && group.querySelector("image");
   if (!image) return;
   group.removeAttribute("transform");
-  var view = svg.getBoundingClientRect();
+  var view = roiprotZoomArea(svg);
   var drawn = image.getBoundingClientRect();
   if (!(drawn.width > 0 && drawn.height > 0 && view.width > 0 && view.height > 0)) return;
   // the zoom that shows all of the kept part
@@ -204,6 +340,8 @@ $(document).on("shiny:value", function (event) {
   if (!x || x.view_area === undefined) return;
   var figure = document.getElementById(event.name);
   if (!figure) return;
+  roiprotZoomImage[event.name] = x.zoom_image === true;
+  roiprotWatchFigure(figure);
   var sameArea = roiprotFigureAreas[event.name] === x.view_area;
   roiprotFigureAreas[event.name] = x.view_area;
 
@@ -220,6 +358,7 @@ $(document).on("shiny:value", function (event) {
   var limits = { min: (zoom && zoom.min) || 1, max: (zoom && zoom.max) || Infinity };
 
   roiprotWhenDrawn(figure, svg.id, function () {
+    roiprotPrepareZoom(figure);
     if (fractions) roiprotShowFractions(figure, fractions, old, limits);
     var button = roiprotZoomButton(figure);
     if (zoomOn && button) {

@@ -25,7 +25,8 @@
 #'
 #' The browser keeps the zoom and pan when the figure is drawn again (a
 #' feature or style change), as long as it shows the same image and crop;
-#' the figure carries which ones (`view_area`).
+#' the figure carries which ones (`view_area`). Only the image zooms, not
+#' the legend, if the startup check passed (`zoom_image`, #37).
 #'
 #' A click on an ROI opens a popup with its details (see [roi_summary()]);
 #' a name in its lists shows that feature, and the Figure card's header,
@@ -46,6 +47,9 @@
 #'   size, the height and the open sections. It is put back after the
 #'   dataset has the saved choices, and after a new image has dropped its
 #'   crop.
+#' @param zoom_image `TRUE` to zoom only the image, not the legend (see
+#'   `zoom_image_only()`); the figure carries it (`zoom_image`) for the
+#'   browser.
 #'
 #' @return The server returns a list of reactives: `settings` (the current
 #'   settings, including the image opacity) and `app` (the app's own
@@ -97,7 +101,7 @@ mod_figure_ui <- function(id) {
 #' @rdname mod_figure_controls_ui
 #' @noRd
 mod_figure_server <- function(id, dataset, messages, image, column_types = reactiveVal(list()), by_link = TRUE,
-                              restore = reactive(NULL)) {
+                              restore = reactive(NULL), zoom_image = TRUE) {
   moduleServer(id, function(input, output, session) {
     # the feature names, sent again only when they change; a feature the
     # user picked stays, otherwise the first one is shown. Each feature is
@@ -596,6 +600,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       drawn <<- c(drawn, s$view$feature)
       widget <- screen_figure(d, s, screen_image(), if (by_link) image_url())
       widget$x$view_area <- view_area()
+      widget$x$zoom_image <- zoom_image
       widget
     })
     output$figure <- ggiraph::renderGirafe(figure())

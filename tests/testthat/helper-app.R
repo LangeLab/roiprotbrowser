@@ -221,7 +221,28 @@ scroll_figure <- function(app, steps) {
   for (i in seq_len(steps)) {
     browser$Input$dispatchMouseEvent(type = "mouseWheel", x = box[[1]], y = box[[2]], deltaX = 0, deltaY = -100)
   }
-  app$wait_for_js("/scale\\(/.test(document.querySelector('#figure-figure svg g[id$=_rootg]').getAttribute('transform') || '')")
+  app$wait_for_js("/scale\\(/.test(roiprotZoomGroup(document.querySelector('#figure-figure svg')).getAttribute('transform') || '')")
+}
+
+# The zoom's transform on the figure ("" when not zoomed), on the group it
+# moves: the image's group when only the image zooms (#37).
+figure_zoom_transform <- function(app) {
+  app$get_js("roiprotZoomGroup(document.querySelector('#figure-figure svg')).getAttribute('transform') || ''")
+}
+
+# Where the legend's title and color bar are on screen (x, y, width and
+# height of each), and where the image's area is.
+figure_legend_box <- function(app) {
+  unlist(app$get_js(paste(
+    "const svg = document.querySelector('#figure-figure svg');",
+    "const bar = svg.querySelectorAll('image')[1];",
+    "const title = Array.from(bar.parentNode.querySelectorAll('text'))[0];",
+    "[title, bar].map(e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }).flat();"
+  )))
+}
+
+figure_image_area <- function(app) {
+  unlist(app$get_js("const a = roiprotZoomArea(document.querySelector('#figure-figure svg')); [a.left, a.top, a.right, a.bottom]"))
 }
 
 # The part of the image in view, as fractions of the image (left, right,

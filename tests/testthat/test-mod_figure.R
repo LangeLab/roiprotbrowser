@@ -78,6 +78,19 @@ test_that("a reply still waiting when the user goes back to a feature stays with
   })
 })
 
+test_that("the figure says whether only the image zooms (#37)", {
+  testServer(mod_figure_server, args = figure_server_args(), {
+    session$setInputs(feature = "Gls")
+    expect_true(figure()$x$zoom_image)
+  })
+  args <- figure_server_args()
+  args$zoom_image <- FALSE
+  testServer(mod_figure_server, args = args, {
+    session$setInputs(feature = "Gls")
+    expect_false(figure()$x$zoom_image)
+  })
+})
+
 test_that("the figure says which image and crop it shows, so the browser knows when to keep the zoom", {
   parts <- fixture_parts()
   image <- reactiveVal(parts$image)

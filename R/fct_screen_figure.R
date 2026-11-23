@@ -206,6 +206,97 @@ check_image_link <- function() {
   identical(linked, inside)
 }
 
+# ---- zoom only the image (#37) --------------------------------------------------
+
+#' Can the zoom move only the image?
+#'
+#' ggiraph zooms the whole drawing (the group `<id>_rootg`), legend
+#' included. The browser sends the zoom to the image's part of the drawing
+#' instead (see `inst/app/www/figure_controls.js`). Runs
+#' `check_zoom_image()` once per R session and says the result in the
+#' log. If the check fails (e.g. a ggiraph update draws the figure another
+#' way), the whole figure zooms, as before.
+#'
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+zoom_image_only <- function() {
+  if (is.null(screen_cache$zoom_image)) {
+    version <- getNamespaceVersion("ggiraph")[[1]]
+    ok <- tryCatch(check_zoom_image(), error = function(e) FALSE)
+    screen_cache$zoom_image <- ok
+    message(if (ok) text_zoom_check_passed(version) else text_zoom_check_failed(version))
+  }
+  screen_cache$zoom_image
+}
+
+#' Does the drawing have the image's part where the browser looks for it?
+#'
+#' In the startup check's small figure (see `check_image_link()`): the
+#' first picture (the image; the legend's color bar comes later) is in a
+#' group directly in `<id>_rootg`, with a clip (the image's area); every
+#' ROI and label (the parts with a `data-id`) is in that group, and the
+#' legend's color bar is not.
+#'
+#' @param html The drawing (`widget$x$html`); by default the startup
+#'   check's small figure.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+check_zoom_image <- function(html = check_drawing()) {
+  tags <- svg_tags(html)
+  opening <- !tags$closing
+  root <- which(opening & grepl("^<g\\b[^>]*\\bid=['\"][^'\"]*_rootg['\"]", tags$tag))
+  images <- which(opening & tags$name == "image")
+  ids <- which(opening & grepl("\\sdata-id=", tags$tag))
+  if (length(root) != 1 || length(images) < 2 || length(ids) == 0) return(FALSE)
+  panel <- tags$parent[images[1]]
+  in_panel <- function(i) {
+    i <- tags$parent[i]
+    while (!is.na(i)) {
+      if (i == panel) return(TRUE)
+      i <- tags$parent[i]
+    }
+    FALSE
+  }
+  !is.na(panel) && tags$name[panel] == "g" && identical(tags$parent[panel], root) &&
+    grepl("\\sclip-path=", tags$tag[panel]) &&
+    all(vapply(ids, in_panel, logical(1))) && !in_panel(images[2])
+}
+
+#' The startup check's small figure, as ggiraph draws it (image inside)
+#' @noRd
+check_drawing <- function() {
+  dataset <- check_dataset()
+  settings <- figure_settings(view = list(feature = "value"), labels = list(show = "id and value"))
+  image <- figure_image(dataset, settings)
+  screen_girafe(make_figure(dataset, settings, image), settings$style, "check")$x$html
+}
+
+#' The tags of an SVG drawing, each with the tag around it
+#'
+#' Enough to follow ggiraph's drawing, which has no `>` inside its
+#' attributes (it writes `&gt;`).
+#'
+#' @param html The drawing.
+#' @return A list: `tag` (each tag's text), `name`, `closing` (`TRUE` for
+#'   `</...>`) and `parent` (the index of the tag around it, `NA` for none).
+#' @noRd
+svg_tags <- function(html) {
+  tag <- regmatches(html, gregexpr("<[^>]+>", html))[[1]]
+  tag <- tag[!grepl("^<[?!]", tag)]
+  closing <- startsWith(tag, "</")
+  parent <- rep(NA_integer_, length(tag))
+  open <- integer()
+  for (i in seq_along(tag)) {
+    if (closing[i]) {
+      open <- open[-length(open)]
+      next
+    }
+    if (length(open) > 0) parent[i] <- open[length(open)]
+    if (!endsWith(tag[i], "/>")) open <- c(open, i)
+  }
+  list(tag = tag, name = sub("^</?([A-Za-z:_-]+).*$", "\\1", tag), closing = closing, parent = parent)
+}
+
 #' A small made-up dataset for the startup check
 #'
 #' Written as files and read with the readers, like an upload: a 40 x 30
