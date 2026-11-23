@@ -78,6 +78,66 @@ test_that("a reply still waiting when the user goes back to a feature stays with
   })
 })
 
+test_that("a label text typed just before the dataset is made again is kept (#24)", {
+  # what the app writes into the label text field, which the browser then
+  # sends back
+  written <- character()
+  local_mocked_bindings(updateTextInput = function(session, inputId, label = NULL, value = NULL, placeholder = NULL) {
+    if (identical(inputId, "label_text")) written <<- c(written, value)
+  }, .package = "roiprotbrowser")
+  d <- fixture_dataset()
+  data <- reactiveVal(d)
+  args <- figure_server_args()
+  args$dataset <- data
+  testServer(mod_figure_server, args = args, {
+    session$setInputs(feature = "Vim", labels_show = "id", label_roi = "roi_2", label_text = "roi_2")
+    session$elapse(700)
+    written <<- character()
+
+    # typed, and the dataset made again (e.g. by the number or category
+    # switch) before the app has kept it (it waits 600 ms after typing)
+    session$setInputs(label_text = "Tumor A")
+    data(set_column_types(d, list(Vim = "category")))
+    session$flushReact()
+    # the browser sends back what the app wrote, if anything
+    if (length(written) > 0) session$setInputs(label_text = written[length(written)])
+    session$elapse(700)
+    expect_identical(written, character())
+    expect_identical(label_edits(), list(roi_2 = "Tumor A"))
+  })
+})
+
+test_that("the label text field is filled when the label or its text changes", {
+  written <- character()
+  local_mocked_bindings(updateTextInput = function(session, inputId, label = NULL, value = NULL, placeholder = NULL) {
+    if (identical(inputId, "label_text")) written <<- c(written, value)
+  }, .package = "roiprotbrowser")
+  d <- fixture_dataset()
+  text <- function(f, show, roi) unname(label_texts(d, settings_for(f, labels = list(show = show)))[[roi]])
+  last <- function() written[length(written)]
+  testServer(mod_figure_server, args = figure_server_args(), {
+    session$setInputs(feature = "Vim", labels_show = "id", label_roi = "roi_1")
+    expect_identical(last(), "roi_1")
+    # what labels show, the feature and the label change the text
+    session$setInputs(labels_show = "id and value")
+    expect_identical(last(), text("Vim", "id and value", "roi_1"))
+    session$setInputs(feature = "Gls")
+    expect_identical(last(), text("Gls", "id and value", "roi_1"))
+    expect_false(identical(text("Gls", "id and value", "roi_1"), text("Vim", "id and value", "roi_1")))
+    session$setInputs(label_roi = "roi_3")
+    expect_identical(last(), text("Gls", "id and value", "roi_3"))
+    # an edit is not written back; "Use the automatic text" fills the field
+    n <- length(written)
+    session$setInputs(label_text = "Tumor B")
+    session$elapse(700)
+    expect_identical(label_edits(), list(roi_3 = "Tumor B"))
+    expect_length(written, n)
+    session$setInputs(label_reset = 1)
+    expect_length(written, n + 1)
+    expect_identical(last(), text("Gls", "id and value", "roi_3"))
+  })
+})
+
 test_that("the figure says whether only the image zooms (#37)", {
   testServer(mod_figure_server, args = figure_server_args(), {
     session$setInputs(feature = "Gls")

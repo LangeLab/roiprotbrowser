@@ -300,26 +300,31 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       current <- isolate(input$label_roi)
       updateSelectInput(session, "label_roi", choices = ids, selected = if (isTRUE(current %in% ids)) current else ids[1])
     })
-    # the text the chosen label shows now
-    shown_label <- reactive({
+    # the text the chosen label shows now (`edits`: with the user's edits,
+    # or the automatic text)
+    label_now <- function(edits) {
       d <- dataset()
       roi <- input$label_roi
       req(d, roi, input$labels_show)
-      s <- figure_settings(view = list(feature = feature()), labels = list(show = input$labels_show, texts = label_edits()))
+      s <- figure_settings(view = list(feature = feature()), labels = list(show = input$labels_show, texts = edits))
       texts <- label_texts(d, s)
       if (roi %in% names(texts)) texts[[roi]] else ""
-    })
+    }
+    shown_label <- reactive(label_now(label_edits()))
+    automatic_label <- reactive(label_now(list()))
     # the field shows the chosen label's text when the label, what labels
-    # show, the feature or the data change, or after "Use the automatic
-    # text"; never in reply to typing, or a reply arriving while the user
-    # types on would write over the newer letters
+    # show or its automatic text change (with the feature or the data), or
+    # after "Use the automatic text" and saved work; never in reply to
+    # typing, or a reply arriving while the user types on would write over
+    # the newer letters. Not when the dataset is only made again with the
+    # same text (e.g. by the number or category switch): a text typed just
+    # before, still in its 600 ms wait, would be written over (#24, as #38)
     refill_label <- reactiveVal(0)
+    filled_for <- NULL
     observe({
-      input$label_roi
-      input$labels_show
-      feature()
-      dataset()
-      refill_label()
+      key <- list(roi = input$label_roi, show = input$labels_show, text = automatic_label(), n = refill_label())
+      if (identical(key, filled_for)) return()
+      filled_for <<- key
       updateTextInput(session, "label_text", value = isolate(shown_label()))
     })
     typed_label <- debounce(reactive(input$label_text), 600)
