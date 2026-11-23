@@ -392,7 +392,7 @@ test_that("on a narrow screen, Go to upload opens the sidebar and shows the imag
   app <- start_app(width = 420, height = 850)
   expect_true(sidebar_closed(app))
   app$set_inputs(page = "help")
-  app$run_js("document.querySelector('.roiprot-help [data-roiprot-upload]').click()")
+  app$run_js("document.querySelector('.roiprot-help [data-roiprot-upload=image]').click()")
   expect_identical(outlined_field(app), "upload-image")
   expect_identical(app$get_value(input = "page"), "figure")
   expect_false(sidebar_closed(app))
@@ -402,24 +402,27 @@ test_that("on a narrow screen, Go to upload opens the sidebar and shows the imag
 test_that("the Before you upload lines can be ticked with the mouse or the keyboard, and Shiny leaves them alone", {
   app <- start_app()
   app$click("open_help")
-  app$wait_for_js("document.querySelector('.roiprot-check-tick').offsetParent !== null")
-  ticked <- function() unlist(app$get_js("Array.from(document.querySelectorAll('.roiprot-check-tick input')).map(i => i.checked)"))
-  expect_identical(ticked(), rep(FALSE, 6))
+  # the QuPath files' list, at the end of the page and always shown (the
+  # SpatialData one is in section 5, closed at first)
+  list <- "Array.from(document.querySelectorAll('.roiprot-check-tick')).pop()"
+  app$wait_for_js(sprintf("%s.offsetParent !== null", list))
+  ticked <- function() unlist(app$get_js(sprintf("Array.from(%s.querySelectorAll('input')).map(i => i.checked)", list)))
+  expect_identical(ticked(), rep(FALSE, 5))
 
   # a click on the words ticks the line, a second one unticks it
-  app$run_js("document.querySelectorAll('.roiprot-check-tick label')[0].click()")
-  expect_identical(ticked(), c(TRUE, rep(FALSE, 5)))
-  app$run_js("document.querySelectorAll('.roiprot-check-tick label')[0].click()")
-  expect_identical(ticked(), rep(FALSE, 6))
+  app$run_js(sprintf("%s.querySelectorAll('label')[0].click()", list))
+  expect_identical(ticked(), c(TRUE, rep(FALSE, 4)))
+  app$run_js(sprintf("%s.querySelectorAll('label')[0].click()", list))
+  expect_identical(ticked(), rep(FALSE, 5))
 
   # Space on the focused checkbox, as a real key press
-  app$run_js("document.querySelectorAll('.roiprot-check-tick input')[2].focus()")
+  app$run_js(sprintf("%s.querySelectorAll('input')[2].focus()", list))
   browser <- app$get_chromote_session()
   browser$Input$dispatchKeyEvent(type = "keyDown", key = " ", code = "Space", windowsVirtualKeyCode = 32)
   browser$Input$dispatchKeyEvent(type = "keyUp", key = " ", code = "Space", windowsVirtualKeyCode = 32)
-  expect_identical(ticked(), c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE))
+  expect_identical(ticked(), c(FALSE, FALSE, TRUE, FALSE, FALSE))
 
-  # not Shiny inputs: nothing is sent to the server
+  # not Shiny inputs, in either list: nothing is sent to the server
   expect_true(app$get_js(
     "Array.from(document.querySelectorAll('.roiprot-check-tick input')).every(i => !$(i).data('shiny-input-binding'))"
   ))

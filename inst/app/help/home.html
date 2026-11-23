@@ -10,10 +10,13 @@
   app from its upload limits. Keep them as they are.
 
   "Start with your own files" goes to the image's upload field
-  (data-roiprot-upload="image", help_checklists.js); "How to use the app
-  in 2 min" and "How to prepare your files" open their tab
-  (data-roiprot-tab). After any of them, a back link at the top right
-  comes back here (back_link.js).
+  (data-roiprot-upload="image", help_checklists.js), and turns the switch
+  above the upload fields to QuPath files; the SpatialData link in step 1
+  goes to the SpatialData field and turns the switch to SpatialData
+  (data-roiprot-upload="spatialdata"). "How to use the app in 2 min" and
+  "How to prepare your files" open their tab (data-roiprot-tab). After
+  any of them, a back link at the top right comes back here
+  (back_link.js).
 
   {{demo_button}} and {{demo_more}} are filled in only when the app runs
   with demo data (run_app(demo_data = "path"), #32): "Try it with demo
@@ -50,17 +53,17 @@
   <div class="roiprot-home-step">
     <span class="roiprot-guide-num">1</span>
     <h3>Draw your ROIs in QuPath</h3>
-    <p>As you select regions of interest for LCM or for any image analysis metric. Then export the image, the ROI shapes and the project file.</p>
+    <p>Export the image, the ROIs and the project file. Or use one <a href="#" data-roiprot-upload="spatialdata">SpatialData file</a>.</p>
   </div>
   <div class="roiprot-home-step">
     <span class="roiprot-guide-num">2</span>
     <h3>Measure them anywhere</h3>
-    <p>Proteomics after laser microdissection, other omics, or any image analysis feature: one row per ROI in a table, or a Spectronaut report.</p>
+    <p>Proteomics, other omics or image metrics: one row per ROI, or a Spectronaut report.</p>
   </div>
   <div class="roiprot-home-step">
     <span class="roiprot-guide-num">3</span>
     <h3>Explore and make figures</h3>
-    <p>Upload the files here, color the ROIs by any feature, and download PNG, TIFF, PDF or SVG at the size and dpi you need.</p>
+    <p>Upload, color the ROIs by any feature, export PNG, TIFF, PDF or SVG.</p>
   </div>
 </div>
 

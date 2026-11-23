@@ -42,12 +42,15 @@
   "The ROI ID", under its screenshot).
   Keep the blank lines around the Markdown text, and NO blank lines inside
   the boxes: a blank line there ends the HTML and the rest shows as text.
-  The "Before you upload" box has real checkboxes (roiprot-check-tick):
-  each line is
+  The two "Before you upload" boxes (QuPath files, at the end; a
+  SpatialData file, in section 5) have real checkboxes
+  (roiprot-check-tick): each line is
     <li><label><input type="checkbox" autocomplete="off">The text</label></li>
-  (autocomplete="off", or Firefox ticks them again after a reload). Its
+  (autocomplete="off", or Firefox ticks them again after a reload). Their
   "Go to upload" link goes to the image's upload field
-  (data-roiprot-upload="image"; help_checklists.js).
+  (data-roiprot-upload="image"; help_checklists.js) or to the SpatialData
+  field (data-roiprot-upload="spatialdata"), and turns the switch above
+  the upload fields to that kind of files.
 
   SCREENSHOTS: PNGs in the folder inst/app/www/help/. There are four:
     - screenshot_1.png: QuPath's toolbar, the buttons that hide annotations
@@ -90,7 +93,7 @@ You need three or four files. Export them once per image, and you're set. Or, if
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
-<div class="roiprot-box-label">At a glance</div>
+<div class="roiprot-box-label">Input files</div>
 <h4>Where each file comes from</h4>
 <div class="roiprot-sources-head">From QuPath</div>
 <div class="roiprot-file"><span>Image</span><code>.png</code></div>
@@ -98,6 +101,12 @@ You need three or four files. Export them once per image, and you're set. Or, if
 <div class="roiprot-file roiprot-file-optional"><span>Project file</span><code>project.qpproj</code></div>
 <div class="roiprot-sources-head">From your analysis</div>
 <div class="roiprot-file"><span>Feature table</span><code>.csv / .tsv</code></div>
+<div class="roiprot-sources-or">or</div>
+<div class="roiprot-sources-head">From SpatialData</div>
+<div class="roiprot-file roiprot-file-bundle">
+<div class="roiprot-file-bundle-head"><span>One file</span><code>.zarr, zipped</code></div>
+<ul class="roiprot-file-parts"><li>Image</li><li>ROI shapes</li><li>Feature table</li></ul>
+</div>
 <div class="roiprot-sources-arrow" aria-hidden="true">&darr;</div>
 <div class="roiprot-sources-app">ROI Protein Browser</div>
 <p class="roiprot-box-note" style="margin-top: 0.5rem;">Dashed: recommended, not needed.</p>
@@ -315,6 +324,18 @@ Whole-slide images with very large levels may still be too big: save the image w
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
+<div class="roiprot-box-label">Checklist</div>
+<h4>Before you upload a SpatialData file</h4>
+<ul class="roiprot-check roiprot-check-tick">
+<li><label><input type="checkbox" autocomplete="off">The whole <code>.zarr</code> folder zipped, as one file</label></li>
+<li><label><input type="checkbox" autocomplete="off">An image, ROI shapes and a table, all in it</label></li>
+<li><label><input type="checkbox" autocomplete="off">The table linked to the shapes (its region and instance key)</label></li>
+<li><label><input type="checkbox" autocomplete="off">Under {{spatialdata_mb}} MB, or trimmed to those three (see <strong>Too large?</strong>)</label></li>
+<li><label><input type="checkbox" autocomplete="off">The pixel size at hand, if the coordinates have no length unit</label></li>
+</ul>
+<p class="roiprot-box-note">Ready? <a href="#" data-roiprot-upload="spatialdata">Go to upload</a></p>
+</div>
+<div class="roiprot-box">
 <div class="roiprot-box-label">Example workflow</div>
 <h4>From SpatialData to a figure</h4>
 <ol class="roiprot-flow">
@@ -371,15 +392,14 @@ After you upload, **What the app found** (under the figure) tells you what it no
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
 <div class="roiprot-box-label">Checklist</div>
-<h4>Before you upload</h4>
+<h4>Before you upload QuPath files</h4>
 <ul class="roiprot-check roiprot-check-tick">
 <li><label><input type="checkbox" autocomplete="off">Annotations and detections hidden in the image</label></li>
 <li><label><input type="checkbox" autocomplete="off">Nothing selected when exporting the image</label></li>
-<li><label><input type="checkbox" autocomplete="off">Downsample factor written down, if you have no project file</label></li>
+<li><label><input type="checkbox" autocomplete="off"><code>project.qpproj</code> at hand, or the downsample factor written down</label></li>
 <li><label><input type="checkbox" autocomplete="off">GeoJSON: all or selected annotations, as a FeatureCollection</label></li>
 <li><label><input type="checkbox" autocomplete="off">ROI names (or classes) match the IDs in the table</label></li>
-<li><label><input type="checkbox" autocomplete="off"><code>project.qpproj</code> at hand, if you have it</label></li>
 </ul>
-<p class="roiprot-box-note">Ready? <a href="#" data-roiprot-upload="image">Go to upload</a></p>
+<p class="roiprot-box-note">Ready? <a href="#" data-roiprot-upload="image">Go to upload</a> · SpatialData? See its checklist in section 5</p>
 </div>
 </aside></div>

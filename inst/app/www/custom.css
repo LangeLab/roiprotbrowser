@@ -434,6 +434,62 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
 .roiprot-file-optional {
   border-style: dashed;
 }
+/* the two routes (QuPath files, or one SpatialData file) split by "or" */
+.roiprot-sources-or {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0.2rem;
+  font-size: 0.8rem;
+  color: var(--bs-secondary-color);
+}
+.roiprot-sources-or::before,
+.roiprot-sources-or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--bs-border-color);
+}
+/* the SpatialData zip, opened to show what is inside, as a small tree */
+.roiprot-file-bundle {
+  display: block;
+}
+.roiprot-file-bundle-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.roiprot-box ul.roiprot-file-parts {
+  list-style: none;
+  margin: 0.25rem 0 0 0.35rem;
+  padding: 0 0 0 0.9rem;
+  font-size: 0.9em;
+}
+.roiprot-file-parts li {
+  position: relative;
+  padding: 0.05rem 0;
+}
+/* each part: a line down (stopping at the last part, as in a file tree) and a branch to it */
+.roiprot-file-parts li::before,
+.roiprot-file-parts li::after {
+  content: "";
+  position: absolute;
+  left: -0.9rem;
+}
+.roiprot-file-parts li::before {
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--bs-border-color);
+}
+.roiprot-file-parts li:last-child::before {
+  bottom: auto;
+  height: 0.8em;
+}
+.roiprot-file-parts li::after {
+  top: 0.8em;
+  width: 0.6rem;
+  border-top: 1px solid var(--bs-border-color);
+}
 .roiprot-sources-arrow {
   text-align: center;
   color: var(--bs-purple);

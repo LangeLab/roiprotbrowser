@@ -89,11 +89,15 @@ test_that("the help pages' checklists link to the upload fields, and Before you 
     names(sidebar_field_ids())
   )
 
-  # "Before you upload": six checkboxes, each in its label, and a link to the uploads
+  # "Before you upload": QuPath files (five checkboxes) and a SpatialData file (five, in
+  # section 5), each in its label, and each list with a link to its upload field
   help <- as.character(help_page())
-  expect_identical(lengths(regmatches(help, gregexpr("<li><label><input type=\"checkbox\" autocomplete=\"off\">", help, fixed = TRUE))), 6L)
-  expect_match(help, "<ul class=\"roiprot-check roiprot-check-tick\">", fixed = TRUE)
+  expect_identical(lengths(regmatches(help, gregexpr("<li><label><input type=\"checkbox\" autocomplete=\"off\">", help, fixed = TRUE))), 10L)
+  expect_identical(lengths(regmatches(help, gregexpr("<ul class=\"roiprot-check roiprot-check-tick\">", help, fixed = TRUE))), 2L)
+  expect_match(help, ">Before you upload QuPath files</h4>", fixed = TRUE)
+  expect_match(help, ">Before you upload a SpatialData file</h4>", fixed = TRUE)
   expect_match(help, "<a href=\"#\" data-roiprot-upload=\"image\">Go to upload</a>", fixed = TRUE)
+  expect_match(help, "<a href=\"#\" data-roiprot-upload=\"spatialdata\">Go to upload</a>", fixed = TRUE)
 })
 
 test_that("the How to use page has the five steps, the tips and the three ways to save", {
