@@ -24,16 +24,16 @@ test_that("the help page has the QuPath export steps, the downsample rule and th
   }
 })
 
-test_that("the four numbered sections open and close, start closed, and say in a line what they are about", {
+test_that("the five numbered sections open and close, start closed, and say in a line what they are about", {
   page <- as.character(help_page())
   sections <- regmatches(page, gregexpr("<details class=\"roiprot-section\">\\s*<summary>.*?</summary>", page, perl = TRUE))[[1]]
-  expect_length(sections, 4)
+  expect_length(sections, 5)
   headings <- sub(".*<h2[^>]*>(.*?)</h2>.*", "\\1", sections)
-  expect_identical(headings, c("1. The image", "2. The ROI file (GeoJSON)", "3. The QuPath project file", "4. The feature table"))
+  expect_identical(headings, c("1. The image", "2. The ROI file (GeoJSON)", "3. The QuPath project file", "4. The feature table", "5. Or: a SpatialData file"))
   expect_true(all(grepl("<span class=\"roiprot-section-gist\">[^<]+", sections)))
   # none starts open; every section is closed again before the next one
   expect_no_match(page, "<details[^>]* open", perl = TRUE)
-  expect_identical(lengths(regmatches(page, gregexpr("</details>", page, fixed = TRUE))), 4L)
+  expect_identical(lengths(regmatches(page, gregexpr("</details>", page, fixed = TRUE))), 5L)
   # the overview at the top, What the app checks and Size limits are not in one
   for (heading in c("Prepare your files", "What the app checks", "Size limits")) {
     before <- substr(page, 1, regexpr(sprintf(">%s</h", heading), page, fixed = TRUE))
@@ -51,6 +51,8 @@ test_that("the help page gives the app's limits", {
   expect_match(page, "up to 100 million pixels (e.g. 10,000", fixed = TRUE)
   expect_match(page, "<td>100 million pixels and 300 MB</td>", fixed = TRUE)
   expect_match(page, "<td>1,100 MB</td>", fixed = TRUE)
+  expect_match(page, "<td>1,024 MB</td>", fixed = TRUE)
+  expect_match(page, "The limit is 1,024 MB", fixed = TRUE)
 
   changed <- as.character(help_page(utils::modifyList(upload_limits(), list(image_pixels = 50e6, table_mb = 1000))))
   expect_match(changed, "up to 50 million pixels", fixed = TRUE)

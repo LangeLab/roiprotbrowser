@@ -17,7 +17,7 @@
     </aside></div>
   A row can also have no boxes: end it with </div></div> right after the
   text.
-  The four numbered sections open and close, and start closed. Each is
+  The five numbered sections open and close, and start closed. Each is
   wrapped in <details>, with its heading and a short line about it in
   the <summary> (in HTML, as the heading is not Markdown there):
     <details class="roiprot-section">
@@ -78,7 +78,7 @@
 
 # Prepare your files
 
-You need three or four files. Export them once per image, and you're set.
+You need three or four files. Export them once per image, and you're set. Or, if your data is already a SpatialData object, one file instead: see section 5.
 
 | File | What it is | Needed? |
 | --- | --- | --- |
@@ -86,6 +86,7 @@ You need three or four files. Export them once per image, and you're set.
 | ROI file | The ROI shapes, as GeoJSON, from QuPath | Yes |
 | QuPath project file | `project.qpproj`, from your QuPath project folder | Recommended: it gives the app the image scale. Without it, you type the downsample factor yourself |
 | Feature table | Your own table, or a Spectronaut report (protein, peptide or precursor) | Yes, unless the ROI file has QuPath measurements |
+| *Or:* SpatialData file | A `.zarr` folder, zipped, with the image, the ROI shapes and the table in one | Instead of the four files above |
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -277,6 +278,56 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 </aside></div>
 </details>
 
+<details class="roiprot-section">
+<summary><h2>5. Or: a SpatialData file</h2><span class="roiprot-section-gist">Instead of the four files: one <code>.zarr</code> folder, zipped, with an image, ROI shapes and a table.</span></summary>
+<div class="roiprot-row"><div class="roiprot-main">
+
+If your data is a [SpatialData](https://spatialdata.scverse.org) object, the app can read it as it is. Above the upload fields, choose **SpatialData** and upload the `.zarr` folder **as one zip** (zip the whole folder).
+
+**It needs all three:**
+
+- **an image** (any number of resolution levels);
+- **ROI shapes**: polygons, or circles (a center and a radius);
+- **a table with one row per ROI, linked to the shapes**: in SpatialData, the table's *region* is the shapes' name, and its *instance key* is the column with the ROI IDs. The values are the table's matrix, plus its other columns (numbers or categories).
+
+**What the app reads:**
+
+- **The sharpest image level** up to {{image_pixels_million}} million pixels; the other levels are not unzipped.
+- **Grey or color images** (1 or 3 channels) as they are. Any other number of channels (e.g. fluorescence): the first channel, in grey.
+- **Several images?** The first is shown; choose another under **Image in the SpatialData file**.
+- **The image and the ROIs are lined up** by the file's transforms (scale and translation). Rotated images or shapes can't be shown yet.
+- **The pixel size**, for the scale bar, when the coordinate system's unit is a length (e.g. micrometer). Otherwise, type it under **Type the pixel size**.
+
+**Too large?** The limit is {{spatialdata_mb}} MB. Keep only what the app needs, in Python:
+
+```python
+import spatialdata as sd
+full = sd.read_zarr("my_data.zarr")
+small = sd.SpatialData(
+    images={"image": full.images["my_image"]},
+    shapes={"rois": full.shapes["my_rois"]},
+    tables={"table": full.tables["my_table"]},
+)
+small.write("small.zarr")
+```
+
+Whole-slide images with very large levels may still be too big: save the image with smaller levels, or ask for a smaller copy.
+
+</div><aside class="roiprot-aside">
+<div class="roiprot-box">
+<div class="roiprot-box-label">Example workflow</div>
+<h4>From SpatialData to a figure</h4>
+<ol class="roiprot-flow">
+<li>Zip the whole <code>.zarr</code> folder.</li>
+<li>Above the upload fields, choose <strong>SpatialData</strong> and upload the zip.</li>
+<li>Check <strong>What the app found</strong>: the image level shown, the ROIs without a table row, the pixel size.</li>
+<li>No scale bar? Type the pixel size of the full-size image.</li>
+<li>Type a name in <strong>View › Feature</strong> to see it on the map.</li>
+</ol>
+</div>
+</aside></div>
+</details>
+
 <div class="roiprot-row"><div class="roiprot-main">
 
 ## What the app checks
@@ -289,6 +340,7 @@ After you upload, **What the app found** (under the figure) tells you what it no
 - **ROIs without a table row, rows without an ROI, or IDs used twice.** In a Spectronaut report, also samples that match two ROIs.
 - **No pixel size in the project file:** no scale bar until you type it.
 - **Files the app can't use** (e.g. a GeoJSON with only detections, or a table that isn't a Spectronaut report): the message says what to export instead.
+- **A SpatialData file without an image, ROI shapes or a table linked to them**, or with transforms the app can't read: the message says what is missing.
 - **Files that are too large** are stopped before they're sent.
 
 </div><aside class="roiprot-aside">
@@ -312,6 +364,7 @@ After you upload, **What the app found** (under the figure) tells you what it no
 | ROI file (GeoJSON) | {{geojson_mb}} MB |
 | QuPath project file | {{qpproj_mb}} MB |
 | Feature table | {{table_mb}} MB |
+| SpatialData file (zip) | {{spatialdata_mb}} MB |
 | Saved work with your files (zip) | {{saved_mb}} MB |
 | Saved settings or style | {{settings_mb}} MB |
 
