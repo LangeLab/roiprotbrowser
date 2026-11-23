@@ -111,6 +111,14 @@ start_app <- function(app_fn = function() {
     !nzchar(app_browser()),
     "no browser for the app tests: install Chrome, Edge, Chromium or Brave, or set CHROMOTE_CHROME to one"
   )
+  # the app runs the package's code as it is now, not the copy installed
+  # last: shinytest2 makes library(roiprotbrowser) load it in the app's R
+  # process, but only when library() is looked up from the global
+  # environment. A function made here belongs to the package's own
+  # environment, which finds base R's library() first and brings the
+  # installed package with it (#38). The app functions use nothing from
+  # the test around them.
+  environment(app_fn) <- globalenv()
   with_password <- eval(bquote(function() {
     Sys.setenv(APP_USER = .(user), APP_PASSWORD = .(password))
     (.(app_fn))()
@@ -369,6 +377,9 @@ expect_app_state_back <- function(app) {
   app$wait_for_js("document.getElementById('figure-legend_title').value === 'Vimentin (a.u.)'")
   expect_false(is_shown(app, "figure-missing_color"))
   app$set_inputs(`figure-feature` = "Actb")
+  # the switch is set by the app once Actb is shown: waited for, as it can
+  # come a moment after the feature
+  app$wait_for_js("document.querySelector('input[name=\"figure-feature_type\"]:checked').value === 'category'")
   expect_identical(app$get_value(input = "figure-feature_type"), "category")
 }
 

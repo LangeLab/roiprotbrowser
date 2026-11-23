@@ -369,6 +369,34 @@ test_that("a feature can be switched between numbers and categories", {
   expect_identical(app$get_value(export = "figure-image_links"), 1L)
 })
 
+test_that("a color range and legend title typed just before the category switch are kept (#38)", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  open_section(app, "Colors")
+  open_section(app, "Legend and scale bar")
+  app$wait_for_js("document.getElementById('figure-legend_title').placeholder === 'Vim'")
+  # count every time the app writes into the fields from now on
+  app$run_js("
+    window.typedFieldUpdates = 0;
+    $(document).on('shiny:updateinput', e => {
+      if (['figure-color_min', 'figure-color_max', 'figure-legend_title'].includes(e.target.id)) window.typedFieldUpdates++;
+    });
+  ")
+  # the switch comes before the app has kept what was typed (it waits
+  # 600 ms after typing); the new dataset must not empty the fields
+  app$set_inputs(`figure-color_min` = 0, `figure-color_max` = 2000, wait_ = FALSE)
+  app$set_inputs(`figure-legend_title` = "Vimentin", wait_ = FALSE)
+  app$set_inputs(`figure-feature_type` = "category")
+  wait_for_figure_text(app, "Vimentin")
+  app$wait_for_idle(duration = 1500)
+  expect_identical(app$get_js("window.typedFieldUpdates"), 0L)
+  expect_identical(app$get_value(input = "figure-legend_title"), "Vimentin")
+  s <- app$get_value(export = "figure-settings")
+  expect_identical(s$legend_titles, list(Vim = "Vimentin"))
+  expect_identical(s$color_range, list(Vim = list(min = 0, max = 2000)))
+})
+
 test_that("a label text being typed is never written over by the app", {
   app <- start_app()
   upload_all_fixtures(app)

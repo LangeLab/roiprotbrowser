@@ -223,7 +223,10 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # (e.g. with the back link) stays with its own feature (#35). debounce()
     # reads the fields at once (at priority 100), so the fields are given
     # their feature before that (priority 200): values that come in with a
-    # new feature are the new feature's
+    # new feature are the new feature's. The fields are filled only when
+    # another feature is shown, not each time the dataset is made again
+    # with the same one (e.g. by the number or category switch): a range
+    # typed just before, still in its 600 ms wait, would be emptied (#38)
     color_range <- reactiveVal(list())
     range_feature <- reactiveVal(NA_character_)
     fill_range <- function(f) {
@@ -232,7 +235,9 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       updateNumericInput(session, "color_min", value = range$min)
       updateNumericInput(session, "color_max", value = range$max)
     }
-    observeEvent(feature(), fill_range(feature()), priority = 200)
+    observeEvent(feature(), {
+      if (!identical(feature(), range_feature())) fill_range(feature())
+    }, priority = 200)
     typed_range <- debounce(reactive(list(
       min = input$color_min, max = input$color_max, feature = isolate(range_feature())
     )), 600)
@@ -257,13 +262,17 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # work is put back; never in reply to typing, as for the label text. As
     # for the color range, it is filled only for the feature shown, and a
     # typed title belongs to the feature the field was filled for when the
-    # browser sent it
+    # browser sent it. Also as for the color range, the field is not filled
+    # again when the dataset is made again with the same feature (#38)
     legend_titles <- reactiveVal(list())
     refill_title <- reactiveVal(0)
     title_feature <- reactiveVal(NA_character_)
+    refilled <- 0
     observe({
       f <- feature()
-      refill_title()
+      n <- refill_title()
+      if (identical(f, isolate(title_feature())) && n == refilled) return()
+      refilled <<- n
       title_feature(f)
       title <- if (is.na(f)) "" else isolate(legend_titles())[[f]] %||% ""
       updateTextInput(session, "legend_title", value = title, placeholder = if (is.na(f)) "" else f)
