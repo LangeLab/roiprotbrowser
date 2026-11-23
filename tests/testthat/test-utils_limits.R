@@ -5,11 +5,12 @@ test_that("upload_limits() has every upload limit", {
   expect_identical(lim$geojson_mb, 50)
   expect_identical(lim$qpproj_mb, 10)
   expect_identical(lim$table_mb, 200)
+  expect_identical(lim$spatialdata_mb, 1024)
   expect_identical(lim$saved_mb, 500)
 })
 
-test_that("Shiny's upload limit leaves room for saved work with the files", {
-  expect_identical(max_request_bytes(upload_limits()), 501 * 1024^2)
+test_that("Shiny's upload limit leaves room for the largest upload (a SpatialData file)", {
+  expect_identical(max_request_bytes(upload_limits()), 1025 * 1024^2)
 })
 
 test_that("check_file_size() passes small files and stops with advice on large ones", {
@@ -39,7 +40,7 @@ test_that("check_file_size() passes small files and stops with advice on large o
 
 test_that("each kind of upload has its limit, name and advice", {
   kinds <- upload_kinds()
-  expect_named(kinds, c("image", "rois", "project", "table", "saved"))
+  expect_named(kinds, c("image", "rois", "project", "table", "spatialdata", "saved"))
   for (k in kinds) {
     expect_true(k$limit %in% names(upload_limits()))
     expect_match(k$what, "^This ")
