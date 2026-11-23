@@ -641,6 +641,11 @@ sd_read_table <- function(dir, info) {
   others <- obs[setdiff(names(obs), c(info$instance_key, info$region_key))]
   others <- lapply(others, function(v) if (is.factor(v) || is.logical(v)) as.character(v) else v)
   features <- c(features, others)
+  # missing values: NA, as from a CSV (Python writes NaN)
+  features <- lapply(features, function(v) {
+    if (is.double(v)) v[is.nan(v)] <- NA
+    v
+  })
   if (length(features) == 0) stop_problem(text_sd_no_features())
 
   # repeated names are told apart by finish_feature_table(), as for a CSV

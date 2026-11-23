@@ -16,7 +16,7 @@ test_that("build_dataset() turns the four files into one aligned, matched datase
     c(
       "image", "rois", "features", "column_types", "measurements", "feature_keys", "feature_labels", "table",
       "id", "scale", "matching",
-      "not_linked", "needs", "messages"
+      "not_linked", "spatialdata", "needs", "messages"
     )
   )
   expect_identical(d$measurements, c("Area \u00b5m^2 (QuPath)", "Cells inside (QuPath)"))
@@ -37,6 +37,7 @@ test_that("build_dataset() turns the four files into one aligned, matched datase
   expect_identical(d$scale$factor_x, 20)
   expect_false("messages" %in% names(d$scale))
   expect_identical(d$matching$rows_without_roi, "roi_7")
+  expect_null(d$spatialdata)
 })
 
 test_that("build_dataset() collects all messages, readers' first", {
@@ -346,4 +347,80 @@ test_that("a quantity the report does not have gives the first one", {
   d <- precursor_dataset(quantity = "PG.IBAQ")
   expect_identical(d$table$quantity, "PG.Quantity")
   expect_identical(spectronaut_dataset(quantity = "EG.TotalQuantity (Settings)")$table$quantity, "PG.Quantity")
+})
+
+# ---- SpatialData ---------------------------------------------------------------
+
+test_that("build_dataset() makes the same dataset from a SpatialData file as from the QuPath files", {
+  f <- fixture_paths()
+  qupath <- build_dataset(f$image, f$rois, f$project, f$table)
+  # the v2 test file: a 200 px image, as image.png, and the same values
+  d <- build_dataset(spatialdata = sd_fixture("spatialdata_v2"))
+  expect_s3_class(d, "roiprot_dataset")
+  expect_identical(c(d$image$width, d$image$height), c(200, 200))
+  # same shapes in the same place (the IDs are Python's row numbers here)
+  expect_equal(sf::st_geometry(d$rois), sf::st_geometry(qupath$rois), ignore_attr = TRUE)
+  expect_identical(d$rois$id, as.character(0:5))
+  for (f in c("Gls", "Gls.1", "Vim", "Actb", "Grade")) expect_identical(d$features[[f]], qupath$features[[f]])
+  expect_identical(d$matching$rois_without_row, "5")
+  expect_identical(d$matching$rows_without_roi, "99")
+  expect_identical(d$needs, character())
+})
+
+test_that("build_dataset() takes the ROI ID from the SpatialData file, never as a choice", {
+  d <- build_dataset(spatialdata = sd_fixture(), id_source = "class", id_column = "Grade")
+  expect_identical(d$id[c("source", "column", "status")], list(source = "name", column = "roi_id", status = "found"))
+  expect_identical(d$rois$id, paste0("roi_", 1:6))
+  expect_true(any(d$messages$text == "ROI ID from the SpatialData file: 5 of 6 ROIs have a row in the table (column \"roi_id\")."))
+  expect_identical(d$table$format, "spatialdata")
+  expect_identical(d$spatialdata$image_name, "image")
+  expect_output(print(d), "ROI ID from the SpatialData file, table column \"roi_id\"", fixed = TRUE)
+  expect_output(print(d), "SpatialData: image \"image\", level s0", fixed = TRUE)
+})
+
+test_that("build_dataset() takes a SpatialData file's scale, and a typed pixel size over it", {
+  d <- build_dataset(spatialdata = sd_fixture())
+  expect_identical(d$scale[c("status", "source", "factor_x", "full_width")], list(
+    status = "ok", source = "spatialdata", factor_x = 1, full_width = 800
+  ))
+  expect_true(is.na(d$scale$pixel_width_um))
+  expect_true(any(grepl("does not give the pixel size (its unit is \"unit\")", d$messages$text, fixed = TRUE)))
+  # ROIs: full-resolution 400 to 3,600 px, / 5, y flipped in the 800 px image
+  expect_equal(as.numeric(sf::st_bbox(d$rois)), c(80, 800 - 720, 680, 800 - 80))
+
+  # a smaller level: 4 times smaller, so a typed pixel size of 1.125 um
+  # (the sharpest level's) is 4.5 um per image pixel
+  lim <- upload_limits()
+  lim$image_pixels <- 50000
+  small <- build_dataset(spatialdata = sd_fixture(), pixel_size_um = 1.125, limits = lim)
+  expect_identical(c(small$image$width, small$scale$factor_x), c(200, 4))
+  expect_equal(small$scale$pixel_width_um, 4.5)
+  expect_true(any(grepl("4\u00d7 smaller than the full-size image; pixel size typed by hand, so one image pixel is 4.5 \u00b5m", small$messages$text, fixed = TRUE)))
+  expect_equal(as.numeric(sf::st_bbox(small$rois)), c(20, 20, 170, 180))
+
+  # micrometers in the file
+  v <- build_dataset(spatialdata = sd_fixture("spatialdata_variants"))
+  expect_equal(v$scale$pixel_width_um, 4.5)
+  expect_true(any(grepl("so one image pixel is 4.5 \u00b5m", v$messages$text, fixed = TRUE)))
+  # the image covers only the right half: three ROIs reach outside it
+  expect_true(any(grepl("3 ROIs lie partly outside the image (roi_1, roi_2, roi_4). The image may be cropped, or the file's transforms may be wrong.", v$messages$text, fixed = TRUE)))
+})
+
+test_that("build_dataset() reads the SpatialData image chosen by name", {
+  d <- build_dataset(spatialdata = sd_fixture("spatialdata_variants"), image_name = "overview")
+  expect_identical(d$spatialdata$image_name, "overview")
+  expect_identical(d$scale$image_name, "overview")
+  expect_identical(c(d$image$width, d$image$height), c(100, 100))
+  expect_equal(d$scale$pixel_width_um, 9)
+  expect_false(any(grepl("outside the image", d$messages$text)))
+})
+
+test_that("build_dataset() takes a read SpatialData file, and stops on one that could not be read", {
+  sd <- read_spatialdata(sd_fixture())
+  d <- build_dataset(spatialdata = sd)
+  expect_identical(d$rois$id, paste0("roi_", 1:6))
+  expect_error(build_dataset(spatialdata = list(a = 1)), "the SpatialData file", class = "roiprot_problem")
+  failed <- list(messages = new_messages("problem", "This file could not be opened as a .zip."))
+  expect_error(build_dataset(spatialdata = failed), "could not be opened", class = "roiprot_problem")
+  expect_error(build_dataset(), "the image", class = "roiprot_problem")
 })

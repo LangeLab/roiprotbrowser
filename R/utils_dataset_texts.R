@@ -27,6 +27,23 @@ text_id_chosen <- function(source, column, n_matched, n_rois, by_hand, class_sam
   )
 }
 
+text_id_spatialdata <- function(key, n_matched, n_rois) {
+  sprintf(
+    "ROI ID from the SpatialData file: %s of %s have a row in the table (column \"%s\").",
+    format_count(n_matched), count_text(n_rois, "ROI"), key
+  )
+}
+
+text_id_spatialdata_none <- function(key) {
+  sprintf(
+    paste(
+      "None of the ROI shapes' IDs are in the table's column \"%s\".",
+      "Please check that the table belongs to these ROI shapes."
+    ),
+    key
+  )
+}
+
 text_id_none_matched <- function(column) {
   sprintf(paste(
     "None of the ROI IDs match the table column \"%s\". Please check the choice,",
@@ -145,7 +162,7 @@ text_measurements_renamed <- function(old, new) {
 text_part_missing <- function(field) {
   what <- c(
     image = "the image", rois = "the ROI file", images = "the QuPath project file",
-    table = "the feature table"
+    table = "the feature table", spatialdata = "the SpatialData file"
   )[[field]]
   sprintf("Something went wrong with %s. Please upload it again.", what)
 }
@@ -297,6 +314,28 @@ text_scale_typed <- function(factor, pixel_um) {
   )
 }
 
+text_scale_spatialdata <- function(factor, pixel_um, typed, unit) {
+  size <- if (factor == 1) {
+    "the image is shown at its full size"
+  } else {
+    sprintf("the image is %s\u00d7 smaller than the full-size image", format_factor(factor))
+  }
+  pixel <- if (is.na(pixel_um)) {
+    sprintf(
+      paste(
+        ". The file does not give the pixel size (its unit is \"%s\"), so there is no scale bar;",
+        "type the pixel size to show one"
+      ),
+      if (is.na(unit)) "not set" else unit
+    )
+  } else if (typed) {
+    sprintf("; pixel size typed by hand, so one image pixel is %s \u00b5m", format_um(pixel_um))
+  } else {
+    sprintf(", so one image pixel is %s \u00b5m", format_um(pixel_um))
+  }
+  paste0("Image scale from the SpatialData file: ", size, pixel, ".")
+}
+
 text_scale_no_project <- function() {
   paste(
     "Without a QuPath project file the image scale is not known. Please type the",
@@ -351,11 +390,11 @@ text_scale_bad_number <- function(what) {
   sprintf("The %s must be a number greater than 0.", what)
 }
 
-text_rois_outside <- function(ids) {
+text_rois_outside <- function(ids, spatialdata = FALSE) {
   n <- length(ids)
   sprintf(paste(
     "%s partly outside the image (%s). The image may be cropped, or the",
-    "downsample factor may be wrong."
+    if (spatialdata) "file's transforms may be wrong." else "downsample factor may be wrong."
   ),
   if (n == 1) "1 ROI lies" else paste(format_count(n), "ROIs lie"),
   format_examples(ids)

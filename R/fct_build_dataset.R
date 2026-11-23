@@ -36,15 +36,26 @@
 #' flipped (QuPath counts y from the top), so the image covers x from 0 to
 #' its width and y from 0 to its height.
 #'
-#' @param image Image file, or the result of [read_image()].
-#' @param rois GeoJSON file, or the result of [read_rois()].
+#' **SpatialData.** With `spatialdata`, the image, ROI shapes and table
+#' come from one SpatialData file (see [read_spatialdata()]), and `image`,
+#' `rois`, `project` and `table` are not used. The ROI ID is the shapes'
+#' ID, matched to the table's instance key, so it is never asked for. The
+#' scale comes from the file's transforms; the pixel size from its unit,
+#' or from `pixel_size_um` (which wins, as over the project file).
+#' `image_name` chooses among the file's images; `downscale` is not used.
+#'
+#' @param image Image file, or the result of [read_image()]. Not used
+#'   with `spatialdata`.
+#' @param rois GeoJSON file, or the result of [read_rois()]. Not used with
+#'   `spatialdata`.
 #' @param project QuPath project file, the result of
 #'   [read_qupath_project()], or `NULL`.
 #' @param table Feature table file, the result of [read_feature_table()],
 #'   or `NULL` (possible when the GeoJSON has QuPath measurements).
 #' @param id_source Where the ROI ID is: "name" or "class". `NULL` finds it.
 #' @param id_column Table column with the ROI IDs. `NULL` finds it.
-#' @param image_name Project image to use, if the project has several.
+#' @param image_name Project image to use, if the project has several; or
+#'   with `spatialdata`, the file's image to use, if it has several.
 #' @param downscale Downsample factor used in QuPath's export dialog; used
 #'   instead of the project file.
 #' @param pixel_size_um Pixel size of the original image in \eqn{\mu}m;
@@ -60,6 +71,8 @@
 #'   "EG.TotalQuantity (Settings)". Not used for other tables.
 #' @param column_types Column types set by hand, e.g.
 #'   `c(Score = "category")`; see [set_column_types()].
+#' @param spatialdata A SpatialData file (a `.zarr` folder, zipped), or the
+#'   result of [read_spatialdata()]; `NULL` for the QuPath files.
 #' @inheritParams read_image
 #'
 #' @return A `roiprot_dataset`: a list with
@@ -80,15 +93,15 @@
 #'     feature;
 #'   * `feature_labels`: how each feature is shown in lists, e.g. "Nova2 -
 #'     A0A1W2P872" for a protein (otherwise its name), named by feature;
-#'   * `table`: the table's `format` ("wide", "spectronaut" or `NA` with
-#'     no table), and for a Spectronaut report `feature_names`, `log2` and
+#'   * `table`: the table's `format` ("wide", "spectronaut", "spatialdata"
+#'     or `NA` with no table), and for a Spectronaut report `feature_names`, `log2` and
 #'     `quantity` as used, `name_choices` (see `spectronaut_name_choices()`)
 #'     and `quantity_choices` (see `spectronaut_quantity_choices()`);
 #'   * `id`: the ROI ID choice: `source`, `column`, `status` ("found",
 #'     "set by hand", "no table" or "needs a choice") and `options` (how
 #'     well name and class match);
 #'   * `scale`: `status` ("ok", "choose image", "type factor" or "does not
-#'     fit"), `source` ("project file" or "typed"), `image_name`,
+#'     fit"), `source` ("project file", "typed" or "spatialdata"), `image_name`,
 #'     `full_width`, `full_height`, `factor_x`, `factor_y`,
 #'     `pixel_width_um`, `pixel_height_um` (pixel size of the uploaded
 #'     image; `NA` if not known, then there is no scale bar);
@@ -97,6 +110,9 @@
 #'     `case_ignored`, `duplicate_roi_ids`, `duplicate_table_ids`;
 #'   * `not_linked`: annotations without an ID, and the lines and points
 #'     that are not drawn (`name`, `class`, `type`);
+#'   * `spatialdata`: with a SpatialData file, what was used (see
+#'     [read_spatialdata()]: `image_name`, `image_names`, `level`,
+#'     `channels`, `shapes`, `table`); otherwise `NULL`;
 #'   * `needs`: what is still needed: "roi_id", "scale", or nothing;
 #'   * `messages`: all messages, the readers' first (`level`, `text`).
 #'
@@ -110,25 +126,35 @@
 #' )
 #' dataset
 #' }
-build_dataset <- function(image, rois, project = NULL, table = NULL,
+build_dataset <- function(image = NULL, rois = NULL, project = NULL, table = NULL,
                           id_source = NULL, id_column = NULL,
                           image_name = NULL, downscale = NULL, pixel_size_um = NULL,
                           feature_names = NULL, log2 = FALSE, quantity = NULL,
-                          column_types = NULL, limits = upload_limits()) {
-  image <- dataset_part(image, read_image, "image", limits)
-  rois <- dataset_part(rois, read_rois, "rois", limits)
-  if (!is.null(project)) project <- dataset_part(project, read_qupath_project, "images", limits)
-  if (!is.null(table)) {
-    table <- dataset_part(table, read_feature_table, "table", limits)
-    table <- name_spectronaut_features(table, feature_names, log2, quantity)
+                          column_types = NULL, spatialdata = NULL, limits = upload_limits()) {
+  if (!is.null(spatialdata)) {
+    sd <- spatialdata_part(spatialdata, image_name, limits)
+    image <- sd$image
+    rois <- sd$rois
+    table <- sd$table
+    match <- "exact"
+    id <- spatialdata_roi_id(rois$rois, table)
+    scale <- spatialdata_scale(sd, image$width, image$height, pixel_size_um)
+  } else {
+    if (is.null(image) || is.null(rois)) stop_problem(text_part_missing(if (is.null(image)) "image" else "rois"))
+    image <- dataset_part(image, read_image, "image", limits)
+    rois <- dataset_part(rois, read_rois, "rois", limits)
+    if (!is.null(project)) project <- dataset_part(project, read_qupath_project, "images", limits)
+    if (!is.null(table)) {
+      table <- dataset_part(table, read_feature_table, "table", limits)
+      table <- name_spectronaut_features(table, feature_names, log2, quantity)
+    }
+    match <- if (identical(table$format, "spectronaut")) "piece" else "exact"
+    id <- find_roi_id(rois$rois, table$table, id_source, id_column, match)
+    scale <- image_scale(
+      image$width, image$height, project$images, image_name, downscale, pixel_size_um
+    )
   }
-
-  match <- if (identical(table$format, "spectronaut")) "piece" else "exact"
-  id <- find_roi_id(rois$rois, table$table, id_source, id_column, match)
   linked <- link_rois(rois$rois, rois$measurements, table$table, table$column_types, id, match)
-  scale <- image_scale(
-    image$width, image$height, project$images, image_name, downscale, pixel_size_um
-  )
   messages <- rbind(
     image$messages, rois$messages, project$messages, table$messages,
     id$messages, linked$messages, scale$messages
@@ -138,7 +164,7 @@ build_dataset <- function(image, rois, project = NULL, table = NULL,
   if (scale$status == "ok") {
     shapes <- align_rois(shapes, scale, image$height)
     outside <- rois_outside(shapes, image$width, image$height)
-    if (length(outside) > 0) messages <- add_message(messages, "warning", text_rois_outside(outside))
+    if (length(outside) > 0) messages <- add_message(messages, "warning", text_rois_outside(outside, !is.null(spatialdata)))
   }
   if (ncol(linked$features) == 0) messages <- add_message(messages, "warning", text_no_features())
 
@@ -162,6 +188,7 @@ build_dataset <- function(image, rois, project = NULL, table = NULL,
       scale = scale[names(scale) != "messages"],
       matching = linked$matching,
       not_linked = not_linked,
+      spatialdata = if (!is.null(spatialdata)) sd$spatialdata,
       needs = c("roi_id", "scale")[c(id$status == "needs a choice", scale$status != "ok")],
       messages = messages
     ),
@@ -293,6 +320,48 @@ dataset_part <- function(x, reader, field, limits) {
   stop_problem(text_part_missing(field))
 }
 
+#' A SpatialData file read with `read_spatialdata()`, or its result as it is
+#' @noRd
+spatialdata_part <- function(x, image_name, limits) {
+  if (is.character(x) && length(x) == 1) return(read_spatialdata(x, image_name, limits))
+  if (is.list(x) && !is.null(x$image) && !is.null(x$rois) && !is.null(x$table) && !is.null(x$scale)) return(x)
+  if (is.list(x) && is.data.frame(x$messages) && "problem" %in% x$messages$level) {
+    stop_problem(x$messages$text[x$messages$level == "problem"][1])
+  }
+  stop_problem(text_part_missing("spatialdata"))
+}
+
+#' The ROI ID of a SpatialData file: the shapes' ID, in the table's instance
+#' key column; never a choice
+#' @noRd
+spatialdata_roi_id <- function(rois, table) {
+  key <- table$id_column
+  option <- id_option("name", rois$name, table$table, key)
+  messages <- new_messages("note", text_id_spatialdata(key, option$rois_matched, nrow(rois)))
+  if (option$rois_matched == 0) messages <- add_message(messages, "warning", text_id_spatialdata_none(key))
+  roi_id_choice("name", key, "found", option, messages)
+}
+
+#' The image scale of a SpatialData file, as `image_scale()` gives it
+#'
+#' @param sd The result of `read_spatialdata()`.
+#' @param image_width,image_height The image read, in pixels.
+#' @param pixel_size_um A typed pixel size of the full-size image, or
+#'   `NULL`; it wins over the file's.
+#' @noRd
+spatialdata_scale <- function(sd, image_width, image_height, pixel_size_um = NULL) {
+  check_typed_number(pixel_size_um, "pixel size")
+  s <- sd$scale
+  typed <- !is.null(pixel_size_um)
+  full_um <- if (typed) c(pixel_size_um, pixel_size_um) else c(s$pixel_width_um, s$pixel_height_um)
+  pixel_um <- full_um * c(s$factor_x, s$factor_y)
+  scale_info(
+    "ok", "spatialdata", sd$spatialdata$image_name, s$full_width, s$full_height,
+    s$factor_x, s$factor_y, pixel_um[1], pixel_um[2],
+    new_messages("note", text_scale_spatialdata(s$factor_x, pixel_um[1], typed, s$unit))
+  )
+}
+
 #' Switch features between number and category
 #'
 #' Each feature is a number or a category, as detected when the table was
@@ -345,6 +414,8 @@ print.roiprot_dataset <- function(x, ...) {
   levels <- table(factor(x$messages$level, levels = message_levels))
   id <- if (x$id$status == "needs a choice") {
     "not chosen yet"
+  } else if (!is.null(x$spatialdata)) {
+    sprintf("from the SpatialData file, table column \"%s\"", x$id$column)
   } else if (is.na(x$id$column)) {
     paste("from", id_source_label(x$id$source))
   } else if (identical(x$table$format, "spectronaut")) {
@@ -363,7 +434,14 @@ print.roiprot_dataset <- function(x, ...) {
   needs <- c(roi_id = "the ROI ID (id_source, id_column)", scale = "the image scale (image_name or downscale)")
   cat(
     "ROI dataset",
-    sprintf("  Image: %s \u00d7 %s px (%s)", format_count(x$image$width), format_count(x$image$height), x$image$format),
+    sprintf(
+      "  Image: %s \u00d7 %s px (%s)", format_count(x$image$width), format_count(x$image$height),
+      if (is.null(x$spatialdata)) {
+        x$image$format
+      } else {
+        sprintf("SpatialData: image \"%s\", level %s", x$spatialdata$image_name, x$spatialdata$level)
+      }
+    ),
     sprintf("  ROIs: %s; ROI ID %s", format_count(nrow(x$rois)), id),
     sprintf("  Features: %s number, %s category", format_count(types[["number"]]), format_count(types[["category"]])),
     if (identical(x$table$format, "spectronaut")) {

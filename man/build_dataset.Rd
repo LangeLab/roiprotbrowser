@@ -5,8 +5,8 @@
 \title{Build the standard dataset}
 \usage{
 build_dataset(
-  image,
-  rois,
+  image = NULL,
+  rois = NULL,
   project = NULL,
   table = NULL,
   id_source = NULL,
@@ -18,13 +18,16 @@ build_dataset(
   log2 = FALSE,
   quantity = NULL,
   column_types = NULL,
+  spatialdata = NULL,
   limits = upload_limits()
 )
 }
 \arguments{
-\item{image}{Image file, or the result of [read_image()].}
+\item{image}{Image file, or the result of [read_image()]. Not used
+with `spatialdata`.}
 
-\item{rois}{GeoJSON file, or the result of [read_rois()].}
+\item{rois}{GeoJSON file, or the result of [read_rois()]. Not used with
+`spatialdata`.}
 
 \item{project}{QuPath project file, the result of
 [read_qupath_project()], or `NULL`.}
@@ -36,7 +39,8 @@ or `NULL` (possible when the GeoJSON has QuPath measurements).}
 
 \item{id_column}{Table column with the ROI IDs. `NULL` finds it.}
 
-\item{image_name}{Project image to use, if the project has several.}
+\item{image_name}{Project image to use, if the project has several; or
+with `spatialdata`, the file's image to use, if it has several.}
 
 \item{downscale}{Downsample factor used in QuPath's export dialog; used
 instead of the project file.}
@@ -59,6 +63,9 @@ one shown, e.g. "PG.Quantity" (the default, if the report has it) or
 \item{column_types}{Column types set by hand, e.g.
 `c(Score = "category")`; see [set_column_types()].}
 
+\item{spatialdata}{A SpatialData file (a `.zarr` folder, zipped), or the
+result of [read_spatialdata()]; `NULL` for the QuPath files.}
+
 \item{limits}{Upload limits; see `upload_limits()`.}
 }
 \value{
@@ -80,15 +87,15 @@ A `roiprot_dataset`: a list with
     feature;
   * `feature_labels`: how each feature is shown in lists, e.g. "Nova2 -
     A0A1W2P872" for a protein (otherwise its name), named by feature;
-  * `table`: the table's `format` ("wide", "spectronaut" or `NA` with
-    no table), and for a Spectronaut report `feature_names`, `log2` and
+  * `table`: the table's `format` ("wide", "spectronaut", "spatialdata"
+    or `NA` with no table), and for a Spectronaut report `feature_names`, `log2` and
     `quantity` as used, `name_choices` (see `spectronaut_name_choices()`)
     and `quantity_choices` (see `spectronaut_quantity_choices()`);
   * `id`: the ROI ID choice: `source`, `column`, `status` ("found",
     "set by hand", "no table" or "needs a choice") and `options` (how
     well name and class match);
   * `scale`: `status` ("ok", "choose image", "type factor" or "does not
-    fit"), `source` ("project file" or "typed"), `image_name`,
+    fit"), `source` ("project file", "typed" or "spatialdata"), `image_name`,
     `full_width`, `full_height`, `factor_x`, `factor_y`,
     `pixel_width_um`, `pixel_height_um` (pixel size of the uploaded
     image; `NA` if not known, then there is no scale bar);
@@ -97,6 +104,9 @@ A `roiprot_dataset`: a list with
     `case_ignored`, `duplicate_roi_ids`, `duplicate_table_ids`;
   * `not_linked`: annotations without an ID, and the lines and points
     that are not drawn (`name`, `class`, `type`);
+  * `spatialdata`: with a SpatialData file, what was used (see
+    [read_spatialdata()]: `image_name`, `image_names`, `level`,
+    `channels`, `shapes`, `table`); otherwise `NULL`;
   * `needs`: what is still needed: "roi_id", "scale", or nothing;
   * `messages`: all messages, the readers' first (`level`, `text`).
 
@@ -140,6 +150,14 @@ separately. If they differ (e.g. a cropped image), `needs` includes
 **Alignment.** ROI coordinates are divided by the factor and y is
 flipped (QuPath counts y from the top), so the image covers x from 0 to
 its width and y from 0 to its height.
+
+**SpatialData.** With `spatialdata`, the image, ROI shapes and table
+come from one SpatialData file (see [read_spatialdata()]), and `image`,
+`rois`, `project` and `table` are not used. The ROI ID is the shapes'
+ID, matched to the table's instance key, so it is never asked for. The
+scale comes from the file's transforms; the pixel size from its unit,
+or from `pixel_size_um` (which wins, as over the project file).
+`image_name` chooses among the file's images; `downscale` is not used.
 }
 \examples{
 \dontrun{
