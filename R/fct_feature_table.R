@@ -76,6 +76,31 @@ feature_table_columns <- function(ft, picked = NULL) {
   names(ft$table)[names(ft$table) %in% c("Feature", picked)]
 }
 
+#' Write the feature table as a CSV file (#21, "Download table")
+#'
+#' All columns, also those not shown, for the rows given, in that order
+#' (the rows as shown on screen: filtered, searched and sorted). UTF-8 with
+#' a byte order mark, so spreadsheet programs read letters such as "\u00b5";
+#' empty cells for missing values; numbers with all their digits.
+#'
+#' @param ft From `feature_table()` (after `feature_table_filter()`).
+#' @param rows The rows to write, in order (DT's `rows_all`); `NULL` for
+#'   all, in the table's order.
+#' @param file The file to write.
+#' @noRd
+write_feature_table <- function(ft, rows, file) {
+  rows <- if (is.null(rows)) seq_len(nrow(ft$table)) else as.integer(rows)
+  rows <- rows[!is.na(rows) & rows >= 1 & rows <= nrow(ft$table)]
+  data.table::fwrite(ft$table[rows, , drop = FALSE], file, bom = TRUE, na = "")
+  invisible(file)
+}
+
+#' The downloaded feature table's name, e.g. "roiprot-features-2026-11-23.csv"
+#' @noRd
+feature_table_file_name <- function(date = Sys.Date()) {
+  sprintf("roiprot-features-%s.csv", format(date, "%Y-%m-%d"))
+}
+
 #' The kinds of filter condition: for a number column, below, above or
 #' further from 0 than a value; for a text column, one of the values picked
 #' @noRd

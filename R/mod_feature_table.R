@@ -17,6 +17,10 @@
 #' the batch list" (box 5) puts them in the export's batch list
 #' (`add_to_batch`), keeping those already in it.
 #'
+#' "Download table" (box 6) gives a CSV of the rows as they are shown:
+#' filtered, searched and sorted, with all columns, also those hidden (see
+#' `write_feature_table()`).
+#'
 #' The sidebar opens and closes like the left one. It starts closed, with
 #' a short line on how to add a metadata table, so the figure keeps the
 #' full width; it opens on its own when a metadata table is linked.
@@ -90,7 +94,8 @@ mod_feature_table_ui <- function(id, main) {
           ns("columns"), "Columns", choices = NULL, multiple = TRUE,
           options = list(plugins = list("remove_button"), placeholder = "Only the feature names")
         ),
-        DT::DTOutput(ns("table"))
+        DT::DTOutput(ns("table")),
+        div(class = "roiprot-feature-download", downloadLink(ns("download"), text_download_table_label()))
       )
     ),
     main
@@ -288,6 +293,18 @@ mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_
         DT::selectRows(proxy, if (is.na(row)) NULL else row)
       }
     })
+
+    # "Download table": the rows as shown (filtered, searched, sorted), in
+    # their order on screen, with all columns
+    output$download <- downloadHandler(
+      filename = function() feature_table_file_name(),
+      content = function(file) {
+        t <- ft()
+        req(t)
+        write_feature_table(t, input$table_rows_all, file)
+      },
+      contentType = "text/csv"
+    )
 
     list(conditions = conditions)
   })

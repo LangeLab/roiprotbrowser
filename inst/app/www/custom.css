@@ -1404,3 +1404,6 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
 .roiprot-add-batch {
   margin-top: 0.5rem;
 }
+.roiprot-feature-download {
+  margin-top: 0.5rem;
+}

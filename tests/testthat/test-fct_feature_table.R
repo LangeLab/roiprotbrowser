@@ -114,3 +114,23 @@ test_that("the line after adding to the batch list warns for many figures", {
   expect_match(text_added_to_batch(264), "the zip can take several minutes.", fixed = TRUE)
   expect_false(grepl("minutes", text_added_to_batch(50)))
 })
+
+test_that("write_feature_table() writes the rows given, in order, with all columns", {
+  ft <- feature_table(metadata_fixture_dataset())
+  path <- withr::local_tempfile(fileext = ".csv")
+  write_feature_table(ft, c(4L, 1L), path)
+  # a byte order mark first, for spreadsheet programs
+  expect_identical(readBin(path, "raw", 3), as.raw(c(0xef, 0xbb, 0xbf)))
+  back <- utils::read.csv(path, check.names = FALSE, fileEncoding = "UTF-8-BOM", na.strings = "")
+  expect_identical(names(back), names(ft$table))
+  expect_identical(back$Feature, c("Vim", "Gls (P00001;P00001-2)"))
+  expect_identical(back$`p-value`, c(0.03, 0.001))
+  expect_identical(back$Gene, c("Vim;Vim2", "Gls"))
+
+  write_feature_table(ft, NULL, path)
+  back <- utils::read.csv(path, check.names = FALSE, fileEncoding = "UTF-8-BOM", na.strings = "")
+  expect_identical(back$Feature, ft$features)
+  # a missing value is an empty cell
+  expect_true(is.na(back$`log2 fold change`[back$Feature == "Actb"]))
+  expect_identical(feature_table_file_name(as.Date("2026-11-23")), "roiprot-features-2026-11-23.csv")
+})

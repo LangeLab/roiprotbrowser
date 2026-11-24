@@ -76,6 +76,10 @@ text_added_to_batch <- function(n) {
   )
 }
 
+text_download_table_label <- function() {
+  "Download table (CSV, the rows as shown, all columns)"
+}
+
 # ---- reading and matching ----------------------------------------------------------
 
 text_metadata_unreadable <- function() {

@@ -204,3 +204,30 @@ test_that("the filtered features are added to the batch list, keeping those in i
   add_condition(app, "Pathway", values = "Cytoskeleton")
   app$wait_for_js("document.getElementById('features-batch_note').innerText.trim() === ''")
 })
+
+test_that("Download table gives the rows as shown: filtered, searched and sorted, with all columns (#21)", {
+  app <- start_app()
+  upload_fixtures(
+    app, image = "image.png", rois = "rois.geojson", project = "project.qpproj", table = "spectronaut_report.tsv",
+    metadata = "feature_metadata.csv"
+  )
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 5", timeout = 30000)
+  add_condition(app, "Pathway", values = c("Cytoskeleton", "Glutamine metabolism"))
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 4")
+  # sorted by p-value, largest first; searched for Gls
+  feature_table_js(app, ".order([2, 'desc'])")
+  app$wait_for_js("document.querySelector('#features-table tbody tr td').innerText === 'Gls (P00002)'")
+  feature_table_js(app, ".search('gls')")
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 2")
+  app$wait_for_idle()
+
+  path <- app$get_download("features-download")
+  expect_true(startsWith(basename(path), "roiprot-features-") && endsWith(basename(path), ".csv"))
+  back <- utils::read.csv(path, check.names = FALSE, fileEncoding = "UTF-8-BOM", na.strings = "")
+  expect_identical(back$Feature, c("Gls (P00002)", "Gls (P00001;P00001-2)"))
+  # all columns, also those hidden
+  expect_identical(
+    names(back),
+    c("Feature", "Protein group (your table)", "Gene (your table)", "log2 fold change", "p-value", "Pathway", "Gene", "Protein group")
+  )
+})
