@@ -13,7 +13,9 @@
 #' hold. They narrow the table's rows and the feature search (`filtered`);
 #' the feature on the map stays shown when it does not pass, with a note,
 #' until another is picked. Each condition is listed in words with a cross
-#' to remove it, and how many features pass.
+#' to remove it, and how many features pass. "Add the filtered features to
+#' the batch list" (box 5) puts them in the export's batch list
+#' (`add_to_batch`), keeping those already in it.
 #'
 #' The sidebar opens and closes like the left one. It starts closed, with
 #' a short line on how to add a metadata table, so the figure keeps the
@@ -28,6 +30,8 @@
 #' @param filtered A `reactiveVal` the features that pass the filter are
 #'   put in (`NULL` without a condition), for the feature search (see
 #'   `mod_figure_server()`).
+#' @param add_to_batch A `reactiveVal` the features to add to the batch
+#'   list are put in, as `list(features, n)` (see `mod_export_server()`).
 #'
 #' @return The server returns a list: `conditions`, a reactive with the
 #'   filter's conditions.
@@ -75,7 +79,12 @@ mod_feature_table_ui <- function(id, main) {
             "output.filter_kind != ''", ns = ns,
             actionButton(ns("filter_add"), "Add condition", class = "btn-sm btn-secondary")
           ),
-          uiOutput(ns("filter_status"))
+          uiOutput(ns("filter_status")),
+          conditionalPanel(
+            "output.filter_active", ns = ns,
+            actionButton(ns("add_batch"), text_add_to_batch_label(), class = "btn-sm btn-primary roiprot-add-batch"),
+            uiOutput(ns("batch_note"))
+          )
         ),
         selectizeInput(
           ns("columns"), "Columns", choices = NULL, multiple = TRUE,
@@ -91,7 +100,7 @@ mod_feature_table_ui <- function(id, main) {
 #' @rdname mod_feature_table_ui
 #' @noRd
 mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_), show_feature = reactiveVal(NULL),
-                                     filtered = reactiveVal(NULL)) {
+                                     filtered = reactiveVal(NULL), add_to_batch = reactiveVal(NULL)) {
   moduleServer(id, function(input, output, session) {
     all_rows <- reactive(feature_table(dataset()))
     metadata <- reactive(dataset()$metadata)
@@ -106,6 +115,25 @@ mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_
       t <- ft()
       filtered(if (!is.null(t) && !is.null(passing())) t$features)
     })
+    output$filter_active <- reactive(length(in_use()) > 0)
+    outputOptions(output, "filter_active", suspendWhenHidden = FALSE)
+
+    # "Add the filtered features to the batch list"; the line saying so
+    # goes when the filter changes
+    batch_note <- reactiveVal(NULL)
+    batch_adds <- 0L
+    observeEvent(input$add_batch, {
+      t <- ft()
+      if (is.null(t) || is.null(passing())) return()
+      batch_adds <<- batch_adds + 1L
+      add_to_batch(list(features = t$features, n = batch_adds))
+      batch_note(text_added_to_batch(length(t$features)))
+    })
+    observeEvent(in_use(), batch_note(NULL), ignoreInit = TRUE)
+    output$batch_note <- renderUI({
+      if (!is.null(batch_note())) p(class = "roiprot-filter-note", batch_note())
+    })
+
     # a new metadata table: the conditions it cannot use are left out
     observeEvent(metadata(), {
       kept <- usable_conditions(metadata(), conditions())

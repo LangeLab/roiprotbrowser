@@ -107,3 +107,10 @@ test_that("feature_table_filter() keeps the rows that pass", {
   expect_identical(rownames(kept$table), c("1", "2"))
   expect_identical(kept$shown, ft$shown)
 })
+
+test_that("the line after adding to the batch list warns for many figures", {
+  expect_identical(text_added_to_batch(1), "The filtered feature is in the batch list, under Export (\"Download as zip\" makes one figure each).")
+  expect_match(text_added_to_batch(264), "^The 264 filtered features are in the batch list")
+  expect_match(text_added_to_batch(264), "the zip can take several minutes.", fixed = TRUE)
+  expect_false(grepl("minutes", text_added_to_batch(50)))
+})

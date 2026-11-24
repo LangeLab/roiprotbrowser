@@ -178,3 +178,29 @@ test_that("the filter narrows the feature table and the feature search, not the 
   expect_identical(trimws(app$get_text(".roiprot-filter-problem")), "Please type a number for this condition.")
   expect_identical(length(unlist(app$get_js("Array.from(document.querySelectorAll('.roiprot-filter-conditions li')).map(x => x.innerText)"))), 1L)
 })
+
+test_that("the filtered features are added to the batch list, keeping those in it (#21)", {
+  app <- start_app()
+  upload_fixtures(
+    app, image = "image.png", rois = "rois.geojson", project = "project.qpproj", table = "spectronaut_report.tsv",
+    metadata = "feature_metadata.csv"
+  )
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 5", timeout = 30000)
+  # no filter: no button
+  expect_false(app$get_js("document.getElementById('features-add_batch').offsetParent !== null"))
+
+  app$set_inputs(`export-batch_features` = "Actb")
+  wait_for_export_settings(app, function(s) identical(s$batch$features, "Actb"))
+  add_condition(app, "p-value", "below", 0.05)
+  app$wait_for_js("document.getElementById('features-add_batch').offsetParent !== null")
+  app$click("features-add_batch")
+  wait_for_export_settings(app, function(s) identical(s$batch$features, c("Actb", "Gls (P00001;P00001-2)", "Vim")))
+  app$wait_for_js("document.getElementById('features-batch_note').innerText.length > 0")
+  expect_identical(
+    trimws(app$get_text("#features-batch_note")),
+    "The 2 filtered features are in the batch list, under Export (\"Download as zip\" makes one figure each)."
+  )
+  # the line goes when the filter changes
+  add_condition(app, "Pathway", values = "Cytoskeleton")
+  app$wait_for_js("document.getElementById('features-batch_note').innerText.trim() === ''")
+})

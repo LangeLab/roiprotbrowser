@@ -53,14 +53,16 @@ app_server <- function(input, output, session) {
 	# filter narrows the feature search (#21)
 	table_pick <- reactiveVal(NULL)
 	table_filter <- reactiveVal(NULL)
+	# "Add the filtered features to the batch list" (#21)
+	table_to_batch <- reactiveVal(NULL)
 	figure <- mod_figure_server(
 		"figure", found$dataset, messages, found$image, column_types, by_link, restore, zoom_image, table_pick,
 		table_filter
 	)
 	mod_feature_table_server(
-		"features", found$dataset, reactive(figure$settings()$view$feature), table_pick, table_filter
+		"features", found$dataset, reactive(figure$settings()$view$feature), table_pick, table_filter, table_to_batch
 	)
-	settings <- mod_export_server("export", found$dataset, figure$settings, limits, restore)
+	settings <- mod_export_server("export", found$dataset, figure$settings, limits, restore, table_to_batch)
 	saved <- mod_save_server("save", upload, found, settings, figure$app, column_types, restore, limits)
 	# "Try it with demo data" and "See a finished figure", with run_app(demo_data = ...)
 	demo_messages <- mod_demo_server("demo", app_demo_data(), upload, saved$open)

@@ -1401,3 +1401,6 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
 .roiprot-filter-problem {
   color: var(--bs-danger-text-emphasis);
 }
+.roiprot-add-batch {
+  margin-top: 0.5rem;
+}

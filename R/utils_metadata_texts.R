@@ -62,6 +62,20 @@ text_filter_shown_outside <- function(feature) {
   )
 }
 
+text_add_to_batch_label <- function() {
+  "Add the filtered features to the batch list"
+}
+
+text_added_to_batch <- function(n) {
+  paste0(
+    sprintf(
+      "%s in the batch list, under Export (\"Download as zip\" makes one figure each).",
+      if (n == 1) "The filtered feature is" else sprintf("The %s filtered features are", format_count(n))
+    ),
+    if (n > 50) " With this many figures, the zip can take several minutes." else ""
+  )
+}
+
 # ---- reading and matching ----------------------------------------------------------
 
 text_metadata_unreadable <- function() {

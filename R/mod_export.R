@@ -26,6 +26,9 @@
 #' @param restore A reactive with saved work to put back (see
 #'   `mod_save_server()`): the file format, the dpi and the features for
 #'   several figures.
+#' @param add_features A reactive with features to add to the batch list,
+#'   as `list(features, n)`: those of the feature table's filter (#21, see
+#'   `mod_feature_table_server()`). Features already in it stay, first.
 #'
 #' @return The server returns a reactive with the settings, including the
 #'   dpi, the file format and the features for several figures.
@@ -56,7 +59,8 @@ mod_export_ui <- function(id) {
 
 #' @rdname mod_export_ui
 #' @noRd
-mod_export_server <- function(id, dataset, settings, limits = upload_limits(), restore = reactive(NULL)) {
+mod_export_server <- function(id, dataset, settings, limits = upload_limits(), restore = reactive(NULL),
+                              add_features = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     # the feature names, sent again only when they change; chosen features
     # that are still there stay chosen, also under a new name (a
@@ -85,6 +89,15 @@ mod_export_server <- function(id, dataset, settings, limits = upload_limits(), r
       chosen <- intersect(content$batch$features, features)
       updateSelectizeInput(session, "batch_features", choices = feature_choices(d), selected = chosen, server = TRUE)
     }, priority = -5)
+
+    # the features that pass the feature table's filter (#21), added
+    observeEvent(add_features(), {
+      d <- dataset()
+      if (is.null(d)) return()
+      chosen <- union(as.character(input$batch_features), add_features()$features)
+      chosen <- intersect(chosen, names(d$features))
+      updateSelectizeInput(session, "batch_features", choices = feature_choices(d), selected = chosen, server = TRUE)
+    })
 
     typed_dpi <- debounce(reactive(input$dpi), 600)
     checked <- reactive(app_settings(style = list(dpi = typed_dpi(), export_format = input$export_format)))
