@@ -24,16 +24,17 @@ test_that("the help page has the QuPath export steps, the downsample rule and th
   }
 })
 
-test_that("the five numbered sections open and close, start closed, and say in a line what they are about", {
+test_that("the six numbered sections open and close, start closed, and say in a line what they are about", {
   page <- as.character(help_page())
   sections <- regmatches(page, gregexpr("<details class=\"roiprot-section\">\\s*<summary>.*?</summary>", page, perl = TRUE))[[1]]
-  expect_length(sections, 5)
+  expect_length(sections, 6)
   headings <- sub(".*<h2[^>]*>(.*?)</h2>.*", "\\1", sections)
-  expect_identical(headings, c("1. The image", "2. The ROI file (GeoJSON)", "3. The QuPath project file", "4. The feature table", "5. Or: a SpatialData file"))
+  expect_identical(headings, c("1. The image", "2. The ROI file (GeoJSON)", "3. The QuPath project file", "4. The feature table", "5. Or: a SpatialData file",
+    "6. Optional: a feature metadata table"))
   expect_true(all(grepl("<span class=\"roiprot-section-gist\">[^<]+", sections)))
   # none starts open; every section is closed again before the next one
   expect_no_match(page, "<details[^>]* open", perl = TRUE)
-  expect_identical(lengths(regmatches(page, gregexpr("</details>", page, fixed = TRUE))), 5L)
+  expect_identical(lengths(regmatches(page, gregexpr("</details>", page, fixed = TRUE))), 6L)
   # the overview at the top, What the app checks and Size limits are not in one
   for (heading in c("Prepare your files", "What the app checks", "Size limits")) {
     before <- substr(page, 1, regexpr(sprintf(">%s</h", heading), page, fixed = TRUE))
@@ -160,4 +161,22 @@ test_that("with demo data, Home has the demo button, its note and See a finished
   page <- as.character(home_page(demo = list()))
   expect_match(page, "data-roiprot-demo=\"files\"", fixed = TRUE)
   expect_no_match(page, "roiprot-home-demo", fixed = TRUE)
+})
+
+test_that("the help pages explain the feature metadata table, with limma, and give its limit (#21)", {
+  help <- as.character(help_page())
+  expect_match(help, "number = Inf", fixed = TRUE)
+  expect_match(help, "col.names = NA", fixed = TRUE)
+  expect_match(help, "further from 0 than", fixed = TRUE)
+  expect_match(help, sprintf("Feature metadata table</td>
+<td>%s MB", upload_limits()$metadata_mb), fixed = TRUE)
+  expect_no_match(help, "{{", fixed = TRUE)
+  guide <- as.character(guide_page())
+  expect_match(guide, "data-roiprot-upload=\"metadata\"", fixed = TRUE)
+  expect_match(guide, "Only the significant proteins", fixed = TRUE)
+  # the metadata link is not a "You'll need" line, so nothing is ticked for it
+  need <- regmatches(guide, regexpr("(?s)<ul class=\"roiprot-check\">.*?</ul>", guide, perl = TRUE))
+  expect_length(need, 1)
+  expect_match(need, "data-roiprot-upload=\"table\"", fixed = TRUE)
+  expect_no_match(need, "metadata", fixed = TRUE)
 })

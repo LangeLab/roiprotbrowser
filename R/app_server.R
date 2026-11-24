@@ -78,6 +78,8 @@ app_server <- function(input, output, session) {
 #' @return A named vector of element ids.
 #' @noRd
 sidebar_field_ids <- function() {
-	kinds <- names(files_in(list()))
+	# the feature metadata table is optional: a link goes to it, but no
+	# "You'll need" line is ticked for it
+	kinds <- c(names(files_in(list())), "metadata")
 	c(stats::setNames(paste0("upload-", kinds), kinds), saved = "save-open", save = "save-type")
 }

@@ -17,7 +17,7 @@
     </aside></div>
   A row can also have no boxes: end it with </div></div> right after the
   text.
-  The five numbered sections open and close, and start closed. Each is
+  The six numbered sections open and close, and start closed. Each is
   wrapped in <details>, with its heading and a short line about it in
   the <summary> (in HTML, as the heading is not Markdown there):
     <details class="roiprot-section">
@@ -81,7 +81,7 @@
 
 # Prepare your files
 
-You need three or four files. Export them once per image, and you're set. Or, if your data is already a SpatialData object, one file instead: see section 5.
+You need three or four files. Export them once per image, and you're set. Or, if your data is already a SpatialData object, one file instead: see section 5. Have results of your own analysis, e.g. p-values? Add them as a feature metadata table: see section 6.
 
 | File | What it is | Needed? |
 | --- | --- | --- |
@@ -90,6 +90,7 @@ You need three or four files. Export them once per image, and you're set. Or, if
 | QuPath project file | `project.qpproj`, from your QuPath project folder | Recommended: it gives the app the image scale. Without it, you type the downsample factor yourself |
 | Feature table | Your own table, or a Spectronaut report (protein, peptide or precursor) | Yes, unless the ROI file has QuPath measurements |
 | *Or:* SpatialData file | A `.zarr` folder, zipped, with the image, the ROI shapes and the table in one | Instead of the four files above |
+| Feature metadata table | Results of your own analysis, one row per feature (e.g. p-values) | Optional, with either |
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -101,6 +102,7 @@ You need three or four files. Export them once per image, and you're set. Or, if
 <div class="roiprot-file roiprot-file-optional"><span>Project file</span><code>project.qpproj</code></div>
 <div class="roiprot-sources-head">From your analysis</div>
 <div class="roiprot-file"><span>Feature table</span><code>.csv / .tsv</code></div>
+<div class="roiprot-file roiprot-file-optional"><span>Feature metadata</span><code>.csv / .tsv</code></div>
 <div class="roiprot-sources-or">or</div>
 <div class="roiprot-sources-head">From SpatialData</div>
 <div class="roiprot-file roiprot-file-bundle">
@@ -109,7 +111,7 @@ You need three or four files. Export them once per image, and you're set. Or, if
 </div>
 <div class="roiprot-sources-arrow" aria-hidden="true">&darr;</div>
 <div class="roiprot-sources-app">ROI Protein Browser</div>
-<p class="roiprot-box-note" style="margin-top: 0.5rem;">Dashed: recommended, not needed.</p>
+<p class="roiprot-box-note" style="margin-top: 0.5rem;">Dashed: recommended or optional, not needed.</p>
 </div>
 </aside></div>
 
@@ -349,6 +351,64 @@ Whole-slide images with very large levels may still be too big: save the image w
 </aside></div>
 </details>
 
+<details class="roiprot-section">
+<summary><h2>6. Optional: a feature metadata table</h2><span class="roiprot-section-gist">Results of your own analysis, one row per feature (e.g. p-values), to filter the features and export the significant ones.</span></summary>
+<div class="roiprot-row"><div class="roiprot-main">
+
+A feature metadata table holds **the results of your own analysis**, one row per feature: e.g. a p-value, an adjusted p-value, a fold change or a pathway for each protein. Upload it under **Feature metadata**, below the feature table. The app computes nothing: it shows your values, and lets you sort and filter the features by them.
+
+**The format:**
+
+- **CSV or TSV**, **one row per feature**, any columns (numbers or text).
+- **One column with the feature names**, the same as in your feature table. For a Spectronaut report, genes, protein groups or protein names all work, whatever **Feature names from** shows. The app finds this column itself and says which one under **What the app found**; change it with **Metadata column with the feature names**.
+- Upper and lower case and extra spaces don't matter. Rows that match no feature are listed, so you can check them.
+- **A peptide or precursor report?** One row per protein group is enough: each peptide or precursor gets the row of its protein group.
+
+| Protein group | Gene | logFC | adj.P.Val | Pathway |
+| --- | --- | --- | --- | --- |
+| P20152 | Vim | 2.1 | 0.003 | Cytoskeleton |
+| Q9Z0X1 | Aifm1 | -0.8 | 0.41 | Apoptosis |
+
+**From limma?** The `topTable()` output works as it is:
+
+```r
+results <- limma::topTable(fit, coef = 2, number = Inf)
+write.csv(results, "limma_results.csv")
+```
+
+- **`number = Inf`**: otherwise `topTable()` gives only the top 10 rows.
+- **`write.csv()`** keeps the row names (your protein IDs) as the first column, and the app finds it. With `write.table()`, add `col.names = NA`: otherwise the column names shift by one.
+- **The same IDs** as your feature table: e.g. protein groups or genes as the row names of the data you gave limma.
+- **Several comparisons?** Put them side by side in one table (e.g. `logFC_tumor`, `adj.P.Val_tumor`, `logFC_stroma`): one metadata table is used at a time.
+
+**In the app:** the **Feature table** opens on the right of the figure, with one row per feature and your columns. Sort it, search it, and click a row to see that feature on the map. Under **Filter by**, keep the features below or above a value, or **further from 0 than** a value (e.g. a fold change further from 0 than 1: up and down at once), or with some values of a text column. **Add the filtered features to the batch list** makes one figure each in the zip, and **Download table** gives the rows as shown. The table and the filter are saved with your work.
+
+</div><aside class="roiprot-aside">
+<div class="roiprot-box">
+<div class="roiprot-box-label">Example workflow</div>
+<h4>From limma to figures of the significant proteins</h4>
+<ol class="roiprot-flow">
+<li>In R: <code>topTable(fit, number = Inf)</code>, then <code>write.csv()</code>.</li>
+<li>Upload it under <strong>Feature metadata</strong>, with your other files.</li>
+<li>Check <strong>What the app found</strong>: the column it matched, and how many features.</li>
+<li>In the <strong>Feature table</strong>, filter: <code>adj.P.Val</code> below 0.05, and <code>logFC</code> further from 0 than 1.</li>
+<li><strong>Add the filtered features to the batch list</strong>, then <strong>Export › Download as zip</strong>.</li>
+</ol>
+</div>
+<div class="roiprot-box">
+<div class="roiprot-box-label">Visual example</div>
+<h4>How a row finds its feature</h4>
+<div class="roiprot-link-ids">
+<div class="roiprot-link-ids-head">Your table</div><div></div><div class="roiprot-link-ids-head">Feature</div>
+<code>P20152</code><span class="roiprot-link-ids-arrow" aria-hidden="true">&rarr;</span><code>Vim</code>
+<code>vim</code><span class="roiprot-link-ids-arrow" aria-hidden="true">&rarr;</span><code>Vim</code>
+<code>Notaprotein</code><span aria-hidden="true"></span><span class="roiprot-link-ids-none">no feature: listed for you</span>
+</div>
+<p class="roiprot-box-note">By its name, or for a Spectronaut report also by its protein group, gene or protein name.</p>
+</div>
+</aside></div>
+</details>
+
 <div class="roiprot-row"><div class="roiprot-main">
 
 ## What the app checks
@@ -362,6 +422,7 @@ After you upload, **What the app found** (under the figure) tells you what it no
 - **No pixel size in the project file:** no scale bar until you type it.
 - **Files the app can't use** (e.g. a GeoJSON with only detections, or a table that isn't a Spectronaut report): the message says what to export instead.
 - **A SpatialData file without an image, ROI shapes or a table linked to them**, or with transforms the app can't read: the message says what is missing.
+- **A feature metadata table:** the column it matched to your features, how many matched, and rows that match no feature.
 - **Files that are too large** are stopped before they're sent.
 
 </div><aside class="roiprot-aside">
@@ -385,6 +446,7 @@ After you upload, **What the app found** (under the figure) tells you what it no
 | ROI file (GeoJSON) | {{geojson_mb}} MB |
 | QuPath project file | {{qpproj_mb}} MB |
 | Feature table | {{table_mb}} MB |
+| Feature metadata table | {{metadata_mb}} MB |
 | SpatialData file (zip) | {{spatialdata_mb}} MB |
 | Saved work with your files (zip) | {{saved_mb}} MB |
 | Saved settings or style | {{settings_mb}} MB |

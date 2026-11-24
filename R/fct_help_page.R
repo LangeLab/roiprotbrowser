@@ -92,6 +92,6 @@ help_file_text <- function(file, limits, extra = list()) {
 #' The limits as the help page gives them, e.g. `image_mb = "300"`
 #' @noRd
 help_page_values <- function(limits) {
-  sizes <- limits[c("image_mb", "geojson_mb", "qpproj_mb", "table_mb", "spatialdata_mb", "saved_mb", "settings_mb")]
+  sizes <- limits[c("image_mb", "geojson_mb", "qpproj_mb", "table_mb", "metadata_mb", "spatialdata_mb", "saved_mb", "settings_mb")]
   c(list(image_pixels_million = format_count(limits$image_pixels / 1e6)), lapply(sizes, format_count))
 }
