@@ -332,7 +332,7 @@ Whole-slide images with very large levels may still be too big: save the image w
 <li><label><input type="checkbox" autocomplete="off">The whole <code>.zarr</code> folder zipped, as one file</label></li>
 <li><label><input type="checkbox" autocomplete="off">An image, ROI shapes and a table, all in it</label></li>
 <li><label><input type="checkbox" autocomplete="off">The table linked to the shapes (its region and instance key)</label></li>
-<li><label><input type="checkbox" autocomplete="off">Under {{spatialdata_mb}} MB, or trimmed to those three (see <strong>Too large?</strong>)</label></li>
+<li><label><input type="checkbox" autocomplete="off">Under {{spatialdata_mb}} MB (if not, trim it to those three: see <strong>Too large?</strong> in this section)</label></li>
 <li><label><input type="checkbox" autocomplete="off">The pixel size at hand, if the coordinates have no length unit</label></li>
 </ul>
 <p class="roiprot-box-note">Ready? <a href="#" data-roiprot-upload="spatialdata">Go to upload</a></p>
