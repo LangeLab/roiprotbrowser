@@ -22,7 +22,7 @@ help_page <- function(limits = upload_limits()) {
 
 #' The "How to use" page
 #'
-#' The five steps in the sidebar, a few things worth knowing (zoom and
+#' The steps (the sidebar's, and the optional feature table), a few things worth knowing (zoom and
 #' crop, clicking an ROI, screen vs. file) and the three ways to save. The
 #' page is an HTML file, `inst/app/help/use_the_app.html`, with a small
 #' drawing of the app and cards (styled by the `.roiprot-guide` classes in

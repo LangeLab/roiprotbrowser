@@ -101,7 +101,7 @@ test_that("the help pages' checklists link to the upload fields, and Before you 
   expect_match(help, "<a href=\"#\" data-roiprot-upload=\"spatialdata\">Go to upload</a>", fixed = TRUE)
 })
 
-test_that("the How to use page has the five steps, the tips and the three ways to save", {
+test_that("the How to use page has the steps, the tips and the three ways to save", {
   page <- as.character(guide_page())
   for (heading in c("How to use the app in 2 min", "Your files", "View", "Style", "Export", "Save your work",
                     "Good to know", "Zooming is just for looking", "Click an ROI", "The screen is not the file",

@@ -854,7 +854,7 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
 }
 
 /* The "How to use" tab (inst/app/help/use_the_app.html): a little drawing
-   of the app, the five steps as cards, tips with icons. Purple, like the
+   of the app, the steps as cards, tips with icons. Purple, like the
    upload bar; the Bootstrap colors follow the light/dark switch. */
 .roiprot-guide h2 {
   margin-top: 2.2rem;
@@ -974,7 +974,7 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
   color: var(--bs-body-color);
 }
 
-/* the five steps, as a timeline: the numbers joined by a purple line */
+/* the steps, as a timeline: the numbers joined by a purple line */
 .roiprot-guide-step {
   position: relative;
   display: grid;
