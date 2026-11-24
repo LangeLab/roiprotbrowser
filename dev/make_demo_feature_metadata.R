@@ -1,9 +1,9 @@
 # =============================================================================
 # Makes the MADE-UP feature metadata table of the demo data (#21):
 # local-data/demo_data/demo_feature_metadata.csv, one row per protein.
-# A T cell high vs low comparison (split at the median T cell density in the
-# demo GeoJSON) on the demo Spectronaut report's made-up values, so the app's
-# filter has p-values to use. Not for publication: the values are made up.
+# A hot vs cold comparison (the ROIs split at the median T cell density in the
+# demo GeoJSON: hot above it, cold below) on the demo Spectronaut report's
+# made-up values, so the app's filter has p-values to use. Not for publication: the values are made up.
 #
 # Run from the package folder:  source("dev/make_demo_feature_metadata.R")
 # or:  Rscript dev/make_demo_feature_metadata.R [demo_data folder]
@@ -40,7 +40,7 @@ qcols <- qcols[keep]
 roi_of <- roi_of[keep]
 d <- dens[roi_of]
 high <- d > stats::median(d)
-cat("Samples linked to an ROI:", length(qcols), "| T cell high:", sum(high), "low:", sum(!high), "\n")
+cat("Samples linked to an ROI:", length(qcols), "| hot:", sum(high), "cold:", sum(!high), "\n")
 
 x <- as.matrix(r[, qcols])
 storage.mode(x) <- "double"
@@ -57,14 +57,14 @@ first <- function(s) sub(";.*$", "", s)
 out <- data.frame(
   Gene = first(r$PG.Genes),
   `Protein group` = r$PG.ProteinGroups,
-  `log2 fold change (T cell high vs low)` = signif(res[, 1], 4),
+  `log2 fold change (hot vs cold)` = signif(res[, 1], 4),
   `p-value` = signif(res[, 2], 4),
   check.names = FALSE
 )
 out <- out[!is.na(out$`p-value`), ]
 out$`adjusted p-value (BH)` <- signif(stats::p.adjust(out$`p-value`, "BH"), 4)
-out$Direction <- ifelse(out$`log2 fold change (T cell high vs low)` > 0,
-  "Up in T cell high", "Down in T cell high")
+out$Direction <- ifelse(out$`log2 fold change (hot vs cold)` > 0,
+  "Up in hot", "Down in hot")
 out$Gene[is.na(out$Gene) | out$Gene == ""] <- first(out$`Protein group`[is.na(out$Gene) | out$Gene == ""])
 
 # On purpose, for the app's checks: one gene in lower case, and rows that match no feature
@@ -74,10 +74,10 @@ out$Gene[i] <- tolower(out$Gene[i])
 extra <- data.frame(
   Gene = c("Notaprot1", "Notaprot2", "Madeup3"),
   `Protein group` = c("X0X000", "X0X001", "X0X002"),
-  `log2 fold change (T cell high vs low)` = c(1.2, -0.8, 2.1),
+  `log2 fold change (hot vs cold)` = c(1.2, -0.8, 2.1),
   `p-value` = c(0.003, 0.04, 0.0004),
   `adjusted p-value (BH)` = c(0.5, 0.9, 0.2),
-  Direction = c("Up in T cell high", "Down in T cell high", "Up in T cell high"),
+  Direction = c("Up in hot", "Down in hot", "Up in hot"),
   check.names = FALSE
 )
 out <- rbind(out, extra)
