@@ -94,3 +94,25 @@ test_that("See a finished figure puts the demo's saved work back", {
   app$stop()
   expect_true(file.exists(file.path(folder, "work-example.zip")))
 })
+
+test_that("opening saved work draws the figure once, under a message, not part by part", {
+  folder <- local_demo_folder()
+  app <- start_app(demo_app(folder), tab = NULL)
+  # the message shows while the work is opened
+  app$run_js(paste(
+    "window.coverSeen = false;",
+    "new MutationObserver(function() { if (document.querySelector('.roiprot-opening')) window.coverSeen = true; })",
+    ".observe(document.body, {childList: true, subtree: true});"
+  ))
+  renders <- figure_renders(app)
+  click(app, ".roiprot-home [data-roiprot-demo=\"saved\"]")
+  wait_for_settings(app, function(s) identical(s$view$feature, "Vim") && isTRUE(s$style$hide_missing))
+  app$wait_for_js("document.querySelector('.roiprot-opening') === null", timeout = 30000)
+  app$wait_for_idle(1500)
+  expect_true(app$get_js("window.coverSeen"))
+  expect_false(app$get_value(export = "save-opening"))
+  # one drawing, with the saved feature
+  expect_identical(figure_renders(app) - renders, 1L)
+  expect_identical(utils::tail(figure_features(app), 1), "Vim")
+  expect_gt(figure_roi_count(app), 0)
+})

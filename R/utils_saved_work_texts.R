@@ -82,6 +82,10 @@ text_saved_waiting <- function(files) {
   ), paste(sprintf("%s \"%s\"", saved_file_words()[names(files)], vapply(files, `[[`, "", "name")), collapse = ", "))
 }
 
+text_opening_saved_work <- function() {
+  "Opening your saved work. The figure shows once everything is back."
+}
+
 text_saved_back <- function(saved) {
   sprintf("Your saved work is back (saved %s).", saved_time_text(saved))
 }

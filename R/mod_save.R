@@ -38,6 +38,12 @@
 #'   twice); the other modules watch it.
 #' @param filter A reactive with the feature table's filter conditions
 #'   (see `mod_feature_table_server()`), saved with the work.
+#' @param opening A `reactiveVal` set to `TRUE` while saved work (settings
+#'   or everything) is being opened: from the click until the work is all
+#'   back (it then matches what was opened, see `work_state()`), the file
+#'   cannot be opened, or at most `opening_timeout()` seconds. The figure
+#'   shows a message meanwhile (see `mod_figure_server()`). While a
+#'   settings file waits for its files, it is not.
 #'
 #' @return The server returns a list: `messages`, a reactive with the
 #'   messages about the work put back (for "What the app found"), and
@@ -72,7 +78,7 @@ mod_save_ui <- function(id, limits = upload_limits()) {
 #' @rdname mod_save_open_ui
 #' @noRd
 mod_save_server <- function(id, upload, found, settings, app, column_types, restore, limits = upload_limits(),
-                            filter = reactive(list())) {
+                            filter = reactive(list()), opening = reactiveVal(FALSE)) {
   moduleServer(id, function(input, output, session) {
     fingerprints <- reactive(lapply(upload$files(), function(f) f[c("name", "md5")]))
 
@@ -152,6 +158,8 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
     # opens saved work from a file: an upload (deleted once read) or the
     # demo's example (kept); `note` is the note next to each upload field
     open_saved <- function(path, uploaded = FALSE, note = text_from_saved_work) {
+      opening_started(Sys.time())
+      opening(TRUE)
       result <- withProgress(
         message = "Opening your saved work",
         read_safely(read_saved_work(path, limits))
@@ -160,10 +168,12 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
       pending(NULL)
       if (is.null(result$content)) {
         open_status(result$messages)
+        opening(FALSE)
         return()
       }
       content <- result$content
       if (content$about$save_type == "style") {
+        opening(FALSE)
         open_status(new_messages("note", text_style_applied()))
         put_back(content)
         return()
@@ -218,11 +228,31 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
       put_back(fit$content)
     }, priority = -10)
 
-    exportTestValues(waiting = !is.null(pending()), unsaved = unsaved())
+    # the message over the figure goes once the work is all back, or after
+    # a while in any case (a setting that cannot come back must not keep it)
+    opening_started <- reactiveVal(NULL)
+    observe({
+      req(isTRUE(opening()))
+      waiting_for_files <- !is.null(pending()) && length(open_status()$text) > 0
+      back <- is.null(pending()) && identical(work(), last_saved())
+      late <- difftime(Sys.time(), opening_started() %||% Sys.time(), units = "secs") > opening_timeout()
+      if (waiting_for_files || back || late) {
+        opening(FALSE)
+      } else {
+        invalidateLater(250)
+      }
+    })
+
+    exportTestValues(waiting = !is.null(pending()), unsaved = unsaved(), opening = isTRUE(opening()))
 
     list(messages = restore_messages, open = open_saved)
   })
 }
+
+#' How long the message over the figure stays at most while saved work is
+#' opened, in seconds
+#' @noRd
+opening_timeout <- function() 20
 
 #' The choices for "What to save"
 #' @noRd

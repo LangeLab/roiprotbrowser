@@ -59,6 +59,9 @@
 #'   again counts too); or `NULL`.
 #' @param filtered A reactive with the features that pass the feature
 #'   table's filter, or `NULL` for all (see `mod_feature_table_server()`).
+#' @param opening A reactive, `TRUE` while saved work is being opened (see
+#'   `mod_save_server()`): the figure is not drawn meanwhile, and a message
+#'   covers it; it is drawn once when the work is all back.
 #'
 #' @return The server returns a list of reactives: `settings` (the current
 #'   settings, including the image opacity) and `app` (the app's own
@@ -97,6 +100,7 @@ mod_figure_ui <- function(id) {
         span("Figure"), uiOutput(ns("figure_header"), inline = TRUE)
       ),
       uiOutput(ns("placeholder")),
+      uiOutput(ns("opening")),
       p(class = "roiprot-figure-note", text_zoom_note()),
       ggiraph::girafeOutput(ns("figure"), height = "auto")
     ),
@@ -111,7 +115,7 @@ mod_figure_ui <- function(id) {
 #' @noRd
 mod_figure_server <- function(id, dataset, messages, image, column_types = reactiveVal(list()), by_link = TRUE,
                               restore = reactive(NULL), zoom_image = TRUE, show_feature = reactive(NULL),
-                              filtered = reactive(NULL)) {
+                              filtered = reactive(NULL), opening = reactive(FALSE)) {
   moduleServer(id, function(input, output, session) {
     # the feature names, sent again only when they change; a feature the
     # user picked stays, otherwise the first one is shown. Each feature is
@@ -636,6 +640,10 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     drawn_parts <- NULL
     redraw <- reactiveVal(0L)
     observe({
+      # while saved work is opened, nothing is drawn: each part that comes
+      # back would draw it again (about 1 s each with a large image); it is
+      # drawn once, when the work is all back (a message covers it meanwhile)
+      if (isTRUE(opening())) return()
       # no dataset (e.g. a file taken away): no figure
       parts <- if (!is.null(dataset())) figure_parts()
       if (identical(parts, drawn_parts)) return()
@@ -711,6 +719,18 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
         if (!is.na(f)) span(class = "roiprot-figure-feature", f),
         if (!is.na(back)) feature_link(session$ns("feature_back"), back, text_back_to(back), "roiprot-back-link")
       )
+    })
+
+    output$opening <- renderUI({
+      if (isTRUE(opening())) {
+        div(
+          class = "roiprot-opening", role = "status",
+          div(
+            class = "roiprot-opening-text",
+            tags$span(class = "spinner-border", `aria-hidden` = "true"), text_opening_saved_work()
+          )
+        )
+      }
     })
 
     output$placeholder <- renderUI({

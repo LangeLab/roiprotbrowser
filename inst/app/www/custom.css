@@ -1407,3 +1407,45 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
 .roiprot-feature-download {
   margin-top: 0.5rem;
 }
+
+/* The feature table sidebar's open and close button: bslib puts it at the
+   sidebar's top left, over the title, so the title moves right; a filled
+   background makes it easy to see, also when the sidebar is closed (it is
+   then at the right edge of the figure) */
+.bslib-sidebar-layout.sidebar-right > .collapse-toggle {
+  background-color: color-mix(in srgb, var(--bs-purple) 25%, var(--bs-body-bg));
+  border: 1px solid color-mix(in srgb, var(--bs-purple) 50%, var(--bs-border-color));
+  border-radius: var(--bs-border-radius);
+  opacity: 1;
+}
+.bslib-sidebar-layout.sidebar-right > .collapse-toggle:hover {
+  background-color: color-mix(in srgb, var(--bs-purple) 40%, var(--bs-body-bg));
+}
+.sidebar.roiprot-feature-panel .sidebar-title {
+  padding-left: 2rem;
+}
+
+/* While saved work is opened, a message over the figure: it is drawn a few
+   times while each part comes back, which would otherwise flash */
+.bslib-card.roiprot-figure-card {
+  position: relative;
+}
+.roiprot-opening {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 8rem;
+  background: color-mix(in srgb, var(--bs-body-bg) 92%, transparent);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  border-radius: inherit;
+}
+.roiprot-opening-text {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.1rem;
+}
