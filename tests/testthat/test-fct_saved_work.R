@@ -10,10 +10,11 @@ test_that("settings saved and opened again are the same, with every part", {
   expect_identical(content$about$format_version, 1L)
   expect_identical(content$about$app_version, app_version())
   expect_match(content$about$saved, "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$")
-  expect_identical(content$input_files$files, c(fixture_files(), list(spatialdata = NULL)))
+  expect_identical(content$input_files$files, c(fixture_files(), list(spatialdata = NULL, metadata = NULL)))
   expect_identical(content$input_files$choices, list(
     id_source = "name", id_column = "ROI", feature_names = NA_character_, log2 = FALSE,
-    quantity = NA_character_, image_name = NA_character_, downscale = NA_real_, pixel_size_um = NA_real_
+    quantity = NA_character_, image_name = NA_character_, downscale = NA_real_, pixel_size_um = NA_real_,
+    metadata_column = NA_character_
   ))
   expect_identical(content$input_files$column_types, list(Actb = "category"))
   expect_identical(content$scale$factor_x, 20)
@@ -47,7 +48,7 @@ test_that("the Spectronaut choices are saved and open again", {
 
 test_that("without files, settings are saved with empty file parts", {
   content <- reopened(saved_work("settings", figure_settings()))
-  expect_identical(content$input_files$files, list(image = NULL, rois = NULL, project = NULL, table = NULL, spatialdata = NULL))
+  expect_identical(content$input_files$files, list(image = NULL, rois = NULL, project = NULL, table = NULL, spatialdata = NULL, metadata = NULL))
   expect_identical(nrow(content$scale$project_images), 0L)
   expect_identical(settings_part(content), figure_settings())
 })
@@ -397,7 +398,7 @@ test_that("work_state() leaves out the date, the files, the screen and a height 
   content <- fixture_saved_work("settings")
   later <- content
   later$about$saved <- "2030-01-01T00:00:00Z"
-  later$input_files$files <- list(image = NULL, rois = NULL, project = NULL, table = NULL, spatialdata = NULL)
+  later$input_files$files <- list(image = NULL, rois = NULL, project = NULL, table = NULL, spatialdata = NULL, metadata = NULL)
   later$scale <- NULL
   later$app$screen_px <- "4000"
   later$app$open_sections <- character()
@@ -437,4 +438,116 @@ test_that("work_state() compares colors by their code", {
   expect_identical(work_state(coded), work_state(named))
   expect_false(identical(work_state(figure_settings(style = list(background_color = "#00000080"))), work_state(named)))
   expect_identical(color_code(NA_character_), NA_character_)
+})
+
+# ---- feature metadata and its filter (#21) ----
+
+# The made-up files with a Spectronaut report and a feature metadata table
+metadata_parts <- function() {
+  p <- fixture_parts()
+  p$table <- read_feature_table(test_path("fixtures", "spectronaut_report.tsv"))
+  p$metadata <- read_feature_metadata(test_path("fixtures", "feature_metadata.csv"))
+  p
+}
+metadata_files <- function() {
+  fixture_files(c(
+    image = "image.png", rois = "rois.geojson", project = "project.qpproj", table = "spectronaut_report.tsv",
+    metadata = "feature_metadata.csv"
+  ))
+}
+saved_filter <- function() {
+  list(
+    filter_condition("p-value", "below", 0.05), filter_condition("log2 fold change", "further", 1),
+    filter_condition("Pathway", "is", "Cytoskeleton"), filter_condition("Pathway", "is", c("Cytoskeleton", "Other"))
+  )
+}
+metadata_saved_work <- function(type = "settings", filter = saved_filter()) {
+  p <- metadata_parts()
+  saved_work(
+    type, figure_settings(view = list(feature = "Vim")),
+    inputs = list(
+      files = metadata_files(), choices = list(metadata_column = "Protein group"), project_images = p$project$images,
+      filter = filter
+    ),
+    dataset = build_dataset(p$image, p$rois, p$project, p$table, metadata = p$metadata)
+  )
+}
+
+test_that("the metadata table, its ID column and the filter are saved and read back (#21)", {
+  content <- reopened(metadata_saved_work())
+  expect_identical(content$input_files$files$metadata, metadata_files()$metadata)
+  expect_identical(content$input_files$choices$metadata_column, "Protein group")
+  # one value kept stays a list in the JSON, and comes back the same
+  expect_identical(content$filter, saved_filter())
+  json <- as.character(saved_work_json(metadata_saved_work()))
+  expect_match(json, "\"value\": [\"Cytoskeleton\"]", fixed = TRUE)
+  # a style file has no filter
+  expect_null(reopened(metadata_saved_work("style"))$filter)
+})
+
+test_that("saved work from before #21 opens, with no filter and no metadata", {
+  content <- metadata_saved_work()
+  content$filter <- NULL
+  content$input_files$files$metadata <- NULL
+  content$input_files$choices$metadata_column <- NULL
+  back <- reopened(content)
+  expect_identical(back$filter, list())
+  expect_null(back$input_files$files$metadata)
+  expect_identical(back$input_files$choices$metadata_column, NA_character_)
+})
+
+test_that("filter conditions that cannot be read are a calm problem", {
+  for (bad in list(
+    list(list(column = "p", op = "between", value = 1)), list(list(column = "p", op = "below", value = "a")),
+    list(list(column = "p", op = "is", value = list())), list(list(column = "p", op = "below")), list(a = 1)
+  )) {
+    json <- jsonlite::fromJSON(saved_work_json(metadata_saved_work()), simplifyVector = FALSE)
+    json$filter <- bad
+    expect_error(check_saved_work(json), "filter", class = "roiprot_problem")
+  }
+})
+
+test_that("Everything keeps the metadata table in the zip, and brings it back", {
+  file <- withr::local_tempfile(fileext = ".zip")
+  data_files <- list(
+    image = test_path("fixtures", "image.png"), rois = test_path("fixtures", "rois.geojson"),
+    table = test_path("fixtures", "spectronaut_report.tsv"), metadata = test_path("fixtures", "feature_metadata.csv")
+  )
+  write_saved_work(metadata_saved_work("everything"), file, data_files)
+  expect_setequal(zip::zip_list(file)$filename, c("settings.json", "image.png", "rois.geojson", "table.tsv", "metadata.csv"))
+  opened <- read_saved_work(file)
+  expect_named(opened$files, c("image", "rois", "table", "metadata"))
+  expect_identical(opened$files$metadata$name, "feature_metadata.csv")
+  expect_identical(unname(tools::md5sum(opened$files$metadata$path)), metadata_files()$metadata$md5)
+  expect_identical(opened$content$filter, saved_filter())
+})
+
+test_that("filter conditions and an ID column that do not fit the metadata table now are left out", {
+  content <- reopened(metadata_saved_work(filter = c(saved_filter(), list(filter_condition("q-value", "below", 0.1)))))
+  content$input_files$choices$metadata_column <- "Nope"
+  fit <- fit_saved_work(content, metadata_parts(), metadata_files())
+  expect_identical(fit$content$filter, saved_filter())
+  expect_identical(fit$content$input_files$choices$metadata_column, NA_character_)
+  left <- fit$messages$text[fit$messages$level == "warning"]
+  expect_match(left, "the filter conditions \"q-value below 0.1\"", fixed = TRUE)
+  expect_match(left, "the feature metadata column with the feature names (\"Nope\")", fixed = TRUE)
+
+  # without the metadata table now: no condition fits, and the file is missed
+  p <- metadata_parts()
+  p$metadata <- NULL
+  files <- metadata_files()
+  files$metadata <- NULL
+  fit <- fit_saved_work(reopened(metadata_saved_work()), p, files)
+  expect_identical(fit$content$filter, list())
+  expect_match(fit$messages$text[1], "no feature metadata table now", fixed = TRUE)
+})
+
+test_that("a changed filter is unsaved work", {
+  s <- figure_settings()
+  expect_identical(work_state(s), work_state(s, filter = list()))
+  expect_false(identical(work_state(s), work_state(s, filter = saved_filter())))
+  content <- reopened(metadata_saved_work())
+  expect_identical(saved_work_state(content), work_state(
+    content[settings_groups()], content$app, content$input_files$choices, content$input_files$column_types, saved_filter()
+  ))
 })

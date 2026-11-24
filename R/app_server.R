@@ -59,11 +59,12 @@ app_server <- function(input, output, session) {
 		"figure", found$dataset, messages, found$image, column_types, by_link, restore, zoom_image, table_pick,
 		table_filter
 	)
-	mod_feature_table_server(
-		"features", found$dataset, reactive(figure$settings()$view$feature), table_pick, table_filter, table_to_batch
+	table <- mod_feature_table_server(
+		"features", found$dataset, reactive(figure$settings()$view$feature), table_pick, table_filter, table_to_batch,
+		restore
 	)
 	settings <- mod_export_server("export", found$dataset, figure$settings, limits, restore, table_to_batch)
-	saved <- mod_save_server("save", upload, found, settings, figure$app, column_types, restore, limits)
+	saved <- mod_save_server("save", upload, found, settings, figure$app, column_types, restore, limits, table$conditions)
 	# "Try it with demo data" and "See a finished figure", with run_app(demo_data = ...)
 	demo_messages <- mod_demo_server("demo", app_demo_data(), upload, saved$open)
 }

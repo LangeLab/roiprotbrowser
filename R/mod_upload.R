@@ -40,7 +40,7 @@
 #'   the choice and the metadata (`NULL` if none, or if it could not be read; a project from
 #'   saved work has no path); and
 #'   `use_saved(files, project, note)`, which takes the files of saved work: the
-#'   `image`, `rois`, `table` and `spatialdata` as `list(path, name)`
+#'   `image`, `rois`, `table`, `spatialdata` and `metadata` as `list(path, name)`
 #'   (`NULL` clears that file), the `project` as `list(part, fingerprint)`
 #'   or `NULL`, and the note next to each field (a function of the file's
 #'   name), and turns the switch to their kind; and
@@ -150,7 +150,7 @@ mod_upload_server <- function(id, limits = upload_limits()) {
     # the files of saved work, read as if uploaded; the project file is not
     # in saved work, only what the app read from it
     use_saved <- function(saved, project, note = text_from_saved_work) {
-      for (kind in c("image", "rois", "table", "spatialdata")) {
+      for (kind in c("image", "rois", "table", "spatialdata", "metadata")) {
         f <- saved[[kind]]
         if (is.null(f)) clear_file(kind) else take_file(kind, f$path, f$name, note(f$name))
       }

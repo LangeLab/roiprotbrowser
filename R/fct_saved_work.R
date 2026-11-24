@@ -10,7 +10,9 @@
 #' * "everything": the settings plus the image, the ROI file and the table,
 #'   in one zip (`settings.json`, `image.png` or `.jpg` or `.tif`,
 #'   `rois.geojson`, `table.csv` or `.tsv` or `.txt`); or the settings plus
-#'   the SpatialData file as it was uploaded (`spatialdata.zarr.zip`). The
+#'   the SpatialData file as it was uploaded (`spatialdata.zarr.zip`); with
+#'   a feature metadata table, it too (`metadata.csv` or `.tsv` or `.txt`;
+#'   added Nov 23, 2026, #21). The
 #'   QuPath project file is not in it, because it holds folder paths; the
 #'   sizes the app read from it are in the settings.
 #'
@@ -20,12 +22,15 @@
 #'   `save_type`.
 #' * `input_files`: `files`, the `name` and `md5` checksum of each file
 #'   (`image`, `rois`, `project`, `table`, `spatialdata` (added Nov 22,
-#'   2026; older files have none); `null` if not uploaded);
+#'   2026; older files have none), `metadata` (the feature metadata table,
+#'   added Nov 23, 2026; older files have none); `null` if not uploaded);
 #'   `choices`, made by hand when reading them (`id_source`, `id_column`,
 #'   `feature_names`, `log2` and `quantity` for a Spectronaut report
 #'   (`quantity` added Nov 21, 2026; older files have none), `image_name`,
-#'   `downscale`, `pixel_size_um`; `null` where the app chose on its own;
-#'   `image_name` is also the image of a SpatialData file);
+#'   `downscale`, `pixel_size_um`, `metadata_column` (the metadata table's
+#'   column with the feature names; added Nov 23, 2026); `null` where the
+#'   app chose on its own; `image_name` is also the image of a SpatialData
+#'   file);
 #'   and `column_types`, the features switched between number
 #'   and category.
 #' * `scale`: the scale in use (`source`, `image_name`, `full_width`,
@@ -35,6 +40,10 @@
 #'   `pixel_height_um` per image; no folder paths).
 #' * `view`, `style`, `color_range`, `legend_titles`, `labels`, `batch`: the
 #'   settings, as in [figure_settings()].
+#' * `filter`: the feature table's filter conditions (#21; added Nov 23,
+#'   2026; older files have none), each `column`, `op` ("below", "above",
+#'   "further" or "is") and `value` (a number, or for "is" the values kept);
+#'   see `filter_features()`.
 #' * `app`: `screen_px` (the screen image size), `height_follows_image`
 #'   (the box "Lock the ratio to the image"), `size_kept` ("width" or
 #'   "height": the one typed last, which stays while the ratio is locked;
@@ -65,7 +74,7 @@ saved_work_types <- function() c("settings", "style", "everything")
 #' @noRd
 style_label_names <- function() c("font", "font_size_pt", "color", "halo_color")
 
-upload_file_kinds <- function() c("image", "rois", "project", "table", "spatialdata")
+upload_file_kinds <- function() c("image", "rois", "project", "table", "spatialdata", "metadata")
 
 #' The app's version, e.g. "0.0.0.9000"
 #' @noRd
@@ -94,8 +103,9 @@ file_fingerprint <- function(path, name = basename(path)) {
 #'   `size_kept`, `open_sections`; missing ones get their defaults.
 #' @param inputs The files: `files` (per kind, `file_fingerprint()` or
 #'   `NULL`), `choices` (made by hand; `NULL` or `NA` where the app chose),
-#'   `column_types` (e.g. `list(Score = "category")`) and `project_images`
-#'   (the `images` of [read_qupath_project()], or `NULL`).
+#'   `column_types` (e.g. `list(Score = "category")`), `project_images`
+#'   (the `images` of [read_qupath_project()], or `NULL`) and `filter` (the
+#'   feature table's conditions, see `filter_condition()`).
 #' @param dataset The dataset, or `NULL`; for the scale in use.
 #' @param saved The time of saving.
 #'
@@ -129,8 +139,20 @@ saved_work <- function(type, settings, app = list(), inputs = list(), dataset = 
       scale = scale_part(dataset, inputs$project_images)
     ),
     settings,
-    list(app = app)
+    list(filter = filter_part(inputs$filter), app = app)
   )
+}
+
+#' The feature table's filter conditions as saved: the values kept by an
+#' "is" condition stay a list in the JSON, also when there is one
+#' @noRd
+filter_part <- function(conditions) {
+  lapply(conditions, function(cond) {
+    list(
+      column = cond$column, op = cond$op,
+      value = if (identical(cond$op, "is")) I(as.character(cond$value)) else as.numeric(cond$value)
+    )
+  })
 }
 
 #' The scale part of a saved file
@@ -166,7 +188,8 @@ saved_work_json <- function(content) {
 #' @param content From `saved_work()`.
 #' @param file The file to write.
 #' @param data_files For "everything": `image`, `rois` and `table` (if
-#'   uploaded), or `spatialdata`, each the path of the uploaded file.
+#'   uploaded), or `spatialdata`, and `metadata` (if uploaded), each the
+#'   path of the uploaded file.
 #' @param image_format The image's format ("png", "jpeg" or "tiff"), for
 #'   its name in the zip.
 #' @inheritParams read_image
@@ -187,7 +210,7 @@ write_saved_work <- function(content, file, data_files = list(), image_format = 
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
   writeLines(json, file.path(folder, "settings.json"), useBytes = TRUE)
   names <- "settings.json"
-  for (kind in c("image", "rois", "table", "spatialdata")) {
+  for (kind in c("image", "rois", "table", "spatialdata", "metadata")) {
     if (is.null(data_files[[kind]])) next
     name <- zip_entry_name(kind, content$input_files$files[[kind]]$name, image_format)
     to <- file.path(folder, name)
@@ -216,7 +239,8 @@ zip_entry_name <- function(kind, name, image_format = "png") {
     image = c(png = "png", jpeg = "jpg", tiff = "tif")[[image_format]],
     rois = "geojson",
     table = if (ending %in% c("csv", "tsv", "txt")) ending else "csv",
-    spatialdata = "zarr.zip"
+    spatialdata = "zarr.zip",
+    metadata = if (ending %in% c("csv", "tsv", "txt")) ending else "csv"
   )
   paste0(kind, ".", ending)
 }
@@ -227,7 +251,7 @@ zip_entry_patterns <- function() {
   c(
     settings = "^settings\\.json$", image = "^image\\.(png|jpg|tif)$",
     rois = "^rois\\.geojson$", table = "^table\\.(csv|tsv|txt)$",
-    spatialdata = "^spatialdata\\.zarr\\.zip$"
+    spatialdata = "^spatialdata\\.zarr\\.zip$", metadata = "^metadata\\.(csv|tsv|txt)$"
   )
 }
 
@@ -245,7 +269,7 @@ zip_entry_patterns <- function() {
 #' @inheritParams read_image
 #'
 #' @return A list: `content` (checked and upgraded, see `saved_work`),
-#'   `files` (for "everything": `image`, `rois`, `table`, or `spatialdata`, each
+#'   `files` (for "everything": `image`, `rois`, `table`, or `spatialdata`, and `metadata`, each
 #'   `list(path, name)`; the name is the one the file had when saved) and
 #'   `messages`. If the file cannot be used, the function stops with a
 #'   plain-language message.
@@ -267,7 +291,7 @@ read_saved_work <- function(path, limits = upload_limits()) {
   if (anyNA(kinds) || anyDuplicated(kinds) || !"settings" %in% kinds) stop_problem(text_saved_zip_bad())
   limit_mb <- c(
     settings = limits$settings_mb, image = limits$image_mb, rois = limits$geojson_mb, table = limits$table_mb,
-    spatialdata = limits$spatialdata_mb
+    spatialdata = limits$spatialdata_mb, metadata = limits$metadata_mb
   )
   if (any(entries$uncompressed_size / 1024^2 > limit_mb[kinds])) stop_problem(text_saved_zip_bad())
 
@@ -290,7 +314,7 @@ read_saved_work <- function(path, limits = upload_limits()) {
   unlink(dirname(unzipped$settings), recursive = TRUE)
   if (content$about$save_type != "everything") stop_problem(text_saved_zip_bad())
   files <- list()
-  for (kind in c("image", "rois", "table", "spatialdata")) {
+  for (kind in c("image", "rois", "table", "spatialdata", "metadata")) {
     saved <- content$input_files$files[[kind]]
     if (is.null(saved)) next
     if (is.null(unzipped[[kind]])) stop_problem(text_saved_zip_missing(saved_file_words()[[kind]]))
@@ -371,7 +395,7 @@ check_saved_work <- function(content, steps = saved_work_upgrades()) {
       app = keep(check_group(app, app_setting_specs()[style_app_names()], "app"))
     )
   } else {
-    parts <- c("about", "input_files", "scale", settings_groups(), "app")
+    parts <- c("about", "input_files", "scale", settings_groups(), "filter", "app")
     groups <- settings_groups()
     settings <- tryCatch(
       check_figure_settings(content[intersect(groups, names(content))]),
@@ -400,7 +424,10 @@ check_saved_work <- function(content, steps = saved_work_upgrades()) {
         )
       ),
       settings,
-      list(app = keep(check_group(content$app, app_setting_specs(), "app")))
+      list(
+        filter = keep(check_filter_part(content$filter)),
+        app = keep(check_group(content$app, app_setting_specs(), "app"))
+      )
     )
   }
   extra <- setdiff(names(content), parts)
@@ -470,7 +497,8 @@ choice_specs <- function() {
     quantity = spec_text("quantity of the Spectronaut report", NA_character_),
     image_name = spec_text("image in the QuPath project or SpatialData file", NA_character_),
     downscale = spec_positive("downsample factor"),
-    pixel_size_um = spec_positive("pixel size")
+    pixel_size_um = spec_positive("pixel size"),
+    metadata_column = spec_text("column of the feature metadata table with the feature names", NA_character_)
   )
 }
 
@@ -516,6 +544,35 @@ check_files_part <- function(files) {
     value[kind] <- list(if (!is.null(f)) f[c("name", "md5")])
   }
   list(value = value, problems = problems)
+}
+
+#' The feature table's filter conditions read back (see `filter_part()`)
+#' @noRd
+check_filter_part <- function(rows) {
+  if (length(rows) == 0) return(list(value = list(), problems = character()))
+  bad <- list(value = list(), problems = text_setting_bad(
+    "filter conditions", "filter",
+    "a list of conditions, each with a column, a kind (below, above, further or is) and a value"
+  ))
+  if (!is.list(rows) || !is.null(names(rows))) return(bad)
+  out <- list()
+  for (row in rows) {
+    if (!is.list(row) || !setequal(names(row), c("column", "op", "value"))) return(bad)
+    op <- row$op
+    if (!is_one(row$column) || !is.character(row$column) || !is_one(op) || !isTRUE(op %in% c(filter_ops(), "is"))) {
+      return(bad)
+    }
+    value <- row$value
+    if (op == "is") {
+      value <- unlist(value, use.names = FALSE)
+      if (!is.character(value) || length(value) == 0 || anyNA(value)) return(bad)
+    } else {
+      if (!is_one(value) || !is.numeric(value) || !is.finite(value)) return(bad)
+      value <- as.numeric(value)
+    }
+    out <- c(out, list(filter_condition(row$column, op, value)))
+  }
+  list(value = out, problems = character())
 }
 
 check_column_types_part <- function(types) {
@@ -566,7 +623,7 @@ check_project_images_part <- function(rows) {
 #' @param content Saved work of type "settings" or "everything", from
 #'   `check_saved_work()`.
 #' @param parts The readers' results now: `image`, `rois`, `project`,
-#'   `table`, or `spatialdata` (as for `app_dataset()`).
+#'   `table`, or `spatialdata`, and `metadata` (as for `app_dataset()`).
 #' @param files The fingerprints of the files now, per kind (`NULL` if
 #'   not uploaded).
 #' @inheritParams read_image
@@ -595,6 +652,10 @@ fit_saved_work <- function(content, parts, files, limits = upload_limits()) {
   if (!is.na(choices$image_name) && !choices$image_name %in% images) {
     left_out <- c(left_out, text_left_out_image_name(choices$image_name))
     choices$image_name <- NA_character_
+  }
+  if (!is.na(choices$metadata_column %||% NA) && !choices$metadata_column %in% names(parts$metadata$table)) {
+    left_out <- c(left_out, text_left_out_metadata_column(choices$metadata_column))
+    choices$metadata_column <- NA_character_
   }
   types <- saved$column_types
   built <- app_dataset(parts, c(app_choices(choices), list(column_types = types)), limits)
@@ -630,6 +691,12 @@ fit_saved_work <- function(content, parts, files, limits = upload_limits()) {
   missing <- setdiff(content$batch$features, features)
   if (length(missing) > 0) left_out <- c(left_out, text_left_out_batch(missing))
   content$batch$features <- intersect(content$batch$features, features)
+  # filter conditions the metadata table now cannot use (#21)
+  usable <- usable_conditions(d$metadata, content$filter)
+  if (length(usable) < length(content$filter)) {
+    left_out <- c(left_out, text_left_out_filter(setdiff(content$filter, usable)))
+  }
+  content$filter <- usable
 
   content$input_files$choices <- choices
   content$input_files$column_types <- types
@@ -674,13 +741,15 @@ saved_project_part <- function(content) {
 #'
 #' @param settings Complete settings, as from [figure_settings()].
 #' @param app The app's own settings, as in `saved_work()`.
-#' @param choices,column_types As `inputs$choices` and
-#'   `inputs$column_types` in `saved_work()`.
+#' @param choices,column_types,filter As `inputs$choices`,
+#'   `inputs$column_types` and `inputs$filter` in `saved_work()`.
 #' @return One string; the same work gives the same string.
 #' @noRd
-work_state <- function(settings, app = list(), choices = list(), column_types = list()) {
-  content <- saved_work("settings", settings, app = app, inputs = list(choices = choices, column_types = column_types))
-  content <- content[c("input_files", settings_groups(), "app")]
+work_state <- function(settings, app = list(), choices = list(), column_types = list(), filter = list()) {
+  content <- saved_work(
+    "settings", settings, app = app, inputs = list(choices = choices, column_types = column_types, filter = filter)
+  )
+  content <- content[c("input_files", settings_groups(), "filter", "app")]
   content$input_files$files <- NULL
   content$app <- content$app[style_app_names()]
   # with the ratio locked, the size that follows comes from the other one
@@ -702,6 +771,6 @@ work_state <- function(settings, app = list(), choices = list(), column_types = 
 saved_work_state <- function(content) {
   work_state(
     content[settings_groups()], content$app,
-    content$input_files$choices, content$input_files$column_types
+    content$input_files$choices, content$input_files$column_types, content$filter %||% list()
   )
 }

@@ -36,6 +36,8 @@
 #' @param restore A `reactiveVal` that gets the saved work to put back,
 #'   as `list(content, n)` (`n` counts, so the same work can be put back
 #'   twice); the other modules watch it.
+#' @param filter A reactive with the feature table's filter conditions
+#'   (see `mod_feature_table_server()`), saved with the work.
 #'
 #' @return The server returns a list: `messages`, a reactive with the
 #'   messages about the work put back (for "What the app found"), and
@@ -69,12 +71,13 @@ mod_save_ui <- function(id, limits = upload_limits()) {
 
 #' @rdname mod_save_open_ui
 #' @noRd
-mod_save_server <- function(id, upload, found, settings, app, column_types, restore, limits = upload_limits()) {
+mod_save_server <- function(id, upload, found, settings, app, column_types, restore, limits = upload_limits(),
+                            filter = reactive(list())) {
   moduleServer(id, function(input, output, session) {
     fingerprints <- reactive(lapply(upload$files(), function(f) f[c("name", "md5")]))
 
     # ---- unsaved work ----
-    work <- reactive(work_state(settings(), app(), found$choices(), column_types()))
+    work <- reactive(work_state(settings(), app(), found$choices(), column_types(), filter()))
     # what the app shows on its own for these files: the first feature,
     # every setting as it starts
     untouched <- reactive({
@@ -104,12 +107,12 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
           {
             content <- saved_work(type, settings(), app = app(), inputs = list(
               files = fingerprints(), choices = found$choices(), column_types = column_types(),
-              project_images = upload$project()$images
+              project_images = upload$project()$images, filter = filter()
             ), dataset = found$dataset())
             if (type == "everything") {
               files <- upload$files()
               data_files <- lapply(
-                c(image = "image", rois = "rois", table = "table", spatialdata = "spatialdata"),
+                c(image = "image", rois = "rois", table = "table", spatialdata = "spatialdata", metadata = "metadata"),
                 function(k) files[[k]]$path
               )
               withProgress(message = "Saving your work", {
@@ -206,7 +209,7 @@ mod_save_server <- function(id, upload, found, settings, app, column_types, rest
       }
       parts <- list(
         image = upload$image(), rois = upload$rois(), project = upload$project(), table = upload$table(),
-        spatialdata = upload$spatialdata(), source = upload$source()
+        spatialdata = upload$spatialdata(), metadata = upload$metadata(), source = upload$source()
       )
       fit <- fit_saved_work(content, parts, now, limits)
       pending(NULL)

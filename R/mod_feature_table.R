@@ -36,6 +36,8 @@
 #'   `mod_figure_server()`).
 #' @param add_to_batch A `reactiveVal` the features to add to the batch
 #'   list are put in, as `list(features, n)` (see `mod_export_server()`).
+#' @param restore A reactive with saved work to put back (see
+#'   `mod_save_server()`): the filter conditions (box 7).
 #'
 #' @return The server returns a list: `conditions`, a reactive with the
 #'   filter's conditions.
@@ -105,7 +107,8 @@ mod_feature_table_ui <- function(id, main) {
 #' @rdname mod_feature_table_ui
 #' @noRd
 mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_), show_feature = reactiveVal(NULL),
-                                     filtered = reactiveVal(NULL), add_to_batch = reactiveVal(NULL)) {
+                                     filtered = reactiveVal(NULL), add_to_batch = reactiveVal(NULL),
+                                     restore = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     all_rows <- reactive(feature_table(dataset()))
     metadata <- reactive(dataset()$metadata)
@@ -120,6 +123,14 @@ mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_
       t <- ft()
       filtered(if (!is.null(t) && !is.null(passing())) t$features)
     })
+    # saved work: its conditions (a style file has none, and leaves them)
+    observeEvent(restore(), {
+      content <- restore()$content
+      if (identical(content$about$save_type, "style")) return()
+      add_problem(NULL)
+      conditions(content$filter %||% list())
+    })
+
     output$filter_active <- reactive(length(in_use()) > 0)
     outputOptions(output, "filter_active", suspendWhenHidden = FALSE)
 
@@ -265,6 +276,8 @@ mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_
       t <- ft()
       cols <- isolate(columns())
       req(t, identical(cols, feature_table_columns(t, isolate(picked()))))
+      # only once the table is drawn (DT stops on a table not there yet)
+      req(!is.null(isolate(input$table_rows_all)))
       # back to the first page when the rows change (e.g. a new condition)
       n <- nrow(t$table)
       DT::replaceData(proxy, t$table[cols], resetPaging = !identical(n, rows_sent), rownames = FALSE, clearSelection = "none")

@@ -231,3 +231,32 @@ test_that("Download table gives the rows as shown: filtered, searched and sorted
     c("Feature", "Protein group (your table)", "Gene (your table)", "log2 fold change", "p-value", "Pathway", "Gene", "Protein group")
   )
 })
+
+test_that("the metadata table, its ID column and the filter come back with saved work (#21)", {
+  app <- start_app()
+  upload_fixtures(
+    app, image = "image.png", rois = "rois.geojson", project = "project.qpproj", table = "spectronaut_report.tsv",
+    metadata = "feature_metadata.csv"
+  )
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 5", timeout = 30000)
+  app$set_inputs(`dataset-metadata_column` = "Gene")
+  app$wait_for_js("document.getElementById('figure-messages').innerText.includes('the column set by hand, \"Gene\"')")
+  # by gene, both Gls proteins get the first Gls row (p-value 0.001)
+  add_condition(app, "p-value", "below", 0.05)
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 3")
+  # a filter is work: the browser warns before the tab is closed
+  app$wait_for_js("window.roiprotUnsavedWork === true")
+  app$set_inputs(`save-type` = "everything")
+  file <- app$get_download("save-save")
+  expect_true("metadata.csv" %in% zip::zip_list(file)$filename)
+  app$stop()
+
+  app <- start_app()
+  app$upload_file(`save-open` = file)
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 3", timeout = 30000)
+  expect_match(app$get_text("#upload-metadata_status"), "From your saved work: \"feature_metadata.csv\"", fixed = TRUE)
+  expect_identical(app$get_value(input = "dataset-metadata_column"), "Gene")
+  expect_identical(app$get_js("document.querySelector('.roiprot-filter-conditions li').innerText.trim()"), "p-value below 0.05")
+  app$wait_for_idle()
+  expect_false(app$get_js("window.roiprotUnsavedWork"))
+})

@@ -164,7 +164,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     observeEvent(restore(), {
       saved <- restore()$content$input_files$choices
       if (is.null(saved)) return()
-      for (name in c("id_source", "id_column", "feature_names", "quantity", "image_name")) {
+      for (name in c("id_source", "id_column", "feature_names", "quantity", "image_name", "metadata_column")) {
         choices[[name]] <- if (is.na(saved[[name]] %||% NA)) NULL else saved[[name]]
       }
       choices$log2 <- if (isTRUE(saved$log2)) TRUE
@@ -184,6 +184,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     dataset <- reactive(built()$dataset)
 
     # show the app's choices in the drop-downs
+    metadata_sent <- NULL
     observe({
       d <- dataset()
       req(d)
@@ -213,11 +214,18 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       }
       metadata <- upload$metadata()
       if (!is.null(metadata) && !is.null(d$metadata)) {
-        updateSelectizeInput(
-          session, "metadata_column",
-          choices = names(metadata$table), selected = if (is.na(d$metadata$id_column)) character(0) else d$metadata$id_column,
-          server = TRUE
+        # sent only when it changes, and as it is (a metadata table has few
+        # columns): the dataset is built several times while saved work is
+        # put back, and a list loaded from the server (server = TRUE) that
+        # is sent again while the last one is still loading leaves the
+        # field empty
+        update <- list(
+          choices = names(metadata$table), selected = if (is.na(d$metadata$id_column)) character(0) else d$metadata$id_column
         )
+        if (!identical(update, metadata_sent)) {
+          updateSelectizeInput(session, "metadata_column", choices = update$choices, selected = update$selected)
+          metadata_sent <<- update
+        }
       }
       if (length(d$spatialdata$image_names) > 1) {
         updateSelectInput(
