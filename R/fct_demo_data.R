@@ -11,22 +11,24 @@
 #' rois: demo_rois.geojson
 #' project: project.qpproj
 #' table: demo_spectronaut_protein_report.tsv
+#' metadata: demo_feature_metadata.csv
 #' saved: roiprot-work-example.zip
 #' note: The image and ROIs are real; the protein values are made up.
 #' ```
 #'
-#' `image`, `rois`, `project` and `table` are needed. `saved` (saved work
-#' with everything, for "See a finished figure") and `note` (a line shown
-#' under the button and next to the figure while the demo image is in use)
-#' can be left out. Empty lines and lines starting with `#` are skipped.
+#' `image`, `rois`, `project` and `table` are needed. `metadata` (a
+#' feature metadata table, loaded with the other files; #21), `saved`
+#' (saved work with everything, for "See a finished figure") and `note` (a
+#' line shown under the button and next to the figure while the demo image
+#' is in use) can be left out. Empty lines and lines starting with `#` are skipped.
 #' The folder can hold other files (a README, a second table).
 #'
 #' The folder is read once, when the app starts, so a mistake in it stops
 #' the app with a message instead of showing a broken button.
 #'
 #' @param folder The folder with `demo.txt`.
-#' @return A list: `files` (`image`, `rois`, `project`, `table`, each
-#'   `list(path, name)`), `saved` (`list(path, name)` or `NULL`), `note`
+#' @return A list: `files` (`image`, `rois`, `project`, `table`, and
+#'   `metadata` if given, each `list(path, name)`), `saved` (`list(path, name)` or `NULL`), `note`
 #'   (text or `NULL`) and `image_md5`, the image's checksum (to know when
 #'   it is in use).
 #' @noRd
@@ -44,7 +46,7 @@ read_demo_folder <- function(folder) {
   if (any(bad)) stop(text_demo_bad_line(lines[bad][1]), call. = FALSE)
   keys <- tolower(vapply(parts, `[[`, "", 2))
   values <- stats::setNames(vapply(parts, `[[`, "", 3), keys)
-  unknown <- setdiff(keys, c(demo_file_kinds(), "saved", "note"))
+  unknown <- setdiff(keys, c(demo_file_kinds(), "metadata", "saved", "note"))
   if (length(unknown) > 0) stop(text_demo_unknown_key(unknown[1]), call. = FALSE)
   twice <- keys[duplicated(keys)]
   if (length(twice) > 0) stop(text_demo_key_twice(twice[1]), call. = FALSE)
@@ -57,6 +59,7 @@ read_demo_folder <- function(folder) {
     list(path = normalizePath(path, winslash = "/"), name = basename(path))
   }
   files <- sapply(demo_file_kinds(), demo_file, simplify = FALSE)
+  if ("metadata" %in% keys) files$metadata <- demo_file("metadata")
   list(
     files = files,
     saved = if ("saved" %in% keys) demo_file("saved"),

@@ -156,3 +156,19 @@ test_that("the metadata field is shown for both choices", {
   expect_identical(utils::tail(blocks, 1), 'class="roiprot-upload"')
   expect_match(ui, "data-max-mb=\"50\"", fixed = TRUE)
 })
+
+test_that("the demo's feature metadata table is read with its files, and none clears an uploaded one (#21)", {
+  with_metadata <- read_demo_folder(local_demo_folder(saved = FALSE, metadata = TRUE))
+  without <- read_demo_folder(local_demo_folder(saved = FALSE))
+  testServer(mod_upload_server, {
+    session$returned$use_demo(with_metadata$files)
+    session$flushReact()
+    expect_identical(session$returned$files()$metadata$name, "metadata.csv")
+    expect_match(as.character(output$metadata_status$html), "Demo data: \"metadata.csv\"", fixed = TRUE)
+    session$returned$use_demo(without$files)
+    session$flushReact()
+    expect_null(session$returned$metadata())
+    # the demo folder is never deleted
+    expect_true(file.exists(with_metadata$files$metadata$path))
+  })
+})

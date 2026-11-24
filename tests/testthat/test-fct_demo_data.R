@@ -50,3 +50,10 @@ test_that("run_app() reads the demo folder once, when it starts, and stops on a 
   app <- run_app(demo_data = local_demo_folder())
   expect_s3_class(app, "shiny.appobj")
 })
+
+test_that("a demo folder can name a feature metadata table (#21)", {
+  demo <- read_demo_folder(local_demo_folder(metadata = TRUE))
+  expect_named(demo$files, c("image", "rois", "project", "table", "metadata"))
+  expect_identical(demo$files$metadata$name, "metadata.csv")
+  expect_true(file.exists(demo$files$metadata$path))
+})

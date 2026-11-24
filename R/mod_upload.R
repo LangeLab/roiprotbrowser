@@ -45,8 +45,8 @@
 #'   or `NULL`, and the note next to each field (a function of the file's
 #'   name), and turns the switch to their kind; and
 #'   `use_demo(files)`, which takes the four demo files (`files` of
-#'   `read_demo_folder()`): read the same way, from the demo folder, which
-#'   is never deleted.
+#'   `read_demo_folder()`), and its feature metadata table if it has one:
+#'   read the same way, from the demo folder, which is never deleted.
 #' @noRd
 mod_upload_ui <- function(id, limits = upload_limits(), after_project = NULL) {
   ns <- NS(id)
@@ -163,13 +163,16 @@ mod_upload_server <- function(id, limits = upload_limits()) {
       }
     }
 
-    # the four demo files, read as if uploaded, from their own folder
+    # the four demo files, read as if uploaded, from their own folder, and
+    # its feature metadata table if it has one (#21; otherwise none)
     use_demo <- function(demo_files) {
       set_source("qupath")
       for (kind in source_kinds("qupath")) {
         f <- demo_files[[kind]]
         take_file(kind, f$path, f$name, text_from_demo(f$name), keep = TRUE)
       }
+      f <- demo_files$metadata
+      if (is.null(f)) clear_file("metadata") else take_file("metadata", f$path, f$name, text_from_demo(f$name), keep = TRUE)
     }
 
     exportTestValues(folders = as.list(folders))
