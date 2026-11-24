@@ -49,12 +49,17 @@ app_server <- function(input, output, session) {
 	found <- mod_dataset_server("dataset", upload, column_types, limits, restore)
 	# the dataset's messages, those about saved work put back, and the demo's note
 	messages <- reactive(rbind(found$messages(), saved$messages(), demo_messages()))
-	# a row clicked in the feature table: the map shows its feature (#21)
+	# a row clicked in the feature table: the map shows its feature; its
+	# filter narrows the feature search (#21)
 	table_pick <- reactiveVal(NULL)
+	table_filter <- reactiveVal(NULL)
 	figure <- mod_figure_server(
-		"figure", found$dataset, messages, found$image, column_types, by_link, restore, zoom_image, table_pick
+		"figure", found$dataset, messages, found$image, column_types, by_link, restore, zoom_image, table_pick,
+		table_filter
 	)
-	mod_feature_table_server("features", found$dataset, reactive(figure$settings()$view$feature), table_pick)
+	mod_feature_table_server(
+		"features", found$dataset, reactive(figure$settings()$view$feature), table_pick, table_filter
+	)
 	settings <- mod_export_server("export", found$dataset, figure$settings, limits, restore)
 	saved <- mod_save_server("save", upload, found, settings, figure$app, column_types, restore, limits)
 	# "Try it with demo data" and "See a finished figure", with run_app(demo_data = ...)

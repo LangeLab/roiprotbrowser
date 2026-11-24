@@ -49,6 +49,23 @@ feature_table <- function(dataset) {
   )
 }
 
+#' The feature table's rows that pass the filter
+#'
+#' @param ft From `feature_table()`, or `NULL`.
+#' @param pass From `filter_features()` (named by feature), or `NULL` for
+#'   no filter.
+#' @return `ft` with only the rows (and `features`) that pass.
+#' @noRd
+feature_table_filter <- function(ft, pass) {
+  if (is.null(ft) || is.null(pass)) return(ft)
+  keep <- unname(pass[ft$features])
+  keep[is.na(keep)] <- FALSE
+  ft$table <- ft$table[keep, , drop = FALSE]
+  rownames(ft$table) <- NULL
+  ft$features <- ft$features[keep]
+  ft
+}
+
 #' The columns to show, in the table's order, with the table's own first
 #'
 #' @param ft From `feature_table()`.
@@ -57,4 +74,89 @@ feature_table <- function(dataset) {
 feature_table_columns <- function(ft, picked = NULL) {
   picked <- picked %||% ft$shown
   names(ft$table)[names(ft$table) %in% c("Feature", picked)]
+}
+
+#' The kinds of filter condition: for a number column, below, above or
+#' further from 0 than a value; for a text column, one of the values picked
+#' @noRd
+filter_ops <- function() {
+  c("below" = "below", "above" = "above", "further from 0 than" = "further")
+}
+
+#' A filter condition on a metadata column
+#'
+#' @param column An uploaded column of the feature metadata table.
+#' @param op "below", "above" or "further" (a number column), or "is" (a
+#'   text column).
+#' @param value A number, or for "is" the values to keep.
+#' @noRd
+filter_condition <- function(column, op, value) {
+  list(column = column, op = op, value = value)
+}
+
+#' The conditions that can be used with this metadata table
+#'
+#' A condition is used when its column is in the table, its kind fits the
+#' column (a number for "below", "above" and "further"; text for "is") and
+#' it has a value (a number, or at least one value to keep).
+#'
+#' @param metadata The dataset's `metadata`, or `NULL`.
+#' @param conditions A list of conditions (see `filter_condition()`).
+#' @return The conditions that can be used.
+#' @noRd
+usable_conditions <- function(metadata, conditions) {
+  if (is.null(metadata) || length(conditions) == 0) return(list())
+  Filter(function(cond) {
+    type <- metadata$column_types[cond$column %||% ""]
+    if (length(type) != 1 || is.na(type)) return(FALSE)
+    if (identical(cond$op, "is")) {
+      return(type == "text" && is.character(cond$value) && length(cond$value) > 0)
+    }
+    type == "number" && isTRUE(cond$op %in% filter_ops()) &&
+      is.numeric(cond$value) && length(cond$value) == 1 && is.finite(cond$value)
+  }, conditions)
+}
+
+#' Which features pass the filter (#21)
+#'
+#' Every condition must hold. "below" and "above" are strict (< and >);
+#' "further from 0 than" keeps both directions, e.g. a fold change above 1
+#' or below -1. A feature without a value in a condition's column, and so a
+#' feature without a row in the metadata table, does not pass. Conditions
+#' that cannot be used (see `usable_conditions()`) are left out. Nothing is
+#' computed but these comparisons.
+#'
+#' @param metadata The dataset's `metadata`.
+#' @param conditions A list of conditions (see `filter_condition()`).
+#' @return A logical vector, one per row of `metadata$values` (per
+#'   feature), named by feature; all `TRUE` without conditions.
+#' @noRd
+filter_features <- function(metadata, conditions) {
+  values <- metadata$values
+  pass <- stats::setNames(rep(TRUE, nrow(values)), rownames(values))
+  for (cond in usable_conditions(metadata, conditions)) {
+    v <- values[[cond$column]]
+    ok <- switch(cond$op,
+      below = v < cond$value,
+      above = v > cond$value,
+      further = abs(v) > abs(cond$value),
+      is = !is.na(v) & v %in% cond$value
+    )
+    pass <- pass & !is.na(ok) & ok
+  }
+  pass
+}
+
+#' A filter condition in words, e.g. "p-value below 0.05", "Pathway is
+#' Immune or Proteasome"
+#' @noRd
+condition_text <- function(cond) {
+  if (identical(cond$op, "is")) {
+    values <- cond$value
+    shown <- if (length(values) > 3) c(values[1:3], sprintf("%s more", format_count(length(values) - 3))) else values
+    words <- if (length(shown) == 1) shown else paste(paste(shown[-length(shown)], collapse = ", "), "or", shown[length(shown)])
+    return(sprintf("%s is %s", cond$column, words))
+  }
+  op <- names(filter_ops())[filter_ops() == cond$op]
+  sprintf("%s %s %s", cond$column, op, format(cond$value, scientific = FALSE, drop0trailing = TRUE, trim = TRUE))
 }

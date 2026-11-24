@@ -39,6 +39,29 @@ text_feature_table_empty <- function() {
   )
 }
 
+text_filter_label <- function() {
+  "Filter by"
+}
+
+text_filter_needs_number <- function() {
+  "Please type a number for this condition."
+}
+
+text_filter_needs_values <- function() {
+  "Please pick at least one value to keep."
+}
+
+text_filter_count <- function(n, n_features) {
+  sprintf("%s of %s pass the filter.", format_count(n), count_text(n_features, "feature"))
+}
+
+text_filter_shown_outside <- function(feature) {
+  sprintf(
+    "The feature on the map, %s, does not pass the filter. It stays shown until you pick another.",
+    feature
+  )
+}
+
 # ---- reading and matching ----------------------------------------------------------
 
 text_metadata_unreadable <- function() {

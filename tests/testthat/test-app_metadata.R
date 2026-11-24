@@ -109,3 +109,72 @@ test_that("the feature table sorts, searches and shows the columns picked", {
   app$wait_for_js("Array.from(document.querySelectorAll('#features-table thead th')).length === 4")
   expect_identical(feature_table_headers(app), c("Feature", "Protein group (your table)", "p-value", "Protein group"))
 })
+
+# Adds a filter condition in the feature table's sidebar
+add_condition <- function(app, column, op = NULL, value = NULL, values = NULL) {
+  app$set_inputs(`features-filter_column` = column)
+  if (!is.null(values)) app$set_inputs(`features-filter_values` = values)
+  if (!is.null(op)) app$set_inputs(`features-filter_op` = op, `features-filter_value` = value)
+  app$click("features-filter_add")
+  app$wait_for_idle()
+}
+# The features the feature search offers: loaded from the server as when
+# the user types, here with nothing typed
+feature_search_options <- function(app) {
+  app$run_js("var s = $('#figure-feature')[0].selectize; s.loadedSearches = {}; s.onSearchChange('');")
+  app$wait_for_idle()
+  sort(unlist(app$get_js("Object.keys($('#figure-feature')[0].selectize.options)")))
+}
+
+test_that("the filter narrows the feature table and the feature search, not the map (#21)", {
+  app <- start_app()
+  upload_fixtures(
+    app, image = "image.png", rois = "rois.geojson", project = "project.qpproj", table = "spectronaut_report.tsv",
+    metadata = "feature_metadata.csv"
+  )
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 5", timeout = 30000)
+  app$wait_for_idle(1500)
+  renders <- app$get_value(export = "figure-figure_renders")
+
+  # a number column: below a value
+  add_condition(app, "p-value", "below", 0.05)
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 2")
+  expect_identical(unlist(feature_table_rows(app)), c("Gls (P00001;P00001-2)", "Vim"))
+  expect_identical(app$get_js("document.querySelector('.roiprot-filter-conditions li').innerText.trim()"), "p-value below 0.05")
+  expect_identical(trimws(app$get_text(".roiprot-filter-count")), "2 of 5 features pass the filter.")
+  # the feature shown passes: no note
+  expect_identical(app$get_js("document.querySelector('.roiprot-filter-note') === null"), TRUE)
+
+  # a text column: values to keep; the feature shown no longer passes, and stays
+  add_condition(app, "Pathway", values = "Cytoskeleton")
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 1")
+  expect_identical(unlist(feature_table_rows(app)), "Vim")
+  expect_identical(trimws(app$get_text(".roiprot-filter-count")), "1 of 5 features pass the filter.")
+  expect_match(
+    app$get_text(".roiprot-filter-note"),
+    "The feature on the map, Gls (P00001;P00001-2), does not pass the filter.", fixed = TRUE
+  )
+  expect_identical(app$get_value(export = "figure-settings")$view$feature, "Gls (P00001;P00001-2)")
+  # the feature search: the features that pass, and the one shown
+  expect_identical(feature_search_options(app), sort(c("Gls (P00001;P00001-2)", "Vim")))
+  # filtering never draws the figure again
+  expect_identical(app$get_value(export = "figure-figure_renders"), renders)
+
+  # the cross removes a condition
+  app$run_js("document.querySelectorAll('.roiprot-filter-remove')[0].click()")
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 2")
+  expect_identical(unlist(feature_table_rows(app)), c("Vim", "Actb"))
+
+  # further from 0 than: both directions
+  app$run_js("document.querySelectorAll('.roiprot-filter-remove')[0].click()")
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 5")
+  expect_identical(app$get_js("document.querySelector('.roiprot-filter-count') === null"), TRUE)
+  add_condition(app, "log2 fold change", "further", 0.2)
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 3")
+  expect_identical(unlist(feature_table_rows(app)), c("Gls (P00001;P00001-2)", "Gls (P00002)", "Vim"))
+
+  # a number condition without a number is not added
+  add_condition(app, "p-value", "above", NA)
+  expect_identical(trimws(app$get_text(".roiprot-filter-problem")), "Please type a number for this condition.")
+  expect_identical(length(unlist(app$get_js("Array.from(document.querySelectorAll('.roiprot-filter-conditions li')).map(x => x.innerText)"))), 1L)
+})

@@ -1355,3 +1355,49 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
 .roiprot-feature-table-empty {
   color: var(--bs-secondary-color);
 }
+
+/* The feature table's filter (#21): a condition's kind and value side by
+   side; the conditions listed in words, each with a cross to remove it */
+.roiprot-filter-number {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 0.5rem;
+}
+.roiprot-filter-number .shiny-input-container {
+  width: auto;
+  margin-bottom: 0;
+}
+.roiprot-filter .btn {
+  margin-top: 0.5rem;
+}
+.roiprot-filter-conditions {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0.25rem;
+}
+.roiprot-filter-conditions li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  margin-bottom: 0.25rem;
+  border-radius: var(--bs-border-radius);
+  background-color: color-mix(in srgb, var(--bs-purple) 15%, var(--bs-body-bg));
+}
+.roiprot-filter-remove {
+  font-size: 0.65rem;
+}
+.roiprot-filter-count {
+  margin: 0.25rem 0 0;
+  font-weight: 500;
+}
+.roiprot-filter-note,
+.roiprot-filter-problem {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--bs-secondary-color);
+}
+.roiprot-filter-problem {
+  color: var(--bs-danger-text-emphasis);
+}

@@ -7,6 +7,14 @@
 #' shown is selected. "Columns" shows or hides the columns ("Feature" is
 #' always shown).
 #'
+#' **Filter** (box 4): conditions on the uploaded columns, added one by
+#' one: below, above or further from 0 than a typed number, or values to
+#' pick from a text column (see `filter_features()`). Every condition must
+#' hold. They narrow the table's rows and the feature search (`filtered`);
+#' the feature on the map stays shown when it does not pass, with a note,
+#' until another is picked. Each condition is listed in words with a cross
+#' to remove it, and how many features pass.
+#'
 #' The sidebar opens and closes like the left one. It starts closed, with
 #' a short line on how to add a metadata table, so the figure keeps the
 #' full width; it opens on its own when a metadata table is linked.
@@ -17,8 +25,12 @@
 #' @param shown A reactive with the feature shown on the map.
 #' @param show_feature A `reactiveVal` the clicked feature is put in, as
 #'   `list(feature, n)` (see `mod_figure_server()`).
+#' @param filtered A `reactiveVal` the features that pass the filter are
+#'   put in (`NULL` without a condition), for the feature search (see
+#'   `mod_figure_server()`).
 #'
-#' @return The server returns nothing yet.
+#' @return The server returns a list: `conditions`, a reactive with the
+#'   filter's conditions.
 #' @noRd
 mod_feature_table_ui <- function(id, main) {
   ns <- NS(id)
@@ -38,6 +50,33 @@ mod_feature_table_ui <- function(id, main) {
       ),
       conditionalPanel(
         "output.has_table", ns = ns,
+        div(
+          class = "roiprot-filter",
+          selectizeInput(
+            ns("filter_column"), text_filter_label(), choices = NULL,
+            options = list(placeholder = "Choose a column")
+          ),
+          conditionalPanel(
+            "output.filter_kind == 'number'", ns = ns,
+            div(
+              class = "roiprot-filter-number",
+              selectInput(ns("filter_op"), NULL, choices = filter_ops()),
+              numericInput(ns("filter_value"), NULL, value = NA)
+            )
+          ),
+          conditionalPanel(
+            "output.filter_kind == 'text'", ns = ns,
+            selectizeInput(
+              ns("filter_values"), NULL, choices = NULL, multiple = TRUE,
+              options = list(plugins = list("remove_button"), placeholder = "Values to keep")
+            )
+          ),
+          conditionalPanel(
+            "output.filter_kind != ''", ns = ns,
+            actionButton(ns("filter_add"), "Add condition", class = "btn-sm btn-secondary")
+          ),
+          uiOutput(ns("filter_status"))
+        ),
         selectizeInput(
           ns("columns"), "Columns", choices = NULL, multiple = TRUE,
           options = list(plugins = list("remove_button"), placeholder = "Only the feature names")
@@ -51,16 +90,111 @@ mod_feature_table_ui <- function(id, main) {
 
 #' @rdname mod_feature_table_ui
 #' @noRd
-mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_), show_feature = reactiveVal(NULL)) {
+mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_), show_feature = reactiveVal(NULL),
+                                     filtered = reactiveVal(NULL)) {
   moduleServer(id, function(input, output, session) {
-    ft <- reactive(feature_table(dataset()))
-    output$has_table <- reactive(!is.null(ft()))
+    all_rows <- reactive(feature_table(dataset()))
+    metadata <- reactive(dataset()$metadata)
+
+    # ---- filter ----
+    conditions <- reactiveVal(list())
+    in_use <- reactive(usable_conditions(metadata(), conditions()))
+    passing <- reactive(if (length(in_use()) > 0) filter_features(metadata(), in_use()))
+    # the table's rows that pass, and the features for the feature search
+    ft <- reactive(feature_table_filter(all_rows(), passing()))
+    observe({
+      t <- ft()
+      filtered(if (!is.null(t) && !is.null(passing())) t$features)
+    })
+    # a new metadata table: the conditions it cannot use are left out
+    observeEvent(metadata(), {
+      kept <- usable_conditions(metadata(), conditions())
+      if (length(kept) != length(conditions())) conditions(kept)
+    })
+
+    # the column to filter by: its kind, and a text column's values
+    filter_kind <- reactive({
+      type <- metadata()$column_types[input$filter_column %||% ""]
+      if (length(type) != 1 || is.na(type)) "" else unname(type)
+    })
+    output$filter_kind <- filter_kind
+    outputOptions(output, "filter_kind", suspendWhenHidden = FALSE)
+    filter_columns_sent <- NULL
+    observe({
+      m <- metadata()
+      choices <- if (!is.null(m)) names(m$values) else character()
+      if (identical(choices, filter_columns_sent)) return()
+      filter_columns_sent <<- choices
+      updateSelectizeInput(session, "filter_column", choices = choices, selected = character(0), server = TRUE)
+    })
+    observeEvent(input$filter_column, {
+      if (filter_kind() != "text") return()
+      values <- metadata()$values[[input$filter_column]]
+      updateSelectizeInput(session, "filter_values", choices = sort_text(unique(values[!is.na(values)])), server = TRUE)
+    })
+
+    add_problem <- reactiveVal(NULL)
+    observeEvent(input$filter_add, {
+      kind <- filter_kind()
+      cond <- if (kind == "number") {
+        filter_condition(input$filter_column, input$filter_op, typed_number(input$filter_value) %||% NA_real_)
+      } else {
+        filter_condition(input$filter_column, "is", as.character(input$filter_values))
+      }
+      if (length(usable_conditions(metadata(), list(cond))) == 0) {
+        add_problem(if (kind == "number") text_filter_needs_number() else text_filter_needs_values())
+        return()
+      }
+      add_problem(NULL)
+      conditions(c(conditions(), list(cond)))
+    })
+    # the cross next to a condition (its place in the list)
+    observeEvent(input$filter_remove, {
+      i <- input$filter_remove$i
+      now <- conditions()
+      if (isTRUE(i >= 1 && i <= length(now))) conditions(now[-i])
+    })
+
+    output$filter_status <- renderUI({
+      t <- ft()
+      shown_now <- shown()
+      used <- in_use()
+      tagList(
+        if (!is.null(add_problem())) p(class = "roiprot-filter-problem", add_problem()),
+        if (length(used) > 0) {
+          tagList(
+            tags$ul(
+              class = "roiprot-filter-conditions",
+              lapply(seq_along(used), function(i) {
+                tags$li(
+                  span(condition_text(used[[i]])),
+                  tags$button(
+                    type = "button", class = "btn-close roiprot-filter-remove",
+                    `aria-label` = paste("Remove", condition_text(used[[i]])),
+                    onclick = sprintf(
+                      "Shiny.setInputValue('%s', {i: %d, at: Date.now()}, {priority: 'event'})",
+                      session$ns("filter_remove"), i
+                    )
+                  )
+                )
+              })
+            ),
+            p(class = "roiprot-filter-count", text_filter_count(length(t$features), length(all_rows()$features))),
+            if (isTRUE(!is.na(shown_now) && !shown_now %in% t$features)) {
+              p(class = "roiprot-filter-note", text_filter_shown_outside(shown_now))
+            }
+          )
+        }
+      )
+    })
+
+    output$has_table <- reactive(!is.null(all_rows()))
     outputOptions(output, "has_table", suspendWhenHidden = FALSE)
 
     # opens on its own when a metadata table is linked
     had_table <- FALSE
     observe({
-      has <- !is.null(ft())
+      has <- !is.null(all_rows())
       if (has && !had_table) bslib::toggle_sidebar("panel", open = TRUE)
       had_table <<- has
     })
@@ -69,7 +203,7 @@ mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_
     picked <- reactiveVal(NULL)
     choices_sent <- NULL
     observe({
-      t <- ft()
+      t <- all_rows()
       choices <- if (!is.null(t)) setdiff(names(t$table), "Feature")
       if (identical(choices, choices_sent)) return()
       choices_sent <<- choices
@@ -93,11 +227,15 @@ mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_
       feature_datatable(t, cols)
     }, server = TRUE)
     proxy <- DT::dataTableProxy("table")
+    rows_sent <- NULL
     observe({
       t <- ft()
       cols <- isolate(columns())
       req(t, identical(cols, feature_table_columns(t, isolate(picked()))))
-      DT::replaceData(proxy, t$table[cols], resetPaging = FALSE, rownames = FALSE, clearSelection = "none")
+      # back to the first page when the rows change (e.g. a new condition)
+      n <- nrow(t$table)
+      DT::replaceData(proxy, t$table[cols], resetPaging = !identical(n, rows_sent), rownames = FALSE, clearSelection = "none")
+      rows_sent <<- n
     })
 
     # a click on a row shows its feature; the row of the feature shown is
@@ -122,6 +260,8 @@ mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_
         DT::selectRows(proxy, if (is.na(row)) NULL else row)
       }
     })
+
+    list(conditions = conditions)
   })
 }
 

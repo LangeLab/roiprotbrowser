@@ -31,7 +31,9 @@
 #' A click on an ROI opens a popup with its details (see [roi_summary()]);
 #' a name in its lists shows that feature, and the Figure card's header,
 #' which names the feature shown, gets a link one step back (#27). A row
-#' clicked in the feature table (#21, `show_feature`) does the same.
+#' clicked in the feature table (#21, `show_feature`) does the same. With
+#' a filter on the feature table (`filtered`), the feature search lists
+#' only the features that pass, and the feature shown.
 #'
 #' @param id Module ID.
 #' @param dataset,messages Reactives from `mod_dataset_server()`.
@@ -55,6 +57,8 @@
 #'   (a row of the feature table, `mod_feature_table_server()`), as
 #'   `list(feature, n)` (`n` counts the picks, so the same feature picked
 #'   again counts too); or `NULL`.
+#' @param filtered A reactive with the features that pass the feature
+#'   table's filter, or `NULL` for all (see `mod_feature_table_server()`).
 #'
 #' @return The server returns a list of reactives: `settings` (the current
 #'   settings, including the image opacity) and `app` (the app's own
@@ -106,7 +110,8 @@ mod_figure_ui <- function(id) {
 #' @rdname mod_figure_controls_ui
 #' @noRd
 mod_figure_server <- function(id, dataset, messages, image, column_types = reactiveVal(list()), by_link = TRUE,
-                              restore = reactive(NULL), zoom_image = TRUE, show_feature = reactive(NULL)) {
+                              restore = reactive(NULL), zoom_image = TRUE, show_feature = reactive(NULL),
+                              filtered = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     # the feature names, sent again only when they change; a feature the
     # user picked stays, otherwise the first one is shown. Each feature is
@@ -117,6 +122,14 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # protein to its new name
     sent <- NULL
     sent_keys <- NULL
+    filter_sent <- NULL
+    # the list as sent: with a filter, only the features that pass, and
+    # those given (the feature shown or on its way), so it stays shown
+    listed <- function(choices, also = NULL) {
+      keep <- isolate(filtered())
+      if (is.null(keep)) return(choices)
+      choices[choices %in% c(keep, also)]
+    }
     auto_picked <- NULL
     # after a name in an ROI's popup was clicked: the feature shown before
     # (for the back link) and the one clicked (see "click an ROI" below)
@@ -126,7 +139,8 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       d <- dataset()
       choices <- feature_choices(d)
       features <- unname(choices)
-      if (identical(choices, sent)) return()
+      keep <- filtered()
+      if (identical(choices, sent) && identical(keep, filter_sent)) return()
       renamed <- renamed_features(sent_keys, d$feature_keys)
       current <- rename_features(isolate(input$feature), renamed)
       if (length(renamed) > 0) {
@@ -144,8 +158,11 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       user_picked <- isTRUE(current %in% features) && !identical(current, auto_picked)
       selected <- if (user_picked) current else features[1]
       if (!user_picked) auto_picked <<- selected
-      send_features(choices, selected)
+      send_features(listed(choices, selected), selected)
+      # `sent` is the whole list: the figure waits only for a new one (see
+      # feature()), not for a new filter
       sent <<- choices
+      filter_sent <<- keep
       sent_keys <<- d$feature_keys
     })
     # the list sent with a feature picked; it is shown once the browser
@@ -551,7 +568,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       features <- if (is.null(d)) character() else names(d$features)
       f <- content$view$feature
       if (isTRUE(f %in% features)) {
-        send_features(feature_choices(d), f)
+        send_features(listed(feature_choices(d), f), f)
       } else {
         f <- feature_now()
       }
@@ -602,14 +619,39 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
 
     renders <- 0L # how many times the figure was drawn (for the tests)
     drawn <- character() # the feature of each drawing, NA for none (for the tests)
-    figure <- reactive({
+    # what the figure is drawn from; it is drawn again only when one of
+    # them changes. Sending the feature list again with the same feature
+    # (e.g. for the feature table's filter, #21) empties the feature field
+    # for a moment and then gives back the same settings: no new drawing.
+    # While a feature is on its way (see feature()), they cannot be had, so
+    # nothing is drawn in between (#35)
+    figure_parts <- reactive({
       d <- dataset()
       req(d)
-      s <- settings()
+      list(
+        dataset = d, settings = settings(), screen_image = screen_image(),
+        image_url = if (by_link) image_url(), view_area = view_area()
+      )
+    })
+    drawn_parts <- NULL
+    redraw <- reactiveVal(0L)
+    observe({
+      # no dataset (e.g. a file taken away): no figure
+      parts <- if (!is.null(dataset())) figure_parts()
+      if (identical(parts, drawn_parts)) return()
+      drawn_parts <<- parts
+      redraw(isolate(redraw()) + 1L)
+    })
+    figure <- reactive({
+      redraw()
+      x <- drawn_parts
+      req(x)
+      d <- x$dataset
+      s <- x$settings
       renders <<- renders + 1L
       drawn <<- c(drawn, s$view$feature)
-      widget <- screen_figure(d, s, screen_image(), if (by_link) image_url())
-      widget$x$view_area <- view_area()
+      widget <- screen_figure(d, s, x$screen_image, x$image_url)
+      widget$x$view_area <- x$view_area
       widget$x$zoom_image <- zoom_image
       widget
     })
@@ -637,7 +679,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       if (is.null(d) || !isTRUE(f %in% names(d$features)) || identical(f, current)) return()
       back_to(current)
       jumped_to(f)
-      send_features(feature_choices(d), f)
+      send_features(listed(feature_choices(d), f), f)
     }
     observeEvent(input$details_feature, {
       removeModal()
@@ -660,7 +702,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       back_to(NA_character_)
       jumped_to(NA_character_)
       if (is.null(d) || !isTRUE(f %in% names(d$features))) return()
-      send_features(feature_choices(d), f)
+      send_features(listed(feature_choices(d), f), f)
     })
     output$figure_header <- renderUI({
       f <- feature()

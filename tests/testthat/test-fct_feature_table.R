@@ -50,3 +50,60 @@ test_that("the feature table follows a precursor quantity", {
   expect_identical(ft$table$`p-value`[ft$features == "Vim \u00b7 LLEGEESR/3+"], 0.03)
   expect_identical(ft$table$Gene[ft$features == "Vim \u00b7 LLEGEESR/3+"], "Vim;Vim2")
 })
+
+test_that("filter_features() keeps the features for which every condition holds (#21)", {
+  m <- metadata_fixture_dataset()$metadata
+  pass <- function(...) names(which(filter_features(m, list(...))))
+  expect_identical(pass(filter_condition("p-value", "below", 0.05)), c("Gls (P00001;P00001-2)", "Vim"))
+  # strict: 0.03 is not below 0.03
+  expect_identical(pass(filter_condition("p-value", "below", 0.03)), "Gls (P00001;P00001-2)")
+  expect_identical(pass(filter_condition("p-value", "above", 0.05)), c("Gls (P00002)", "Actb"))
+  # both directions: 1.5, -0.3 and 2.1 are further from 0 than 0.2; Actb has no value
+  expect_identical(
+    pass(filter_condition("log2 fold change", "further", 0.2)),
+    c("Gls (P00001;P00001-2)", "Gls (P00002)", "Vim")
+  )
+  expect_identical(pass(filter_condition("log2 fold change", "further", -1)), c("Gls (P00001;P00001-2)", "Vim"))
+  expect_identical(pass(filter_condition("Pathway", "is", "Cytoskeleton")), c("Vim", "Actb"))
+  expect_identical(pass(filter_condition("Pathway", "is", c("Cytoskeleton", "Glutamine metabolism"))), c("Gls (P00001;P00001-2)", "Gls (P00002)", "Vim", "Actb"))
+  # all must hold
+  expect_identical(pass(filter_condition("p-value", "below", 0.05), filter_condition("Pathway", "is", "Cytoskeleton")), "Vim")
+  # P00003 (no row) and the QuPath measurements never pass a condition; all pass without one
+  expect_false(any(filter_features(m, list(filter_condition("p-value", "above", -1)))[c("P00003", "Area \u00b5m^2 (QuPath)")]))
+  expect_true(all(filter_features(m, list())))
+})
+
+test_that("conditions that cannot be used are left out", {
+  m <- metadata_fixture_dataset()$metadata
+  ok <- filter_condition("p-value", "below", 0.05)
+  bad <- list(
+    filter_condition("Nope", "below", 1), filter_condition("Pathway", "below", 1),
+    filter_condition("p-value", "is", "a"), filter_condition("p-value", "below", NA_real_),
+    filter_condition("Pathway", "is", character()), filter_condition("p-value", "between", 1)
+  )
+  expect_identical(usable_conditions(m, c(list(ok), bad)), list(ok))
+  expect_identical(usable_conditions(NULL, list(ok)), list())
+  expect_true(all(filter_features(m, bad)))
+})
+
+test_that("a condition in words", {
+  expect_identical(condition_text(filter_condition("p-value", "below", 0.05)), "p-value below 0.05")
+  expect_identical(condition_text(filter_condition("p-value", "below", 1e-5)), "p-value below 0.00001")
+  expect_identical(condition_text(filter_condition("logFC", "further", 1)), "logFC further from 0 than 1")
+  expect_identical(condition_text(filter_condition("logFC", "above", -0.5)), "logFC above -0.5")
+  expect_identical(condition_text(filter_condition("Pathway", "is", "Immune")), "Pathway is Immune")
+  expect_identical(condition_text(filter_condition("Pathway", "is", c("A", "B"))), "Pathway is A or B")
+  expect_identical(condition_text(filter_condition("Pathway", "is", c("A", "B", "C", "D", "E"))), "Pathway is A, B, C or 2 more")
+})
+
+test_that("feature_table_filter() keeps the rows that pass", {
+  d <- metadata_fixture_dataset()
+  ft <- feature_table(d)
+  expect_identical(feature_table_filter(ft, NULL), ft)
+  expect_null(feature_table_filter(NULL, c(a = TRUE)))
+  kept <- feature_table_filter(ft, filter_features(d$metadata, list(filter_condition("p-value", "below", 0.05))))
+  expect_identical(kept$features, c("Gls (P00001;P00001-2)", "Vim"))
+  expect_identical(kept$table$Feature, kept$features)
+  expect_identical(rownames(kept$table), c("1", "2"))
+  expect_identical(kept$shown, ft$shown)
+})
