@@ -29,8 +29,9 @@
 #' @param folder The folder with `demo.txt`.
 #' @return A list: `files` (`image`, `rois`, `project`, `table`, and
 #'   `metadata` if given, each `list(path, name)`), `saved` (`list(path, name)` or `NULL`), `note`
-#'   (text or `NULL`) and `image_md5`, the image's checksum (to know when
-#'   it is in use).
+#'   (text or `NULL`), `image_md5`, the image's checksum (to know when
+#'   it is in use), and `table_md5`, the table's (a Spectronaut report of
+#'   the demo starts with "Show log2 values" ticked).
 #' @noRd
 read_demo_folder <- function(folder) {
   if (!(is.character(folder) && length(folder) == 1 && !is.na(folder) && dir.exists(folder))) {
@@ -64,7 +65,8 @@ read_demo_folder <- function(folder) {
     files = files,
     saved = if ("saved" %in% keys) demo_file("saved"),
     note = if ("note" %in% keys) values[["note"]],
-    image_md5 = unname(tools::md5sum(files$image$path))
+    image_md5 = unname(tools::md5sum(files$image$path)),
+    table_md5 = unname(tools::md5sum(files$table$path))
   )
 }
 

@@ -9,7 +9,7 @@
 #' * for a Spectronaut report: "Quantity" (only when it has several, e.g.
 #'   PG.Quantity for proteins and EG.TotalQuantity for precursors), "Feature
 #'   names from" (gene names, protein groups or protein names) and the box
-#'   "Show log2 values";
+#'   "Show log2 values" (unticked for a new table, ticked for the demo's);
 #' * with a feature metadata table, the column with the feature names (the
 #'   app's choice: the one that matches the most features);
 #' * a picker when the QuPath project file has several images, or the
@@ -35,6 +35,8 @@
 #' @param limits From `upload_limits()`.
 #' @param restore A reactive with saved work to put back (see
 #'   `mod_save_server()`): its choices made by hand.
+#' @param demo From `app_demo_data()`: the demo data, or `NULL`. Its table
+#'   (the same file, by checksum) starts with log2 values.
 #'
 #' @return The server returns a list: `dataset` (a reactive with the
 #'   dataset or `NULL`), `image` (a reactive with the image in use: the
@@ -119,7 +121,7 @@ mod_dataset_scale_ui <- function(id) {
 #' @rdname mod_dataset_ui
 #' @noRd
 mod_dataset_server <- function(id, upload, column_types = reactive(list()), limits = upload_limits(),
-                               restore = reactive(NULL)) {
+                               restore = reactive(NULL), demo = NULL) {
   moduleServer(id, function(input, output, session) {
     choices <- reactiveValues(
       id_source = NULL, id_column = NULL, feature_names = NULL, log2 = NULL, quantity = NULL, image_name = NULL,
@@ -131,10 +133,13 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       choices$id_column <- NULL
     })
     # a new table starts with its first quantity, gene names and the
-    # report's values
+    # report's values; the demo's table with log2 values (saved work put
+    # back afterwards has its own choice)
     observeEvent(upload$table(), {
       choices$feature_names <- NULL
-      choices$log2 <- NULL
+      demo_report <- !is.null(demo$table_md5) && identical(upload$files()$table$md5, demo$table_md5) &&
+        identical(upload$table()$format, "spectronaut")
+      choices$log2 <- if (demo_report) TRUE
       choices$quantity <- NULL
     })
     # a new metadata table: the app finds its ID column again

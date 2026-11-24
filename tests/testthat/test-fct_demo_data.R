@@ -10,6 +10,8 @@ test_that("the demo folder's demo.txt names the four files, the saved work and t
   expect_identical(demo$note, "The values are made up.")
   # the image's checksum, as the upload keeps it
   expect_identical(demo$image_md5, file_fingerprint(test_path("fixtures", "image.png"))$md5)
+  # and the table's (it starts with log2 values)
+  expect_identical(demo$table_md5, file_fingerprint(test_path("fixtures", "features.csv"))$md5)
 })
 
 test_that("saved work and the note can be left out; other files and comments are fine", {

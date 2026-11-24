@@ -49,7 +49,7 @@ app_server <- function(input, output, session) {
 	upload <- mod_upload_server("upload", limits)
 	# ticks the "You'll need" lines of the files that are in
 	observe(session$sendCustomMessage("roiprot_files_in", as.list(files_in(upload$files()))))
-	found <- mod_dataset_server("dataset", upload, column_types, limits, restore)
+	found <- mod_dataset_server("dataset", upload, column_types, limits, restore, app_demo_data())
 	# the dataset's messages, those about saved work put back, and the demo's note
 	messages <- reactive(rbind(found$messages(), saved$messages(), demo_messages()))
 	# a row clicked in the feature table: the map shows its feature; its
