@@ -73,7 +73,7 @@ test_that("the help pages' checklists link to the upload fields, and Before you 
   # "You'll need": one link per upload field, in the sidebar's order
   guide <- as.character(guide_page())
   links <- regmatches(guide, gregexpr("<li><a href=\"#\" data-roiprot-upload=\"[a-z]+\"", guide))[[1]]
-  expect_identical(sub(".*=\"([a-z]+)\"$", "\\1", links), c("image", "rois", "project", "table", "spatialdata"))
+  expect_identical(sub(".*=\"([a-z]+)\"$", "\\1", links), c("image", "rois", "project", "table", "spatialdata", "metadata"))
   # "Not exported yet?": a link to the other help tab, which the back link can undo
   expect_match(guide, "<a href=\"#\" data-roiprot-tab=\"help\">How to prepare your files</a>", fixed = TRUE)
   expect_no_match(guide, "onclick", fixed = TRUE)
@@ -174,9 +174,12 @@ test_that("the help pages explain the feature metadata table, with limma, and gi
   guide <- as.character(guide_page())
   expect_match(guide, "data-roiprot-upload=\"metadata\"", fixed = TRUE)
   expect_match(guide, "Only the significant proteins", fixed = TRUE)
-  # the metadata link is not a "You'll need" line, so nothing is ticked for it
+  # "You'll need" has an optional line for it, the last
   need <- regmatches(guide, regexpr("(?s)<ul class=\"roiprot-check\">.*?</ul>", guide, perl = TRUE))
   expect_length(need, 1)
-  expect_match(need, "data-roiprot-upload=\"table\"", fixed = TRUE)
-  expect_no_match(need, "metadata", fixed = TRUE)
+  expect_match(need, "data-roiprot-upload=\"metadata\" title=\"Go to its upload field\">Optional: your own results", fixed = TRUE)
+  # step 2 of 6 is the feature table, in the steps and in the drawing
+  steps <- regmatches(guide, gregexpr("(?<=<h3>)[^<]+", guide, perl = TRUE))[[1]][1:6]
+  expect_identical(trimws(steps), c("Your files", "Your results", "View", "Style", "Export", "Save your work"))
+  expect_match(guide, "<span class=\"roiprot-guide-num\">2</span>Feature table", fixed = TRUE)
 })

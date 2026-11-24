@@ -31,7 +31,10 @@ app_server <- function(input, output, session) {
 		fields <- sidebar_field_ids()
 		if (!(length(kind) == 1 && kind %in% names(fields))) return()
 		# a field of the other kind of files: turn the switch first
-		if (kind %in% names(files_in(list()))) upload$set_source(if (kind == "spatialdata") "spatialdata" else "qupath")
+		# (the metadata table goes with either kind)
+		if (kind %in% setdiff(names(files_in(list())), "metadata")) {
+			upload$set_source(if (kind == "spatialdata") "spatialdata" else "qupath")
+		}
 		bslib::nav_select("page", "figure")
 		session$sendCustomMessage("roiprot_show_upload", fields[[kind]])
 	})
@@ -82,8 +85,6 @@ app_server <- function(input, output, session) {
 #' @return A named vector of element ids.
 #' @noRd
 sidebar_field_ids <- function() {
-	# the feature metadata table is optional: a link goes to it, but no
-	# "You'll need" line is ticked for it
-	kinds <- c(names(files_in(list())), "metadata")
+	kinds <- names(files_in(list()))
 	c(stats::setNames(paste0("upload-", kinds), kinds), saved = "save-open", save = "save-type")
 }

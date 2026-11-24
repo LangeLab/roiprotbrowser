@@ -209,7 +209,7 @@ test_that("the help tab shows how to prepare the files, and the figure works aft
   app$wait_for_js("document.querySelector('.roiprot-guide').offsetParent !== null")
   expect_identical(app$get_value(input = "page"), "guide")
   expect_match(app$get_text(".roiprot-guide"), "Zooming is just for looking", fixed = TRUE)
-  expect_identical(app$get_js("document.querySelectorAll('.roiprot-guide .roiprot-guide-step').length"), 5L)
+  expect_identical(app$get_js("document.querySelectorAll('.roiprot-guide .roiprot-guide-step').length"), 6L)
 
   app$set_inputs(page = "figure")
   app$set_inputs(`figure-feature` = "Vim")
@@ -344,16 +344,16 @@ sidebar_closed <- function(app) {
 test_that("the You'll need lines are ticked once each file is in, and each one goes to its upload field", {
   app <- start_app()
   app$click("open_guide")
-  app$wait_for_js("document.querySelectorAll('.roiprot-guide .roiprot-file-state').length === 5")
-  expect_identical(files_ticked(app), rep(FALSE, 5))
+  app$wait_for_js("document.querySelectorAll('.roiprot-guide .roiprot-file-state').length === 6")
+  expect_identical(files_ticked(app), rep(FALSE, 6))
   expect_match(app$get_text(".roiprot-guide .roiprot-check li:first-child"), "(not uploaded yet)", fixed = TRUE)
 
   # a file with a problem is not ticked
   upload_fixtures(app, image = "image.png", rois = "features.csv")
-  expect_identical(files_ticked(app), c(TRUE, FALSE, FALSE, FALSE, FALSE))
+  expect_identical(files_ticked(app), c(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE))
   expect_match(app$get_text(".roiprot-guide .roiprot-check li:first-child"), "(uploaded)", fixed = TRUE)
   upload_fixtures(app, rois = "rois.geojson", table = "features.csv")
-  expect_identical(files_ticked(app), c(TRUE, TRUE, FALSE, TRUE, FALSE))
+  expect_identical(files_ticked(app), c(TRUE, TRUE, FALSE, TRUE, FALSE, FALSE))
 
   # a click on a line: the main tab, with its field in view, outlined and
   # with the keyboard focus; the outline goes after a moment

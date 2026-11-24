@@ -201,10 +201,10 @@ mod_upload_server <- function(id, limits = upload_limits()) {
 #'
 #' @param files The list given by `files()` of `mod_upload_server()`.
 #' @return A named logical vector: `image`, `rois`, `project`, `table`,
-#'   `spatialdata`.
+#'   `spatialdata`, `metadata` (the optional feature metadata table, #21).
 #' @noRd
 files_in <- function(files) {
-  kinds <- c("image", "rois", "project", "table", "spatialdata")
+  kinds <- c("image", "rois", "project", "table", "spatialdata", "metadata")
   vapply(kinds, function(kind) !is.null(files[[kind]]), logical(1))
 }
 

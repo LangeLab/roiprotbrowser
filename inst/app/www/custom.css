@@ -930,6 +930,42 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
   font-size: 0.85rem;
   color: var(--bs-secondary-color);
 }
+/* the feature table on the right of the drawing (step 2, optional),
+   dashed like the optional files on "Prepare your files" */
+.roiprot-guide-mock-panel {
+  flex: 0 0 8.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--bs-border-color);
+  border-radius: 6px;
+  background: var(--bs-body-bg);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.roiprot-guide-mock-panel > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.roiprot-guide-mock-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.roiprot-guide-mock-rows > span {
+  height: 0.45rem;
+  border-radius: 3px;
+  background: var(--bs-secondary-bg);
+}
+.roiprot-guide-mock-rows > span:nth-child(2) {
+  background: color-mix(in srgb, var(--bs-purple) 45%, var(--bs-body-bg));
+}
+.roiprot-guide-optional {
+  font-weight: 400;
+  color: var(--bs-secondary-color);
+}
 .roiprot-guide-mock-figure {
   display: block;
   width: 100%;
@@ -1145,7 +1181,8 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
   .roiprot-guide-mock {
     flex-direction: column;
   }
-  .roiprot-guide-mock-sidebar {
+  .roiprot-guide-mock-sidebar,
+  .roiprot-guide-mock-panel {
     flex-basis: auto;
   }
 }

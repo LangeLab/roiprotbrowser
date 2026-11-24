@@ -14,10 +14,9 @@
   <aside class="roiprot-aside">.
 
   The "You'll need" lines are links to their upload fields
-  (data-roiprot-upload="image", "rois", "project" or "table"), and each
-  is ticked once its file is in (help_checklists.js). A link elsewhere
-  can go to the feature metadata field the same way
-  (data-roiprot-upload="metadata"; not ticked). Under "Coming back
+  (data-roiprot-upload="image", "rois", "project", "table",
+  "spatialdata" or "metadata"), and each is ticked once its file is in
+  (help_checklists.js). Under "Coming back
   later", "Save your work" and "Continue saved work" go to their part of
   the sidebar the same way (data-roiprot-upload="save" and "saved"; not
   ticked), and each card's "Save this way" goes to "Save your work" with
@@ -32,17 +31,17 @@
 <h1>How to use the app in 2 min</h1>
 
 <p class="roiprot-guide-lead">
-Once your files are ready, you're five steps away from a figure. Everything happens in the sidebar on the left, from top to bottom.
+Once your files are ready, you're five steps away from a figure, plus an optional one with your own results. Almost everything happens in the sidebar on the left, from top to bottom; your results open in the feature table on the right.
 </p>
 
 <!-- a little drawing of the app: the sidebar with its five parts, and the figure -->
 <div class="roiprot-guide-mock" aria-hidden="true">
   <div class="roiprot-guide-mock-sidebar">
     <div><span class="roiprot-guide-num">1</span>Your files</div>
-    <div><span class="roiprot-guide-num">2</span>View</div>
-    <div><span class="roiprot-guide-num">3</span>Style</div>
-    <div><span class="roiprot-guide-num">4</span>Export</div>
-    <div><span class="roiprot-guide-num">5</span>Save your work</div>
+    <div><span class="roiprot-guide-num">3</span>View</div>
+    <div><span class="roiprot-guide-num">4</span>Style</div>
+    <div><span class="roiprot-guide-num">5</span>Export</div>
+    <div><span class="roiprot-guide-num">6</span>Save your work</div>
   </div>
   <div class="roiprot-guide-mock-main">
     <div class="roiprot-guide-mock-card">
@@ -71,31 +70,42 @@ Once your files are ready, you're five steps away from a figure. Everything happ
     </div>
     <div class="roiprot-guide-mock-card roiprot-guide-mock-found">What the app found</div>
   </div>
+  <!-- the feature table, on the right of the figure (optional) -->
+  <div class="roiprot-guide-mock-panel">
+    <div><span class="roiprot-guide-num">2</span>Feature table</div>
+    <div class="roiprot-guide-mock-rows"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="roiprot-guide-mock-found">optional</div>
+  </div>
 </div>
 
 <div class="roiprot-guide-steps">
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">1</span>
     <h3>Your files</h3>
-    <p>Upload the image and the ROI file (GeoJSON), plus the QuPath project file (optional; if not, provide the downsample factor and pixel size) and a table with your data. Then check <strong>What the app found</strong> under the figure. If there is something odd (e.g., ROI ID mismatch), this is where warnings will appear. Your data is a SpatialData object? Choose <strong>SpatialData</strong> above the upload fields and upload the <code>.zarr</code> folder, zipped, instead. Have results of your own analysis, e.g. p-values? Add them under <a href="#" data-roiprot-upload="metadata" title="Go to its upload field"><strong>Feature metadata</strong></a> (optional).</p>
+    <p>Upload the image and the ROI file (GeoJSON), plus the QuPath project file (optional; if not, provide the downsample factor and pixel size) and a table with your data. Then check <strong>What the app found</strong> under the figure. If there is something odd (e.g., ROI ID mismatch), this is where warnings will appear. Your data is a SpatialData object? Choose <strong>SpatialData</strong> above the upload fields and upload the <code>.zarr</code> folder, zipped, instead.</p>
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">2</span>
-    <h3>View</h3>
-    <p>Pick a feature. Just type a few letters and pick from the list. Hover over an ROI to see its ID and value; click it for its details (see <strong>Click an ROI</strong> below). With feature metadata, you can also pick from the <strong>Feature table</strong> on the right (see <strong>Your own results</strong> below).</p>
+    <h3>Your results <span class="roiprot-guide-optional">(optional)</span></h3>
+    <p>Have results of your own analysis, e.g. p-values or fold changes per protein? Upload them under <a href="#" data-roiprot-upload="metadata" title="Go to its upload field"><strong>Feature metadata</strong></a>, and the <strong>Feature table</strong> opens on the right of the figure. Sort and search it, filter it (e.g. adjusted p-value below 0.05, fold change further from 0 than 1), and click a row to see that feature on the map. The app computes nothing: it shows your numbers. How to make the table, also from limma: <a href="#" data-roiprot-tab="help">How to prepare your files</a>, section 6.</p>
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">3</span>
+    <h3>View</h3>
+    <p>Pick a feature. Just type a few letters and pick from the list (with a filter, only the features that pass). Hover over an ROI to see its ID and value; click it for its details (see <strong>Click an ROI</strong> below).</p>
+  </div>
+  <div class="roiprot-guide-step">
+    <span class="roiprot-guide-num">4</span>
     <h3>Style</h3>
     <p>Colors, ROIs, image, legend, text, labels and crop. Change whatever you like.</p>
   </div>
   <div class="roiprot-guide-step">
-    <span class="roiprot-guide-num">4</span>
+    <span class="roiprot-guide-num">5</span>
     <h3>Export</h3>
-    <p>Set the size in mm and the dpi, choose PNG, TIFF, PDF or SVG, and download. Need the same figure for many features? Pick them all in <strong>Batch Export</strong> and get one zip.</p>
+    <p>Set the size in mm and the dpi, choose PNG, TIFF, PDF or SVG, and download. Need the same figure for many features? Pick them all in <strong>Batch Export</strong>, or add the filtered ones from the feature table, and get one zip.</p>
   </div>
   <div class="roiprot-guide-step">
-    <span class="roiprot-guide-num">5</span>
+    <span class="roiprot-guide-num">6</span>
     <h3>Save your work</h3>
     <p>Save your work before you close the tab. No data is stored on the server. See <a href="#coming-back-later">Coming back later</a> to pick up where you stopped, or to reuse your figure style on other data.</p>
   </div>
@@ -112,6 +122,7 @@ Once your files are ready, you're five steps away from a figure. Everything happ
       <li><a href="#" data-roiprot-upload="project" title="Go to its upload field">The QuPath project file (recommended)</a></li>
       <li><a href="#" data-roiprot-upload="table" title="Go to its upload field">Your feature table, or a Spectronaut report</a></li>
       <li><a href="#" data-roiprot-upload="spatialdata" title="Go to its upload field">Instead: one SpatialData file (a .zarr folder, zipped)</a></li>
+      <li><a href="#" data-roiprot-upload="metadata" title="Go to its upload field">Optional: your own results per feature (e.g. p-values)</a></li>
     </ul>
     <p class="roiprot-box-note">Not exported yet? <a href="#" data-roiprot-tab="help">How to prepare your files</a></p>
   </div>
@@ -183,17 +194,6 @@ Once your files are ready, you're five steps away from a figure. Everything happ
     <div>
       <h3>The screen is not the file</h3>
       <p><strong>Screen image size</strong> lets you choose how many pixels wide the image on screen is, from 1,000 px up to Max (every pixel of your image). Bigger is sharper when you zoom in, but slower. It counts the part you see, so after <strong>Crop to this view</strong> the close-up gets sharper too. Keep it small to look around; the file you download is always drawn from your full image, at the size and dpi you chose.</p>
-    </div>
-  </div>
-  <div class="roiprot-guide-tip">
-    <svg viewBox="0 0 24 24" class="roiprot-guide-icon" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/>
-      <line x1="3" y1="9" x2="21" y2="9" stroke="currentColor" stroke-width="2"/>
-      <line x1="10" y1="9" x2="10" y2="20" stroke="currentColor" stroke-width="2"/>
-    </svg>
-    <div>
-      <h3>Your own results</h3>
-      <p>Upload a table of your own analysis (e.g. p-values, one row per protein) under <strong>Feature metadata</strong>, and the <strong>Feature table</strong> opens on the right of the figure. Sort and search it, filter by your columns, and click a row to see it on the map. The app computes nothing itself: it shows your numbers. How to make the table, also from limma: <a href="#" data-roiprot-tab="help">How to prepare your files</a>, section 6.</p>
     </div>
   </div>
 </div>
