@@ -70,6 +70,10 @@ text_feature_no_values <- function(feature, hidden = FALSE) {
   sprintf("The feature \"%s\" has no values for these ROIs, so all of them are drawn in the missing-value color.", feature)
 }
 
+text_marker_no_values <- function(feature) {
+  sprintf("The marker feature \"%s\" has no values for these ROIs, so no marker is shown.", feature)
+}
+
 text_rois_not_drawn <- function() {
   "The ROIs are not drawn until the image scale is known."
 }

@@ -55,6 +55,23 @@ category_colors <- function(palette, n) {
   rep_len(colors, n)
 }
 
+#' The marker's shapes
+#'
+#' R's filled plot symbols (`pch`), drawn in one color; R has no filled
+#' star. `width` is the symbol's width as a share of its font size, so
+#' every shape is drawn as wide as `style$marker_size_pt` says.
+#'
+#' @return A named list: `pch` and `width` per shape.
+#' @noRd
+marker_shapes <- function() {
+  list(
+    dot = list(pch = 16, width = 0.75),
+    square = list(pch = 15, width = 0.75),
+    triangle = list(pch = 17, width = 1.01),
+    diamond = list(pch = 18, width = 0.75)
+  )
+}
+
 #' The number palettes for a drop-down, in groups
 #'
 #' @return A named list of palette names, one entry per group, covering

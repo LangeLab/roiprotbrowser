@@ -11,7 +11,11 @@ test_that("every saved style and label setting has a control in the page to put 
   # the style settings put back elsewhere: the width and height (with the
   # ratio lock), and the dpi and file format by the export
   by_export <- c("dpi", "export_format")
-  expect_setequal(c(names(style_controls()$style), "width_mm", "height_mm", by_export), names(figure_settings()$style))
+  # the marker's settings get their controls with #39's next box
+  marker <- grep("^marker_", names(figure_settings()$style), value = TRUE)
+  expect_setequal(
+    c(names(style_controls()$style), "width_mm", "height_mm", by_export, marker), names(figure_settings()$style)
+  )
   expect_true(has_input("figure-width_mm"))
   expect_true(has_input("figure-height_mm"))
   for (id in by_export) expect_true(has_input(paste0("export-", id)), label = id)

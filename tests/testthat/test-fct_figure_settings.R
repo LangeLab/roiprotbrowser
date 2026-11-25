@@ -3,8 +3,16 @@ test_that("figure_settings() gives every setting a default, grouped like the sav
   expect_identical(names(s), c("view", "style", "color_range", "legend_titles", "labels", "batch"))
   expect_identical(s$legend_titles, list())
   expect_false(s$style$hide_missing)
-  expect_identical(names(s$view), c("feature", "crop"))
+  expect_identical(names(s$view), c("feature", "marker_feature", "crop"))
   expect_true(is.na(s$view$feature))
+  # no marker by default; a dark-outlined dot, colored by an "auto" palette
+  expect_true(is.na(s$view$marker_feature))
+  expect_identical(s$style$marker_shape, "dot")
+  expect_identical(s$style$marker_size_pt, 6)
+  expect_identical(s$style$marker_outline_color, "grey10")
+  expect_identical(s$style$marker_number_palette, "auto")
+  expect_false(s$style$marker_reverse_palette)
+  expect_identical(s$style$marker_category_palette, "Okabe-Ito")
   expect_null(s$view$crop)
   expect_identical(s$style$image_opacity, 1)
   expect_identical(s$style$number_palette, "viridis")
@@ -42,8 +50,8 @@ test_that("settings hold only plain numbers and text", {
 
 test_that("settings survive a round trip through JSON (for saved files)", {
   s <- figure_settings(
-    view = list(feature = "Vim", crop = list(x_min = 10, x_max = 110, y_min = 20, y_max = 120)),
-    style = list(scale_bar_um = 50, invert = TRUE),
+    view = list(feature = "Vim", marker_feature = "Gls", crop = list(x_min = 10, x_max = 110, y_min = 20, y_max = 120)),
+    style = list(scale_bar_um = 50, invert = TRUE, marker_shape = "triangle", marker_outline_color = NA),
     color_range = list(Vim = list(min = 0, max = NA), Gls = list(min = 1, max = 20)),
     labels = list(show = "id and value", texts = list(roi_1 = "A", roi_2 = ""), seed = 42, halo_color = NA),
     batch = list(features = c("Vim", "Gls"))
@@ -115,6 +123,13 @@ test_that("bad values are rejected with a message saying what is allowed", {
   bad(batch = list(features = c("Vim", "Vim")), message = "batch\\$features")
   bad(batch = list(features = list("Vim", 3)), message = "batch\\$features")
   bad(batch = list(feature = "Vim"), message = "batch\\$feature")
+  bad(view = list(marker_feature = 3), message = "marker feature \\(view\\$marker_feature\\)")
+  bad(style = list(marker_shape = "star"), message = "one of: \"dot\", \"square\", \"triangle\", \"diamond\"")
+  bad(style = list(marker_size_pt = 0), message = "marker size \\(style\\$marker_size_pt\\) must be a number from 1 to 30")
+  bad(style = list(marker_outline_color = "glow"), message = "style\\$marker_outline_color.*or NA for none")
+  bad(style = list(marker_number_palette = "rainbow"), message = "one of: \"auto\", \"viridis\"")
+  bad(style = list(marker_reverse_palette = "yes"), message = "style\\$marker_reverse_palette")
+  bad(style = list(marker_category_palette = "viridis"), message = "style\\$marker_category_palette")
 })
 
 test_that("every bad value is reported at once", {
@@ -128,13 +143,15 @@ test_that("every bad value is reported at once", {
 
 test_that("NA and JSON null mean 'none' or 'automatic' where allowed", {
   s <- figure_settings(
-    view = list(feature = NULL),
-    style = list(scale_bar_um = NULL),
+    view = list(feature = NULL, marker_feature = NULL),
+    style = list(scale_bar_um = NULL, marker_outline_color = NULL),
     color_range = list(Vim = list(min = NULL, max = 4)),
     labels = list(halo_color = NULL)
   )
   expect_true(is.na(s$view$feature))
+  expect_true(is.na(s$view$marker_feature))
   expect_true(is.na(s$style$scale_bar_um))
+  expect_true(is.na(s$style$marker_outline_color))
   expect_identical(s$color_range$Vim, list(min = NA_real_, max = 4))
   expect_true(is.na(s$labels$halo_color))
 })

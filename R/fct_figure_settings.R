@@ -9,6 +9,11 @@
 #' @section `view`:
 #' * `feature`: the feature that colors the ROIs (a column of
 #'   `dataset$features`); `NA` colors every ROI in the missing-value color.
+#' * `marker_feature`: a second feature, shown as a marker inside each ROI
+#'   with an ID that has a value for it, colored by that value (e.g. a
+#'   phosphosite normalized to its protein, next to the protein that colors
+#'   the ROIs); `NA` (default) for no marker. Its color range and legend
+#'   title are the feature's own, as when it colors the ROIs.
 #' * `crop`: `NULL` for the whole image, or the area to show, in image
 #'   pixels: `list(x_min, x_max, y_min, y_max)`, x counted from the left
 #'   and y from the bottom, as the ROI shapes in the dataset. It is widened
@@ -33,6 +38,16 @@
 #'   `hide_missing`: `TRUE` hides the ROIs without a value for the feature,
 #'   and their labels (default `FALSE`). It applies only when a feature is
 #'   chosen; annotations without an ID follow `show_no_id`.
+#' * The marker (see `view$marker_feature`): `marker_shape` ("dot",
+#'   "square", "triangle" or "diamond"), `marker_size_pt` (its width in
+#'   points, default 6), `marker_outline_color` (default "grey10", so it
+#'   stands out on any fill; `NA` for none). `marker_number_palette`: one
+#'   of the number palettes, or "auto" (default): "RdBu", blue below 0 and
+#'   red above, centered on 0, when the values are both below and above 0
+#'   (e.g. a site normalized to its protein), otherwise "viridis". A color
+#'   range set for the feature replaces the centered one.
+#'   `marker_reverse_palette` turns it around. `marker_category_palette`:
+#'   one of the category palettes.
 #' * `legend`, `scale_bar`: `TRUE` or `FALSE`. The scale bar is drawn
 #'   only when the pixel size is known. `scale_bar_um`: its length in
 #'   \eqn{\mu}m, or `NA` to choose one that fits; `scale_bar_position`
@@ -181,6 +196,7 @@ setting_specs <- function() {
   list(
     view = list(
       feature = spec_text("feature", NA_character_),
+      marker_feature = spec_text("marker feature", NA_character_),
       crop = spec_crop()
     ),
     style = list(
@@ -197,6 +213,14 @@ setting_specs <- function() {
       category_palette = spec_choice("palette for categories", "Okabe-Ito", names(category_palettes())),
       missing_color = spec_color("missing-value color", "grey60"),
       hide_missing = spec_flag("setting for hiding ROIs without a value", FALSE),
+      marker_shape = spec_choice("marker shape", "dot", names(marker_shapes())),
+      marker_size_pt = spec_number("marker size", 6, 1, 30),
+      marker_outline_color = spec_color("marker outline color", "grey10", na_ok = TRUE),
+      marker_number_palette = spec_choice(
+        "marker palette for numbers", "auto", c("auto", names(number_palettes()))
+      ),
+      marker_reverse_palette = spec_flag("setting for reversing the marker palette for numbers", FALSE),
+      marker_category_palette = spec_choice("marker palette for categories", "Okabe-Ito", names(category_palettes())),
       legend = spec_flag("legend", TRUE),
       scale_bar = spec_flag("scale bar", TRUE),
       scale_bar_um = spec_number(

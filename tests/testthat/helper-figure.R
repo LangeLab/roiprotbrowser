@@ -78,6 +78,38 @@ draw_figure <- function(plot, width_mm = 120, height_mm = 100) {
   invisible(TRUE)
 }
 
+# The made-up dataset with a phosphosite normalized to its protein (#39):
+# values below and above 0, none for roi_4.
+marker_dataset <- function() {
+  d <- fixture_dataset()
+  d$features$Vim_S72_norm <- c(-1.2, 0.4, 2.0, NA, -0.3, 0.9)
+  d$column_types[["Vim_S72_norm"]] <- "number"
+  d
+}
+
+# The layer data of the colored markers, or NULL when there are none.
+marker_data <- function(plot) {
+  marker_layer_data(plot, colored = TRUE)
+}
+
+# The layer data of the markers' outlines, or NULL when there are none.
+marker_outline_data <- function(plot) {
+  marker_layer_data(plot, colored = FALSE)
+}
+
+marker_layer_data <- function(plot, colored) {
+  i <- which(vapply(plot$layers, function(l) {
+    inherits(l$geom, "GeomInteractivePoint") && ("colour" %in% names(l$mapping)) == colored
+  }, logical(1)))
+  if (length(i) == 0) return(NULL)
+  ggplot2::layer_data(plot, i)
+}
+
+# The colour scale (the marker's) after the figure is built.
+built_colour_scale <- function(plot) {
+  ggplot2::ggplot_build(plot)$plot$scales$get_scales("colour")
+}
+
 # The fill scale after the figure is built (limits and breaks known).
 built_fill_scale <- function(plot) {
   ggplot2::ggplot_build(plot)$plot$scales$get_scales("fill")

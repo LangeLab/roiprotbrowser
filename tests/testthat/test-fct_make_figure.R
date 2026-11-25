@@ -390,6 +390,202 @@ test_that("fit_width_mm() gives the width at which the image fills the height", 
   expect_identical(fit_width_mm(d, settings_for("Vim", view = wide, style = list(height_mm = 500))), 1000)
 })
 
+# ---- the marker: a second feature (#39) ----------------------------------------------------
+
+marker_settings <- function(marker = "Vim_S72_norm", feature = "Vim", style = list(), ...) {
+  settings_for(feature, view = list(marker_feature = marker), style = style, ...)
+}
+
+test_that("without a marker feature, no marker is drawn", {
+  p <- make_figure(marker_dataset(), settings_for("Vim"))
+  expect_null(marker_data(p))
+  expect_null(marker_outline_data(p))
+  expect_null(p$scales$get_scales("colour"))
+})
+
+test_that("the marker is drawn inside each ROI with a value for the second feature, and nowhere else", {
+  d <- marker_dataset() # Vim_S72_norm: no value for roi_4
+  p <- make_figure(d, marker_settings())
+  markers <- marker_data(p)
+  shown <- paste0("roi_", c(1, 2, 3, 5, 6))
+  expect_identical(markers$data_id, shown)
+  # inside its ROI, also roi_3, which has a hole in the middle
+  for (i in seq_len(nrow(markers))) {
+    roi <- sf::st_geometry(d$rois)[d$rois$id == markers$data_id[i]]
+    point <- sf::st_sfc(sf::st_point(c(markers$x[i], markers$y[i])))
+    expect_true(lengths(sf::st_intersects(point, roi)) == 1, label = markers$data_id[i])
+  }
+  # the ROIs are drawn as before
+  expect_identical(roi_data(p)$fill, roi_data(make_figure(d, settings_for("Vim")))$fill)
+  expect_no_error(draw_figure(p))
+  expect_no_error(girafe_html(p))
+})
+
+test_that("a marker feature with no values draws no marker", {
+  d <- marker_dataset()
+  d$features$Vim_S72_norm <- NA_real_
+  p <- make_figure(d, marker_settings())
+  expect_null(marker_data(p))
+  expect_no_error(draw_figure(p))
+})
+
+test_that("annotations without an ID and hidden ROIs get no marker", {
+  p <- fixture_parts()
+  d <- build_dataset(p$image, read_rois(test_path("fixtures", "rois_extra.geojson")), p$project)
+  d$features$Score <- seq_len(nrow(d$features)) * 1.5 # a value for every row, the annotation without an ID too
+  d$column_types[["Score"]] <- "number"
+  markers <- marker_data(make_figure(d, marker_settings("Score", feature = NA)))
+  expect_false(anyNA(markers$data_id))
+  expect_identical(nrow(markers), sum(!is.na(d$rois$id)))
+
+  # Vim hides roi_3 and roi_6 (no value), and their markers with them
+  hidden <- make_figure(marker_dataset(), marker_settings(style = list(hide_missing = TRUE)))
+  expect_identical(marker_data(hidden)$data_id, paste0("roi_", c(1, 2, 5)))
+})
+
+test_that("values on both sides of 0 get a diverging palette centered on 0, blue below and red above", {
+  d <- marker_dataset() # from -1.2 to 2
+  p <- make_figure(d, marker_settings())
+  expect_identical(built_colour_scale(p)$get_limits(), c(-2, 2))
+  markers <- marker_data(p)
+  rdbu <- number_palettes()[["RdBu"]]
+  expect_identical(markers$colour[markers$data_id == "roi_3"], rdbu[1]) # 2: dark red, the end of the range
+  blue <- grDevices::col2rgb(markers$colour[markers$data_id == "roi_1"]) # -1.2
+  expect_gt(blue["blue", 1], blue["red", 1])
+  # reversed
+  reversed <- marker_data(make_figure(d, marker_settings(style = list(marker_reverse_palette = TRUE))))
+  expect_identical(reversed$colour[reversed$data_id == "roi_3"], rdbu[11])
+})
+
+test_that("a color range set for the marker feature replaces the centered one", {
+  d <- marker_dataset()
+  ranged <- marker_settings(color_range = list(Vim_S72_norm = list(min = -1, max = 1)))
+  expect_identical(built_colour_scale(make_figure(d, ranged))$get_limits(), c(-1, 1))
+  # values outside get the end colors
+  markers <- marker_data(make_figure(d, ranged))
+  expect_identical(markers$colour[markers$data_id == "roi_3"], number_palettes()[["RdBu"]][1])
+  # one end set: the other from the values, not centered
+  half <- marker_settings(color_range = list(Vim_S72_norm = list(min = -1, max = NA)))
+  expect_identical(built_colour_scale(make_figure(d, half))$get_limits(), c(-1, 2))
+})
+
+test_that("values on one side of 0, or a chosen palette, are not centered", {
+  d <- marker_dataset()
+  # Vim is above 0 everywhere: viridis over its own range
+  p <- make_figure(d, marker_settings("Vim", feature = "Gls"))
+  expect_identical(built_colour_scale(p)$get_limits(), range(d$features$Vim, na.rm = TRUE))
+  markers <- marker_data(p)
+  highest <- markers$colour[markers$data_id == "roi_5"] # Vim's highest value
+  viridis <- number_palettes()[["viridis"]]
+  expect_identical(grDevices::col2rgb(highest), grDevices::col2rgb(viridis[length(viridis)]))
+  # a chosen palette: the range of the values
+  magma <- make_figure(d, marker_settings(style = list(marker_number_palette = "magma")))
+  expect_identical(built_colour_scale(magma)$get_limits(), c(-1.2, 2))
+})
+
+test_that("a category feature as the marker gets one color per category from its own palette", {
+  d <- marker_dataset()
+  high <- d$rois$id[d$features$Grade %in% "high"]
+  colors <- function(style = list()) {
+    markers <- marker_data(make_figure(d, marker_settings("Grade", style = style)))
+    unique(markers$colour[markers$data_id %in% high])
+  }
+  expect_identical(colors(), category_palettes()[["Okabe-Ito"]][1])
+  expect_identical(colors(list(marker_category_palette = "Dark2")), category_palettes()[["Dark2"]][1])
+  # the fill's palette is its own
+  expect_identical(colors(list(category_palette = "Dark2")), category_palettes()[["Okabe-Ito"]][1])
+  p <- make_figure(d, marker_settings("Grade"))
+  expect_identical(as.vector(built_colour_scale(p)$get_breaks()), c("high", "low"))
+  expect_no_error(draw_figure(p))
+})
+
+test_that("the marker's shape, size and outline can be changed; no outline color, no outline", {
+  d <- marker_dataset()
+  p <- make_figure(d, marker_settings())
+  markers <- marker_data(p)
+  outline <- marker_outline_data(p)
+  expect_identical(unique(markers$shape), 16)
+  expect_equal(unique(markers$size), 6 / 0.75 / ggplot2::.pt)
+  # the outline: the same places, a little larger, below the marker
+  expect_identical(outline$data_id, markers$data_id)
+  expect_identical(outline[c("x", "y")], markers[c("x", "y")])
+  expect_identical(unique(outline$colour), "grey10")
+  expect_gt(unique(outline$size), unique(markers$size))
+  layers <- vapply(p$layers, function(l) inherits(l$geom, "GeomInteractivePoint"), logical(1))
+  expect_true("colour" %in% names(p$layers[[which(layers)[2]]]$mapping)) # outline first
+
+  changed <- make_figure(d, marker_settings(style = list(
+    marker_shape = "triangle", marker_size_pt = 12, marker_outline_color = "white"
+  )))
+  expect_identical(unique(marker_data(changed)$shape), 17)
+  expect_equal(unique(marker_data(changed)$size), 12 / 1.01 / ggplot2::.pt)
+  expect_identical(unique(marker_outline_data(changed)$colour), "white")
+
+  none <- make_figure(d, marker_settings(style = list(marker_outline_color = NA)))
+  expect_null(marker_outline_data(none))
+  expect_identical(nrow(marker_data(none)), 5L)
+})
+
+test_that("the marker has a second legend, below the fill's, with its own editable title", {
+  d <- marker_dataset()
+  p <- make_figure(d, marker_settings())
+  expect_identical(p$scales$get_scales("colour")$name, "Vim_S72_norm")
+  expect_equal(p$scales$get_scales("fill")$guide$params$order, 1)
+  expect_equal(p$scales$get_scales("colour")$guide$params$order, 2)
+  # the same title as when the feature colors the ROIs
+  titles <- list(Vim_S72_norm = "pS72 / Vim (log2)")
+  expect_identical(make_figure(d, marker_settings(legend_titles = titles))$scales$get_scales("colour")$name, titles[[1]])
+  expect_identical(make_figure(d, settings_for("Vim_S72_norm", legend_titles = titles))$scales$get_scales("fill")$name, titles[[1]])
+  # no legend: neither is drawn
+  expect_no_error(draw_figure(make_figure(d, marker_settings(style = list(legend = FALSE)))))
+  # the figure's layout counts the second legend
+  without <- figure_layout_mm(d, check_figure_settings(settings_for("Vim")))
+  with <- figure_layout_mm(d, check_figure_settings(marker_settings()))
+  expect_gt(with$legend_height, without$legend_height)
+})
+
+test_that("a category legend's keys show the marker with its outline", {
+  key <- data.frame(colour = "red", size = 2, shape = 16, stroke = 0, alpha = NA, fill = NA)
+  outlined <- marker_key("grey10", 3)(key, list(), c(1, 1))
+  expect_s3_class(outlined, "gTree")
+  expect_length(outlined$children, 2)
+  expect_false(inherits(marker_key(NA, 3)(key, list(), c(1, 1)), "gTree"))
+})
+
+test_that("hover shows both values, on the ROI and on its marker", {
+  d <- marker_dataset()
+  p <- make_figure(d, marker_settings())
+  expect_identical(roi_data(p)$tooltip[1], "roi_1<br/>Vim: 3.2<br/>Vim_S72_norm: -1.2")
+  expect_identical(roi_data(p)$tooltip[4], "roi_4<br/>Vim: 2.1<br/>Vim_S72_norm: no value")
+  expect_identical(marker_data(p)$tooltip[1], "roi_1<br/>Vim: 3.2<br/>Vim_S72_norm: -1.2")
+  expect_identical(marker_outline_data(p)$tooltip, marker_data(p)$tooltip)
+  # without a fill feature, the marker's value only; the same feature once
+  expect_identical(roi_tooltips("roi_1", NA, NA, "Vim_S72_norm", -1.2), "roi_1<br/>Vim_S72_norm: -1.2")
+  expect_identical(roi_tooltips("roi_1", "Vim", 3.2, "Vim", 3.2), "roi_1<br/>Vim: 3.2")
+})
+
+test_that("an unknown marker feature is a problem", {
+  expect_error(
+    make_figure(marker_dataset(), marker_settings("Nope")), "no feature called \"Nope\"", class = "roiprot_problem"
+  )
+})
+
+test_that("figure_messages() notes a marker feature without values, and warns when its colors repeat", {
+  d <- marker_dataset()
+  expect_identical(nrow(figure_messages(d, marker_settings())), 0L)
+  d$features$Vim_S72_norm <- NA_real_
+  expect_match(figure_messages(d, marker_settings())$text, "marker feature \"Vim_S72_norm\" has no values.*no marker is shown")
+
+  d$rois <- rbind(d$rois, d$rois)
+  d$features <- rbind(d$features, d$features)
+  d$features$Grade <- LETTERS[1:12]
+  m <- figure_messages(d, marker_settings("Grade", feature = NA))
+  expect_identical(m$level, "warning")
+  expect_match(m$text, "\"Grade\" has 12 categories.*\"Okabe-Ito\" has only 7 colors")
+  hues <- figure_messages(d, marker_settings("Grade", feature = NA, style = list(marker_category_palette = "Hues")))
+  expect_identical(nrow(hues), 0L)
+})
+
 # ---- picture snapshots (made-up files only) -----------------------------------------------
 
 test_that("the figure looks as before", {
@@ -413,6 +609,18 @@ test_that("the figure looks as before", {
       view = list(feature = "Gls", crop = list(x_min = 10, x_max = 110, y_min = 10, y_max = 110)),
       style = list(invert = TRUE, scale_bar_position = "top left", scale_bar_color = "black"),
       color_range = list(Gls = list(min = 0, max = NA))
+    ))
+  )
+  vdiffr::expect_doppelganger(
+    "fill and a marker colored by a normalized site",
+    make_figure(marker_dataset(), settings_for(
+      "Vim", view = list(marker_feature = "Vim_S72_norm"), labels = list(show = "id")
+    ))
+  )
+  vdiffr::expect_doppelganger(
+    "fill and a category marker",
+    make_figure(marker_dataset(), settings_for(
+      "Vim", view = list(marker_feature = "Grade"), style = list(marker_shape = "diamond", marker_size_pt = 9)
     ))
   )
 })

@@ -1,8 +1,10 @@
 #' Draw the figure
 #'
-#' Draws the image with the ROIs colored by one feature, as one ggplot.
-#' The screen and every exported file use this same function, so they
-#' match. The ROIs carry a tooltip (ROI ID and value) and their ID, so the
+#' Draws the image with the ROIs colored by one feature, as one ggplot,
+#' and optionally a marker inside each ROI colored by a second feature
+#' (`view$marker_feature`, see [figure_settings()]). The screen and every
+#' exported file use this same function, so they match. The ROIs and their
+#' markers carry a tooltip (ROI ID and values) and the ROI's ID, so the
 #' app can show them on hover.
 #'
 #' The figure is designed at its print size (`style$width_mm` and
@@ -32,7 +34,9 @@ make_figure <- function(dataset, settings = figure_settings(), image = NULL) {
   settings <- check_figure_settings(settings)
   style <- settings$style
   feature <- settings$view$feature
-  if (!is.na(feature) && !feature %in% names(dataset$features)) stop_problem(text_feature_unknown(feature))
+  for (f in c(feature, settings$view$marker_feature)) {
+    if (!is.na(f) && !f %in% names(dataset$features)) stop_problem(text_feature_unknown(f))
+  }
   area <- crop_area(dataset, settings$view$crop)
   if (is.null(image)) image <- figure_image(dataset, settings, width_px = round(style$width_mm / 25.4 * 300))
   if (!identical(image$area, area) || image$invert != style$invert || image$grayscale != style$grayscale) {
@@ -43,6 +47,7 @@ make_figure <- function(dataset, settings = figure_settings(), image = NULL) {
   if (!"scale" %in% dataset$needs) {
     plot <- plot +
       roi_layers(dataset, settings) +
+      marker_layers(dataset, settings) +
       label_layer(dataset, settings, area) +
       scale_bar_layers(dataset, style, area)
   }
@@ -164,14 +169,28 @@ figure_messages <- function(dataset, settings) {
     messages <- add_message(messages, "note", text_no_scale_bar())
   }
   feature <- settings$view$feature
-  if (is.na(feature) || !feature %in% names(dataset$features)) return(messages)
-  values <- dataset$features[[feature]]
-  if (all(is.na(values))) {
-    messages <- add_message(messages, "note", text_feature_no_values(feature, settings$style$hide_missing))
+  if (!is.na(feature) && feature %in% names(dataset$features)) {
+    if (all(is.na(dataset$features[[feature]]))) {
+      messages <- add_message(messages, "note", text_feature_no_values(feature, settings$style$hide_missing))
+    }
+    messages <- colors_repeat_message(messages, dataset, feature, settings$style$category_palette)
   }
-  palette <- settings$style$category_palette
+  marker <- settings$view$marker_feature
+  if (!is.na(marker) && marker %in% names(dataset$features)) {
+    if (all(is.na(dataset$features[[marker]][!is.na(dataset$rois$id)]))) {
+      messages <- add_message(messages, "note", text_marker_no_values(marker))
+    }
+    messages <- colors_repeat_message(messages, dataset, marker, settings$style$marker_category_palette)
+  }
+  messages
+}
+
+#' A warning when a category feature has more categories than its palette
+#' has colors
+#' @noRd
+colors_repeat_message <- function(messages, dataset, feature, palette) {
   colors <- category_palettes()[[palette]]
-  n <- length(category_levels(values))
+  n <- length(category_levels(dataset$features[[feature]]))
   if (dataset$column_types[[feature]] == "category" && !is.function(colors) && n > length(colors)) {
     messages <- add_message(messages, "warning", text_colors_repeat(feature, n, palette, length(colors)))
   }
@@ -206,7 +225,8 @@ roi_layers <- function(dataset, settings) {
   rois <- dataset$rois
   values <- if (is.na(feature)) rep(NA, nrow(rois)) else dataset$features[[feature]]
   rois$value <- values
-  rois$tooltip <- roi_tooltips(rois$id, feature, values)
+  marker <- settings$view$marker_feature
+  rois$tooltip <- roi_tooltips(rois$id, feature, values, marker, marker_values(dataset, marker))
   no_id <- seq_len(nrow(rois)) %in% dataset$matching$no_id
   rois <- rois[!(no_id & !style$show_no_id) & !hidden_rois(dataset, settings), ]
 
@@ -255,7 +275,8 @@ fill_scale <- function(dataset, settings, values) {
     colors <- category_colors(style$category_palette, length(levels))
     names(colors) <- levels
     return(ggplot2::scale_fill_manual(
-      name = legend_title(settings, feature), values = colors, breaks = levels, na.value = style$missing_color
+      name = legend_title(settings, feature), values = colors, breaks = levels, na.value = style$missing_color,
+      guide = ggplot2::guide_legend(order = 1)
     ))
   }
   colors <- number_palettes()[[style$number_palette]]
@@ -265,7 +286,142 @@ fill_scale <- function(dataset, settings, values) {
     name = legend_title(settings, feature), colours = colors,
     limits = if (is.null(range)) NULL else c(range$min, range$max),
     oob = squish, na.value = style$missing_color,
-    guide = ggplot2::guide_colourbar(nbin = 300)
+    guide = ggplot2::guide_colourbar(nbin = 300, order = 1)
+  )
+}
+
+#' The marker: a point inside each ROI, colored by a second feature
+#'
+#' Only ROIs with an ID and a value for the marker feature get one, and
+#' not the hidden ones (see `hidden_rois()`). The point is inside the ROI
+#' even when it has an odd shape or a hole (`sf::st_point_on_surface()`).
+#' The outline is the same shape, a little larger, in the outline color,
+#' drawn below it (the fill scale is the ROIs', so the marker is colored
+#' by the colour scale). Both carry the ROI's tooltip and ID, so hovering
+#' or clicking the marker is like doing it on its ROI.
+#' @noRd
+marker_layers <- function(dataset, settings) {
+  marker <- settings$view$marker_feature
+  if (is.na(marker)) return(NULL)
+  style <- settings$style
+  rois <- dataset$rois
+  values <- marker_values(dataset, marker)
+  shown <- !is.na(rois$id) & !is.na(values) & !hidden_rois(dataset, settings)
+  if (!any(shown)) return(NULL)
+
+  feature <- settings$view$feature
+  places <- marker_places(rois[shown, ])
+  places$id <- rois$id[shown]
+  places$value <- values[shown]
+  fill_values <- if (is.na(feature)) rep(NA, sum(shown)) else dataset$features[[feature]][shown]
+  places$tooltip <- roi_tooltips(places$id, feature, fill_values, marker, places$value)
+
+  shape <- marker_shapes()[[style$marker_shape]]
+  size <- function(pt) pt / shape$width / ggplot2::.pt
+  outline_color <- style$marker_outline_color
+  outline_size <- size(style$marker_size_pt + 2 * marker_outline_pt())
+  outline <- if (!is.na(outline_color)) {
+    ggiraph::geom_point_interactive(
+      data = places, mapping = ggplot2::aes(x = .data$x, y = .data$y, tooltip = .data$tooltip, data_id = .data$id),
+      inherit.aes = FALSE, shape = shape$pch, stroke = 0, size = outline_size, colour = outline_color
+    )
+  }
+  list(
+    outline,
+    ggiraph::geom_point_interactive(
+      data = places,
+      mapping = ggplot2::aes(
+        x = .data$x, y = .data$y, colour = .data$value, tooltip = .data$tooltip, data_id = .data$id
+      ),
+      inherit.aes = FALSE, shape = shape$pch, stroke = 0, size = size(style$marker_size_pt), show.legend = FALSE
+    ),
+    # the legend's keys only: no rows, so nothing is drawn on the figure
+    # (ggiraph's interactive points ignore `key_glyph`)
+    ggplot2::geom_point(
+      data = places[0, ], mapping = ggplot2::aes(x = .data$x, y = .data$y, colour = .data$value),
+      inherit.aes = FALSE, shape = shape$pch, stroke = 0, size = size(style$marker_size_pt),
+      key_glyph = marker_key(outline_color, outline_size)
+    ),
+    marker_scale(dataset, settings, places$value)
+  )
+}
+
+#' The marker in a category legend, with its outline
+#'
+#' The outline is a layer of its own on the figure, which a legend does
+#' not show; the legend key draws it below the colored marker.
+#' @noRd
+marker_key <- function(outline_color, outline_size) {
+  function(data, params, size) {
+    colored <- ggplot2::draw_key_point(data, params, size)
+    if (is.na(outline_color)) return(colored)
+    under <- data
+    under$colour <- outline_color
+    under$size <- outline_size
+    grid::grobTree(ggplot2::draw_key_point(under, params, size), colored)
+  }
+}
+
+#' The marker's outline width on each side, in points
+#' @noRd
+marker_outline_pt <- function() 0.75
+
+#' The marker feature's values, one per ROI; `NULL` without one
+#' @noRd
+marker_values <- function(dataset, marker) {
+  if (is.na(marker)) NULL else dataset$features[[marker]]
+}
+
+#' A point inside each ROI
+#'
+#' @param rois ROI shapes (an sf table).
+#' @return A data frame with `x` and `y`, one row per ROI.
+#' @noRd
+marker_places <- function(rois) {
+  shapes <- sf::st_geometry(rois)
+  # GEOS stops on some invalid shapes (e.g. a line that crosses itself)
+  points <- tryCatch(sf::st_point_on_surface(shapes), error = function(e) {
+    sf::st_point_on_surface(sf::st_make_valid(shapes))
+  })
+  xy <- sf::st_coordinates(points)
+  data.frame(x = unname(xy[, 1]), y = unname(xy[, 2]))
+}
+
+#' The marker's color scale, with its own palettes
+#'
+#' As for the fill (`fill_scale()`), with the feature's own color range
+#' and legend title. The "auto" number palette is diverging and centered
+#' on 0 when the values are on both sides of 0, unless a color range is
+#' set for the feature.
+#'
+#' @param values The values of the ROIs with a marker.
+#' @noRd
+marker_scale <- function(dataset, settings, values) {
+  style <- settings$style
+  marker <- settings$view$marker_feature
+  title <- legend_title(settings, marker)
+  if (dataset$column_types[[marker]] == "category") {
+    levels <- category_levels(values)
+    colors <- category_colors(style$marker_category_palette, length(levels))
+    names(colors) <- levels
+    # no key background: it would be the image's background color
+    guide <- ggplot2::guide_legend(order = 2, theme = ggplot2::theme(legend.key = ggplot2::element_blank()))
+    return(ggplot2::scale_colour_manual(name = title, values = colors, breaks = levels, guide = guide))
+  }
+  range <- settings$color_range[[marker]]
+  limits <- if (!is.null(range) && !all(is.na(unlist(range)))) c(range$min, range$max)
+  palette <- style$marker_number_palette
+  centered <- palette == "auto" && any(values < 0) && any(values > 0)
+  if (palette == "auto") {
+    colors <- if (centered) rev(number_palettes()[["RdBu"]]) else number_palettes()[["viridis"]]
+    if (centered && is.null(limits)) limits <- c(-1, 1) * max(abs(values))
+  } else {
+    colors <- number_palettes()[[palette]]
+  }
+  if (style$marker_reverse_palette) colors <- rev(colors)
+  ggplot2::scale_colour_gradientn(
+    name = title, colours = colors, limits = limits, oob = squish,
+    guide = ggplot2::guide_colourbar(nbin = 300, order = 2)
   )
 }
 
@@ -416,12 +572,17 @@ figure_theme <- function(style) {
 
 # ---- small helpers -----------------------------------------------------------------
 
-#' Tooltip for each ROI: its ID and value (HTML)
+#' Tooltip for each ROI: its ID and values (HTML)
+#'
+#' The feature's value, and the marker feature's when there is one (once
+#' when it is the same feature).
 #' @noRd
-roi_tooltips <- function(ids, feature, values) {
-  id_text <- ifelse(is.na(ids), "No ROI ID", escape_html(ids))
-  if (is.na(feature)) return(id_text)
-  paste0(id_text, "<br/>", escape_html(feature), ": ", escape_html(format_value(values)))
+roi_tooltips <- function(ids, feature, values, marker = NA, marker_values = NULL) {
+  text <- ifelse(is.na(ids), "No ROI ID", escape_html(ids))
+  line <- function(name, v) paste0("<br/>", escape_html(name), ": ", escape_html(format_value(v)))
+  if (!is.na(feature)) text <- paste0(text, line(feature, values))
+  if (!is.na(marker) && !identical(marker, feature)) text <- paste0(text, line(marker, marker_values))
+  text
 }
 
 #' Values as text: numbers with a few digits, "no value" for missing
