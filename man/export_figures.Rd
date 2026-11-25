@@ -42,7 +42,8 @@ Invisibly, a list: `file`, `files` (the names in the zip) and
 Each feature gets its own file in the zip, drawn with the same settings
 (see [export_figure()]): number features use their own color range
 (from `settings$color_range`, or the range of their values), category
-features the category palette. Files are named after the features (see
+features the category palette. A marker (`view$marker_feature`, #39) is
+the same on every figure. Files are named after the features (see
 `export_file_names()`).
 }
 \examples{

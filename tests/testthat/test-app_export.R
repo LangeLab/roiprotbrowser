@@ -27,6 +27,28 @@ test_that("the figure downloads as a PNG at the chosen dpi", {
   expect_match(paste(readLines(file, encoding = "UTF-8"), collapse = "\n"), ">Vim</text>", fixed = TRUE)
 })
 
+test_that("the marker is in the downloaded figure and in each figure of the zip (#39)", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  open_section(app, "Marker (a second feature)")
+  app$set_inputs(`figure-marker_feature` = "Gls")
+  app$set_inputs(`export-export_format` = "svg", `export-batch_features` = c("Vim", "Actb"))
+  wait_for_export_settings(app, function(s) {
+    identical(s$view$marker_feature, "Gls") && s$style$export_format == "svg" && length(s$batch$features) == 2
+  })
+  # Gls has a value for 4 ROIs: a marker and its outline each
+  circles <- function(file) {
+    svg <- paste(readLines(file, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+    length(regmatches(svg, gregexpr("<circle ", svg))[[1]])
+  }
+  expect_identical(circles(app$get_download("export-download")), 8L)
+  zip_file <- app$get_download("export-download_zip")
+  folder <- withr::local_tempdir()
+  zip::unzip(zip_file, exdir = folder)
+  for (name in c("Vim.svg", "Actb.svg")) expect_identical(circles(file.path(folder, name)), 8L, label = name)
+})
+
 test_that("several features download as one zip, one file each", {
   app <- start_app()
   upload_all_fixtures(app)

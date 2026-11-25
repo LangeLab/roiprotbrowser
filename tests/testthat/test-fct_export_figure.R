@@ -260,6 +260,73 @@ test_that("the screen and the export draw the same shapes and texts in the same 
   expect_equal(export_texts$y, screen_texts$y, tolerance = 0.01)
 })
 
+test_that("the screen and the export draw the marker in the same places, sizes and colors (#39)", {
+  d <- marker_dataset()
+  s <- settings_for(
+    "Vim", view = list(marker_feature = "Vim_S72_norm"), style = list(width_mm = 120, height_mm = 100)
+  )
+  screen <- screen_figure(d, s, figure_image(d, s, width_px = 100), url = "IMAGE")$x$html
+  file <- withr::local_tempfile(fileext = ".svg")
+  export_figure(d, s, file)
+  export <- paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
+
+  circles <- function(svg) {
+    tags <- regmatches(svg, gregexpr("<circle [^>]+>", svg))[[1]]
+    # ggiraph writes the radius in pt (r='2.81pt'): 4/3 of the drawing's
+    # units, as the browser draws it; svglite in the drawing's units
+    in_pt <- grepl(" r='[0-9.]+pt'", tags)
+    data.frame(
+      cx = vapply(tags, svg_number, numeric(1), name = "cx", USE.NAMES = FALSE),
+      cy = vapply(tags, svg_number, numeric(1), name = "cy", USE.NAMES = FALSE),
+      r = vapply(tags, svg_number, numeric(1), name = "r", USE.NAMES = FALSE) * ifelse(in_pt, 4 / 3, 1),
+      color = vapply(tags, function(t) regmatches(t, regexpr("#[0-9A-F]{6}", t)), "", USE.NAMES = FALSE)
+    )
+  }
+  on_screen <- circles(screen)
+  exported <- circles(export)
+  # 5 ROIs with a value: each an outline and a marker
+  expect_identical(nrow(exported), 10L)
+  expect_identical(nrow(on_screen), 10L)
+  expect_equal(exported[c("cx", "cy", "r")], on_screen[c("cx", "cy", "r")], tolerance = 0.01)
+  expect_identical(exported$color, on_screen$color)
+  expect_true("#1A1A1A" %in% exported$color) # the outline
+  # its legend title in both
+  expect_match(export, ">Vim_S72_norm<", fixed = TRUE)
+  expect_match(screen, ">Vim_S72_norm<", fixed = TRUE)
+})
+
+test_that("each format is written with a marker (#39)", {
+  d <- marker_dataset()
+  s <- settings_for(
+    "Vim", view = list(marker_feature = "Grade"), style = list(width_mm = 60, height_mm = 50, dpi = 100)
+  )
+  for (format in c("png", "tiff", "pdf", "svg")) {
+    file <- withr::local_tempfile(fileext = paste0(".", format))
+    expect_no_error(export_figure(d, s, file))
+    expect_gt(file.size(file), 0)
+  }
+})
+
+test_that("several features: every figure has the same marker (#39)", {
+  d <- marker_dataset()
+  s <- settings_for(
+    "Vim",
+    view = list(marker_feature = "Vim_S72_norm"),
+    style = list(width_mm = 60, height_mm = 50, export_format = "svg"),
+    legend_titles = list(Vim_S72_norm = "pS72 / Vim"),
+    batch = list(features = c("Vim", "Gls"))
+  )
+  zip_file <- withr::local_tempfile(fileext = ".zip")
+  export_figures(d, s, zip_file)
+  folder <- withr::local_tempdir()
+  zip::unzip(zip_file, exdir = folder)
+  for (name in c("Vim.svg", "Gls.svg")) {
+    svg <- paste(readLines(file.path(folder, name), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+    expect_length(regmatches(svg, gregexpr("<circle ", svg))[[1]], 10)
+    expect_match(svg, ">pS72 / Vim<", fixed = TRUE)
+  }
+})
+
 test_that("the legend's color bar is smooth in the exported PNG", {
   d <- fixture_dataset()
   s <- settings_for("Vim", style = list(width_mm = 120, height_mm = 100, dpi = 300))
