@@ -299,7 +299,11 @@ wait_for_figure_text <- function(app, text) {
 
 # Open a section of the style controls (e.g. "Labels"), as a user clicks it.
 # Folded sections hide their controls, and Shiny does not fill outputs that
-# are hidden.
+# are hidden. The open sections are an input (kept with saved work): the
+# server answers it with a message that has no output values, and an
+# `app$set_inputs()` started before that answer comes takes it for the
+# outputs it waits for and returns before the figure is drawn again. So this
+# waits until the server is idle.
 open_section <- function(app, title) {
   app$run_js(sprintf(
     "Array.from(document.querySelectorAll('#figure-sections .accordion-button')).find(b => b.innerText.trim() === '%s').click()",
@@ -309,6 +313,7 @@ open_section <- function(app, title) {
     "Array.from(document.querySelectorAll('#figure-sections .accordion-item')).some(i => i.querySelector('.accordion-button').innerText.trim() === '%s' && i.querySelector('.accordion-collapse.show'))",
     title
   ))
+  app$wait_for_idle(timeout = 60000)
 }
 
 # Wait until the figure's settings pass a check, e.g.
