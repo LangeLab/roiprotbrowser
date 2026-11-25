@@ -78,6 +78,163 @@ test_that("a reply still waiting when the user goes back to a feature stays with
   })
 })
 
+test_that("the marker's controls set its settings; an empty field is no marker (#39)", {
+  testServer(mod_figure_server, args = figure_server_args(), {
+    session$setInputs(feature = "Vim", marker_feature = "")
+    session$elapse(700)
+    expect_true(is.na(settings()$view$marker_feature))
+    expect_identical(marker_type(), "")
+
+    session$setInputs(
+      marker_feature = "Gls", marker_shape = "triangle", marker_size_pt = 9, marker_outline = TRUE,
+      marker_outline_color = "#FFFFFF", marker_number_palette = "PuOr", marker_reverse_palette = TRUE,
+      marker_category_palette = "Dark2"
+    )
+    session$elapse(700)
+    s <- settings()
+    expect_identical(s$view$feature, "Vim")
+    expect_identical(s$view$marker_feature, "Gls")
+    expect_identical(marker_type(), "number")
+    expect_identical(s$style$marker_shape, "triangle")
+    expect_identical(s$style$marker_size_pt, 9)
+    expect_identical(s$style$marker_outline_color, "#FFFFFF")
+    expect_identical(s$style$marker_number_palette, "PuOr")
+    expect_true(s$style$marker_reverse_palette)
+    expect_identical(s$style$marker_category_palette, "Dark2")
+
+    # no outline: the box off
+    session$setInputs(marker_outline = FALSE)
+    expect_true(is.na(settings()$style$marker_outline_color))
+    # a category feature
+    session$setInputs(marker_feature = "Grade")
+    expect_identical(marker_type(), "category")
+    # emptied: no marker
+    session$setInputs(marker_feature = "")
+    expect_true(is.na(settings()$view$marker_feature))
+  })
+})
+
+test_that("the marker's range and title fields are its feature's, the same as when it colors the ROIs (#39)", {
+  testServer(mod_figure_server, args = figure_server_args(), {
+    session$setInputs(
+      feature = "Vim", color_min = NA, color_max = NA, legend_title = "",
+      marker_feature = "Gls", marker_color_min = NA, marker_color_max = NA, marker_legend_title = ""
+    )
+    session$elapse(700)
+    expect_identical(marker_range_fields$feature(), "Gls")
+    expect_identical(marker_title_feature(), "Gls")
+
+    # typed in the marker's fields: Gls's range and title
+    session$setInputs(marker_color_min = 5, marker_color_max = 15, marker_legend_title = "pS72 / Gls")
+    session$elapse(700)
+    expect_identical(color_range(), list(Gls = list(min = 5, max = 15)))
+    expect_identical(legend_titles(), list(Gls = "pS72 / Gls"))
+    s <- settings()
+    expect_identical(s$color_range$Gls, list(min = 5, max = 15))
+    expect_identical(legend_title(s, "Gls"), "pS72 / Gls")
+    # the fill's fields are still Vim's
+    expect_identical(range_feature(), "Vim")
+    expect_identical(title_feature(), "Vim")
+
+    # Gls colors the ROIs: its fields there are filled for Gls, and its
+    # range and title stay
+    session$setInputs(feature = "Gls", marker_feature = "")
+    expect_identical(range_feature(), "Gls")
+    expect_identical(title_feature(), "Gls")
+    expect_true(is.na(marker_range_fields$feature()))
+    session$setInputs(color_min = 5L, color_max = 15L, legend_title = "pS72 / Gls")
+    session$elapse(700)
+    expect_identical(color_range(), list(Gls = list(min = 5, max = 15)))
+    expect_identical(legend_titles(), list(Gls = "pS72 / Gls"))
+  })
+})
+
+test_that("a marker feature renamed with the features waits for its new name; the same name does not wait (#39)", {
+  d <- reactiveVal(fixture_dataset())
+  parts <- fixture_parts()
+  args <- list(dataset = d, messages = reactive(new_messages()), image = reactive(parts$image))
+  renamed <- function(dataset, from, to) {
+    names(dataset$features)[names(dataset$features) == from] <- to
+    for (part in c("feature_keys", "feature_labels", "column_types")) {
+      names(dataset[[part]])[names(dataset[[part]]) == from] <- to
+    }
+    dataset$feature_labels[[to]] <- to
+    dataset
+  }
+  testServer(mod_figure_server, args = args, {
+    session$setInputs(feature = "Vim", marker_feature = "Gls")
+    expect_identical(settings()$view$marker_feature, "Gls")
+
+    # a new feature list with Gls in it: sent again with Gls, no waiting,
+    # and taking the marker away works
+    more <- d()
+    more$features$Extra <- 1
+    more$feature_keys[["Extra"]] <- "Extra"
+    more$feature_labels[["Extra"]] <- "Extra"
+    more$column_types[["Extra"]] <- "number"
+    d(more)
+    session$flushReact()
+    expect_identical(marker_feature(), "Gls")
+    session$setInputs(marker_feature = "")
+    expect_true(is.na(settings()$view$marker_feature))
+
+    # Gls renamed (its key stays): the field has the old name until the new
+    # one comes back, and the figure waits meanwhile, also if the field is
+    # empty for a moment
+    session$setInputs(marker_feature = "Gls")
+    d(renamed(d(), "Gls", "GLS_HUMAN"))
+    session$flushReact()
+    expect_error(marker_feature(), class = "shiny.silent.error")
+    session$setInputs(marker_feature = "")
+    expect_error(marker_feature(), class = "shiny.silent.error")
+    session$setInputs(marker_feature = "GLS_HUMAN")
+    expect_identical(settings()$view$marker_feature, "GLS_HUMAN")
+    # then taken away by the user: no marker
+    session$setInputs(marker_feature = "")
+    expect_true(is.na(settings()$view$marker_feature))
+  })
+})
+
+test_that("the figure's layout counts the marker's legend (#39)", {
+  testServer(mod_figure_server, args = figure_server_args(), {
+    session$setInputs(feature = "Vim", width_mm = 120, height_auto = TRUE, marker_feature = "")
+    session$elapse(700)
+    without <- fitted_height()
+    session$setInputs(marker_feature = "Grade")
+    session$elapse(700)
+    expect_identical(layout_settings(list(width_mm = 120))$view$marker_feature, "Grade")
+    expect_lt(fitted_height(), without) # the legend is wider: less room for the image
+  })
+})
+
+test_that("a size the app wrote is known when the browser sends it back, however late; a typed one is not (#24)", {
+  written <- numeric()
+  local_mocked_bindings(updateNumericInput = function(session, inputId, label = NULL, value = NULL, min = NULL, max = NULL, step = NULL) {
+    if (inputId == "height_mm") written <<- c(written, value)
+  }, .package = "roiprotbrowser")
+  testServer(mod_figure_server, args = figure_server_args(), {
+    written <<- numeric()
+    # several writes while the app is busy, the replies all late, in order
+    height_field$write(150)
+    height_field$write(150) # the same value is not written twice in a row
+    height_field$write(160)
+    height_field$write(170)
+    expect_identical(written, c(150, 160, 170))
+    Sys.sleep(5.5) # longer than the 5 s the app used to wait for a reply
+    expect_false(height_field$typed(150))
+    expect_false(height_field$typed(160))
+    expect_false(height_field$typed(170))
+    # a value the app did not write is typed, and kept
+    expect_true(height_field$typed(165))
+    expect_identical(height_field$kept(), 165)
+    # once answered, a write is no longer waiting: the same value typed again
+    # later is typed
+    height_field$write(180)
+    expect_false(height_field$typed(180))
+    expect_true(height_field$typed(170))
+  })
+})
+
 test_that("a label text typed just before the dataset is made again is kept (#24)", {
   # what the app writes into the label text field, which the browser then
   # sends back

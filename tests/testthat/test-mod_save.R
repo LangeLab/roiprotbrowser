@@ -11,11 +11,13 @@ test_that("every saved style and label setting has a control in the page to put 
   # the style settings put back elsewhere: the width and height (with the
   # ratio lock), and the dpi and file format by the export
   by_export <- c("dpi", "export_format")
-  # the marker's settings get their controls with #39's next box
-  marker <- grep("^marker_", names(figure_settings()$style), value = TRUE)
+  # the marker's outline: a box and a color, as the label outline (#39)
   expect_setequal(
-    c(names(style_controls()$style), "width_mm", "height_mm", by_export, marker), names(figure_settings()$style)
+    c(names(style_controls()$style), "width_mm", "height_mm", by_export, "marker_outline_color"),
+    names(figure_settings()$style)
   )
+  expect_true(has_input("figure-marker_outline"))
+  expect_true(has_input("figure-marker_outline_color"))
   expect_true(has_input("figure-width_mm"))
   expect_true(has_input("figure-height_mm"))
   for (id in by_export) expect_true(has_input(paste0("export-", id)), label = id)
@@ -42,6 +44,19 @@ test_that("a style file sets only the look", {
   ids <- vapply(saved_controls(list(labels = s$labels)), `[[`, "", "id")
   expect_true("label_halo" %in% ids)
   expect_false("label_halo_color" %in% ids)
+  # the marker's outline (#39): the same, with its shape and palettes
+  marker <- function(style) {
+    controls <- saved_controls(list(style = figure_settings(style = style)$style))
+    stats::setNames(lapply(controls, `[[`, "value"), vapply(controls, `[[`, "", "id"))
+  }
+  none <- marker(list(marker_outline_color = NA))
+  expect_false(none$marker_outline)
+  expect_false("marker_outline_color" %in% names(none))
+  white <- marker(list(marker_outline_color = "white", marker_shape = "diamond", marker_number_palette = "PuOr"))
+  expect_true(white$marker_outline)
+  expect_identical(white$marker_outline_color, "white")
+  expect_identical(white$marker_shape, "diamond")
+  expect_identical(white$marker_number_palette, "PuOr")
 })
 
 test_that("saved files are named by what they hold and the day", {

@@ -154,6 +154,8 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
           range_feature(rename_features(range_feature(), renamed))
           legend_titles(rename_features(legend_titles(), renamed, names_of = TRUE))
           title_feature(rename_features(title_feature(), renamed))
+          marker_range_fields$feature(rename_features(marker_range_fields$feature(), renamed))
+          marker_title_feature(rename_features(marker_title_feature(), renamed))
           column_types(rename_features(column_types(), renamed, names_of = TRUE))
           back_to(rename_features(back_to(), renamed))
           jumped_to(rename_features(jumped_to(), renamed))
@@ -257,34 +259,46 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # another feature is shown, not each time the dataset is made again
     # with the same one (e.g. by the number or category switch): a range
     # typed just before, still in its 600 ms wait, would be emptied (#38)
+    # The same for the marker's fields (#39): one range per feature, so a
+    # feature has the same range as the fill or as the marker.
     color_range <- reactiveVal(list())
-    range_feature <- reactiveVal(NA_character_)
-    fill_range <- function(f) {
-      range <- as_range(if (!is.na(f)) color_range()[[f]])
-      range_feature(f)
-      updateNumericInput(session, "color_min", value = range$min)
-      updateNumericInput(session, "color_max", value = range$max)
+    range_fields <- function(min_id, max_id, shown) {
+      for_feature <- reactiveVal(NA_character_)
+      fill <- function(f) {
+        range <- as_range(if (!is.na(f)) color_range()[[f]])
+        for_feature(f)
+        updateNumericInput(session, min_id, value = range$min)
+        updateNumericInput(session, max_id, value = range$max)
+      }
+      observeEvent(shown(), {
+        if (!identical(shown(), for_feature())) fill(shown())
+      }, priority = 200)
+      typed_range <- debounce(reactive(list(
+        min = input[[min_id]], max = input[[max_id]], feature = isolate(for_feature())
+      )), 600)
+      observeEvent(typed_range(), {
+        f <- typed_range()$feature
+        range <- as_range(typed_range())
+        if (is.na(f)) return()
+        ranges <- color_range()
+        ranges[[f]] <- if (all(is.na(unlist(range)))) NULL else range
+        color_range(ranges)
+      }, ignoreInit = TRUE)
+      list(feature = for_feature, fill = fill)
     }
-    observeEvent(feature(), {
-      if (!identical(feature(), range_feature())) fill_range(feature())
-    }, priority = 200)
-    typed_range <- debounce(reactive(list(
-      min = input$color_min, max = input$color_max, feature = isolate(range_feature())
-    )), 600)
-    observeEvent(typed_range(), {
-      f <- typed_range()$feature
-      range <- as_range(typed_range())
-      if (is.na(f)) return()
-      ranges <- color_range()
-      ranges[[f]] <- if (all(is.na(unlist(range)))) NULL else range
-      color_range(ranges)
-    }, ignoreInit = TRUE)
-    output$color_range_help <- renderUI({
-      d <- dataset()
-      values <- if (is.null(d) || is.na(feature())) NULL else d$features[[feature()]]
-      range <- if (is.numeric(values) && !all(is.na(values))) range(values, na.rm = TRUE)
-      helpText(text_color_range_help(range))
-    })
+    range_help <- function(shown) {
+      renderUI({
+        d <- dataset()
+        f <- shown()
+        values <- if (is.null(d) || is.na(f)) NULL else d$features[[f]]
+        range <- if (is.numeric(values) && !all(is.na(values))) range(values, na.rm = TRUE)
+        helpText(text_color_range_help(range))
+      })
+    }
+    fill_range_fields <- range_fields("color_min", "color_max", feature)
+    range_feature <- fill_range_fields$feature
+    fill_range <- fill_range_fields$fill
+    output$color_range_help <- range_help(feature)
 
     # ---- legend title, kept per feature ----
     # the field shows the feature's edited title (empty, with the feature's
@@ -294,28 +308,94 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # typed title belongs to the feature the field was filled for when the
     # browser sent it. Also as for the color range, the field is not filled
     # again when the dataset is made again with the same feature (#38)
+    # The same for the marker's field (#39): one title per feature.
     legend_titles <- reactiveVal(list())
     refill_title <- reactiveVal(0)
-    title_feature <- reactiveVal(NA_character_)
-    refilled <- 0
+    title_field <- function(id, shown) {
+      for_feature <- reactiveVal(NA_character_)
+      refilled <- 0
+      observe({
+        f <- shown()
+        n <- refill_title()
+        if (identical(f, isolate(for_feature())) && n == refilled) return()
+        refilled <<- n
+        for_feature(f)
+        title <- if (is.na(f)) "" else isolate(legend_titles())[[f]] %||% ""
+        updateTextInput(session, id, value = title, placeholder = if (is.na(f)) "" else f)
+      }, priority = 200) # before debounce() reads the field, as for the color range
+      typed_title <- debounce(reactive(list(text = input[[id]], feature = isolate(for_feature()))), 600)
+      observeEvent(typed_title(), {
+        f <- typed_title()$feature
+        text <- typed_title()$text
+        titles <- legend_titles()
+        if (is.na(f) || is.null(text) || identical(text, titles[[f]] %||% "")) return()
+        titles[[f]] <- if (nzchar(trimws(text))) text else NULL
+        legend_titles(titles)
+      }, ignoreInit = TRUE)
+      for_feature
+    }
+    title_feature <- title_field("legend_title", feature)
+
+    # ---- the marker: a second feature (#39) ----
+    # its own search over every feature (the feature table's filter does not
+    # narrow it), with no marker as long as it is empty. The list is sent
+    # again only when the features change; the feature picked stays (also
+    # renamed, as for the feature). While the list is on its way with a
+    # renamed feature picked, the field still has the old name, or is empty
+    # for a moment: that is not "no marker", so the figure waits (as for the
+    # feature, #35). Only for a new name: with the name the field already
+    # has, the browser may send nothing back, and the wait would never end
+    # (a marker taken away by the user would not be)
+    # (and while a new list is not sent yet: `marker_lists` counts the lists
+    # sent, so the marker is looked at again once it is)
+    marker_sent <- NULL
+    marker_keys <- NULL
+    marker_waiting_for <- NA_character_
+    marker_lists <- reactiveVal(0L)
     observe({
-      f <- feature()
-      n <- refill_title()
-      if (identical(f, isolate(title_feature())) && n == refilled) return()
-      refilled <<- n
-      title_feature(f)
-      title <- if (is.na(f)) "" else isolate(legend_titles())[[f]] %||% ""
-      updateTextInput(session, "legend_title", value = title, placeholder = if (is.na(f)) "" else f)
-    }, priority = 200) # before debounce() reads the field, as for the color range
-    typed_title <- debounce(reactive(list(text = input$legend_title, feature = isolate(title_feature()))), 600)
-    observeEvent(typed_title(), {
-      f <- typed_title()$feature
-      text <- typed_title()$text
-      titles <- legend_titles()
-      if (is.na(f) || is.null(text) || identical(text, titles[[f]] %||% "")) return()
-      titles[[f]] <- if (nzchar(trimws(text))) text else NULL
-      legend_titles(titles)
-    }, ignoreInit = TRUE)
+      d <- dataset()
+      choices <- feature_choices(d)
+      if (identical(choices, marker_sent)) return()
+      renamed <- renamed_features(marker_keys, d$feature_keys)
+      current <- rename_features(isolate(input$marker_feature), renamed)
+      selected <- if (isTRUE(current %in% unname(choices))) current else character()
+      send_marker_features(choices, selected)
+      marker_sent <<- choices
+      marker_keys <<- d$feature_keys
+      marker_lists(isolate(marker_lists()) + 1L)
+    })
+    send_marker_features <- function(choices, selected) {
+      updateSelectizeInput(session, "marker_feature", choices = choices, selected = selected, server = TRUE)
+      new_name <- length(selected) == 1 && !identical(selected, isolate(input$marker_feature))
+      marker_waiting_for <<- if (new_name) selected else NA_character_
+    }
+    marker_feature <- reactive({
+      marker_lists()
+      d <- dataset()
+      features <- names(d$features)
+      req(length(features) == 0 || identical(feature_choices(d), marker_sent), cancelOutput = TRUE)
+      f <- input$marker_feature
+      if (isTRUE(f %in% features)) {
+        marker_waiting_for <<- NA_character_
+        return(f)
+      }
+      req(!isTRUE(marker_waiting_for %in% features), cancelOutput = TRUE)
+      NA_character_
+    })
+    # the marker shown, or the one on its way (see feature_now())
+    marker_now <- function() {
+      tryCatch(marker_feature(), shiny.silent.error = function(e) marker_waiting_for)
+    }
+    marker_type <- reactive({
+      d <- dataset()
+      m <- marker_feature()
+      if (is.null(d) || is.na(m)) "" else d$column_types[[m]]
+    })
+    output$marker_type <- marker_type
+    outputOptions(output, "marker_type", suspendWhenHidden = FALSE)
+    marker_range_fields <- range_fields("marker_color_min", "marker_color_max", marker_feature)
+    output$marker_color_range_help <- range_help(marker_feature)
+    marker_title_feature <- title_field("marker_legend_title", marker_feature)
 
     # ---- labels: edited texts per ROI ID ----
     label_edits <- reactiveVal(list())
@@ -419,22 +499,30 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     typed <- debounce(reactive(list(
       outline_width_pt = input$outline_width_pt, scale_bar_um = input$scale_bar_um,
       font_size_pt = input$font_size_pt, width_mm = input$width_mm,
-      label_font_size_pt = input$label_font_size_pt, label_seed = input$label_seed
+      label_font_size_pt = input$label_font_size_pt, label_seed = input$label_seed,
+      marker_size_pt = input$marker_size_pt
     )), 600)
 
     # ---- the figure size: with the ratio locked, the size typed last stays
     # and the other follows the image's shape (#17) ----
     typed_height <- debounce(reactive(input$height_mm), 600)
-    # the settings that change the layout: the image's shape, the legend,
-    # the fonts, and the size given (`size`: width_mm or height_mm)
+    # the settings that change the layout: the image's shape, the legends
+    # (the marker's too), the fonts, and the size given (`size`: width_mm
+    # or height_mm)
     layout_settings <- function(size) {
       f <- feature()
+      m <- marker_feature()
+      shown <- stats::na.omit(c(f, m))
       ranges <- color_range()
+      titles <- legend_titles()
       app_settings(
-        view = list(feature = f, crop = crop()),
-        style = c(list(legend = input$legend, font = input$font, font_size_pt = typed()$font_size_pt), size),
-        color_range = if (is.na(f)) list() else ranges[intersect(f, names(ranges))],
-        legend_titles = if (is.na(f)) list() else legend_titles()[intersect(f, names(legend_titles()))]
+        view = list(feature = f, marker_feature = m, crop = crop()),
+        style = c(list(
+          legend = input$legend, font = input$font, font_size_pt = typed()$font_size_pt,
+          marker_shape = input$marker_shape, marker_size_pt = typed()$marker_size_pt
+        ), size),
+        color_range = ranges[intersect(shown, names(ranges))],
+        legend_titles = titles[intersect(shown, names(titles))]
       )$settings
     }
     fitted_height <- reactive({
@@ -456,32 +544,45 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     size_kept <- reactiveVal("width")
     follows <- function(size) height_auto() && size_kept() != size
 
-    # Sizes the app wrote into a field, with the time: the browser sends each
-    # one back within moments, and it is not taken for a typed one. A fitted
-    # size that reaches the browser just after the user typed one is put
-    # back to the typed one.
+    # Sizes the app wrote into a field that the browser has not sent back
+    # yet, in order: the browser sends each one back, and it is not taken
+    # for a typed one. A value that comes back is the browser's reply to
+    # that write; the writes before it are answered too (the browser sends
+    # them in order). How long a reply takes does not matter: while the app
+    # is busy (e.g. putting saved work back, each part working out the sizes
+    # again), replies can wait several seconds, and one taken for a typed
+    # size would swap the size kept, and the app would then write the other
+    # field, and so on (#24, #39). Writes older than a minute no longer
+    # count, so a typed value is never taken for a reply that never came
+    # (the browser sends nothing back when the field already had the value).
+    # The same value is not written twice in a row. A fitted size that
+    # reaches the browser just after the user typed one is put back to the
+    # typed one.
     size_field <- function(size) {
       input_id <- paste0(size, "_mm")
-      sent <- list()
+      waiting <- list() # each list(value, time)
       kept <- reactiveVal(NULL)
+      send <- function(value) {
+        waiting <<- utils::tail(c(waiting, list(list(value = value, time = Sys.time()))), 50)
+        updateNumericInput(session, input_id, value = value)
+      }
       list(
         kept = kept,
         write = function(value) {
-          sent <<- c(sent, list(list(value = value, time = Sys.time())))
-          if (length(sent) > 10) sent <<- sent[-1]
-          updateNumericInput(session, input_id, value = value)
+          last <- if (length(waiting) > 0) waiting[[length(waiting)]]$value
+          if (!isTRUE(last == value)) send(value)
         },
         # a value from the browser; TRUE when the user typed it
         typed = function(value) {
-          own <- any(vapply(sent, function(h) {
-            isTRUE(h$value == value) && difftime(Sys.time(), h$time, units = "secs") < 5
-          }, logical(1)))
-          if (own) {
-            if (!follows(size) && !is.null(kept()) && !isTRUE(kept() == value)) {
-              updateNumericInput(session, input_id, value = kept())
-            }
+          recent <- vapply(waiting, function(w) difftime(Sys.time(), w$time, units = "secs") < 60, logical(1))
+          waiting <<- waiting[recent]
+          reply <- match(TRUE, vapply(waiting, function(w) isTRUE(w$value == value), logical(1)))
+          if (!is.na(reply)) {
+            waiting <<- waiting[-seq_len(reply)]
+            if (!follows(size) && !is.null(kept()) && !isTRUE(kept() == value)) send(kept())
             return(FALSE)
           }
+          waiting <<- list()
           kept(value)
           TRUE
         }
@@ -517,7 +618,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     built <- reactive({
       t <- typed()
       app_settings(
-        view = list(feature = feature(), crop = crop()),
+        view = list(feature = feature(), marker_feature = marker_feature(), crop = crop()),
         style = list(
           # set by the browser: a change does not draw the figure again
           image_opacity = if (by_link) isolate(input$image_opacity) else input$image_opacity,
@@ -526,7 +627,12 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
           outline_width_pt = t$outline_width_pt, show_no_id = input$show_no_id,
           number_palette = input$number_palette, reverse_palette = input$reverse_palette,
           category_palette = input$category_palette, missing_color = input$missing_color,
-          hide_missing = input$hide_missing, legend = input$legend, scale_bar = input$scale_bar, scale_bar_um = t$scale_bar_um,
+          hide_missing = input$hide_missing,
+          marker_shape = input$marker_shape, marker_size_pt = t$marker_size_pt,
+          marker_outline_color = if (isFALSE(input$marker_outline)) NA_character_ else input$marker_outline_color,
+          marker_number_palette = input$marker_number_palette, marker_reverse_palette = input$marker_reverse_palette,
+          marker_category_palette = input$marker_category_palette,
+          legend = input$legend, scale_bar = input$scale_bar, scale_bar_um = t$scale_bar_um,
           scale_bar_position = input$scale_bar_position, scale_bar_color = input$scale_bar_color,
           font = input$font, font_size_pt = t$font_size_pt, width_mm = width(), height_mm = height()
         ),
@@ -580,6 +686,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       # the saved feature's range comes in when it is shown
       color_range(content$color_range)
       fill_range(feature_now())
+      marker_range_fields$fill(marker_now())
       legend_titles(content$legend_titles)
       refill_title(refill_title() + 1)
       label_edits(content$labels$texts)

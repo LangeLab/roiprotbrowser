@@ -63,6 +63,14 @@ text_ratio_lock_label <- function() {
   "Lock the ratio to the image"
 }
 
+text_marker_help <- function() {
+  paste(
+    "A marker inside each ROI with a value for this feature, colored by that value, e.g. a phosphosite",
+    "normalized to its protein next to the protein coloring the ROIs. No value, no marker.",
+    "Its color range and legend title are the feature's own, as when it colors the ROIs."
+  )
+}
+
 text_legend_title_help <- function() {
   "Kept for each feature. Leave empty to use the feature's name."
 }

@@ -64,6 +64,53 @@ test_that("the legend title is edited per feature; empty gives the feature's nam
   app$wait_for_js("!document.getElementById('figure-figure').innerText.includes('Vimentin')")
 })
 
+test_that("a second feature shows as a marker, with its own palette, range and legend title (#39)", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  open_section(app, "Marker (a second feature)")
+  markers <- function() app$get_js("document.querySelectorAll('#figure-figure svg circle[data-id]').length")
+  none <- function(x) length(x) == 0 || is.na(x)
+  expect_identical(markers(), 0L)
+  expect_false(is_shown(app, "figure-marker_shape"))
+
+  # Gls has a value for roi_1, 2, 3 and 5: a dot and its outline in each
+  app$set_inputs(`figure-marker_feature` = "Gls")
+  wait_for_settings(app, function(s) identical(s$view$marker_feature, "Gls"))
+  app$wait_for_js("document.querySelectorAll('#figure-figure svg circle[data-id]').length === 8")
+  expect_true(is_shown(app, "figure-marker_number_palette"))
+  expect_true(is_shown(app, "figure-marker_shape"))
+  expect_false(is_shown(app, "figure-marker_category_palette"))
+  wait_for_figure_text(app, "Gls")
+
+  # its own range and title, kept for Gls
+  app$set_inputs(`figure-marker_color_min` = 0, `figure-marker_color_max` = 20, `figure-marker_legend_title` = "Gls site")
+  wait_for_figure_text(app, "Gls site")
+  wait_for_settings(app, function(s) identical(s$color_range, list(Gls = list(min = 0L, max = 20L))) ||
+    identical(s$color_range, list(Gls = list(min = 0, max = 20))))
+  expect_identical(app$get_value(export = "figure-settings")$legend_titles, list(Gls = "Gls site"))
+  # the fill's fields are still Vim's
+  expect_identical(app$get_js("document.getElementById('figure-color_min').value"), "")
+
+  # a triangle, no outline: one shape per ROI
+  app$set_inputs(`figure-marker_shape` = "triangle", `figure-marker_outline` = FALSE)
+  wait_for_settings(app, function(s) s$style$marker_shape == "triangle" && none(s$style$marker_outline_color))
+  app$wait_for_js("document.querySelectorAll('#figure-figure svg circle[data-id]').length === 0")
+
+  # a category feature: its palette shows
+  app$set_inputs(`figure-marker_feature` = "Grade")
+  app$wait_for_js("document.getElementById('figure-marker_category_palette').closest('.shiny-input-container').offsetParent !== null")
+  expect_false(is_shown(app, "figure-marker_number_palette"))
+
+  # taken away: no marker
+  app$set_inputs(`figure-marker_feature` = "")
+  wait_for_settings(app, function(s) none(s$view$marker_feature))
+  expect_false(is_shown(app, "figure-marker_shape"))
+
+  # none of this sent the image again
+  expect_identical(app$get_value(export = "figure-image_links"), 1L)
+})
+
 test_that("ROIs without a value can be hidden, and the missing-value color is then hidden too", {
   app <- start_app()
   upload_all_fixtures(app)

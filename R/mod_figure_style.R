@@ -22,8 +22,9 @@ mod_figure_size_ui <- function(id) {
 
 #' The figure's style controls
 #'
-#' Sections that fold open, in the sidebar: colors, ROIs, image, legend
-#' and scale bar, text, labels, and crop (the size is in the Export
+#' Sections that fold open, in the sidebar: colors, the marker (a second
+#' feature, #39), ROIs, image, legend and scale bar, text, labels, and
+#' crop (the size is in the Export
 #' section, see `mod_figure_size_ui()`). They share the module ID of
 #' `mod_figure_ui()`; the server part is in `mod_figure_server()`. Every
 #' control starts at the default of [figure_settings()].
@@ -61,6 +62,47 @@ mod_figure_style_ui <- function(id) {
         color_input(ns("missing_color"), "ROIs without a value", style$missing_color)
       ),
       checkboxInput(ns("hide_missing"), "Hide ROIs without a value", style$hide_missing)
+    ),
+    bslib::accordion_panel(
+      "Marker (a second feature)",
+      selectizeInput(
+        ns("marker_feature"), "Second feature", choices = NULL,
+        options = list(placeholder = "None (type to search)", plugins = list("clear_button"))
+      ),
+      helpText(text_marker_help()),
+      conditionalPanel(
+        "output.marker_type == 'number'", ns = ns,
+        selectInput(
+          ns("marker_number_palette"), "Palette",
+          choices = marker_number_palette_choices(), selected = style$marker_number_palette
+        ),
+        checkboxInput(ns("marker_reverse_palette"), "Reverse the palette", style$marker_reverse_palette),
+        two(
+          numericInput(ns("marker_color_min"), "Min", value = NA),
+          numericInput(ns("marker_color_max"), "Max", value = NA)
+        ),
+        uiOutput(ns("marker_color_range_help"))
+      ),
+      conditionalPanel(
+        "output.marker_type == 'category'", ns = ns,
+        selectInput(
+          ns("marker_category_palette"), "Palette",
+          choices = names(category_palettes()), selected = style$marker_category_palette
+        )
+      ),
+      conditionalPanel(
+        "output.marker_type != ''", ns = ns,
+        two(
+          selectInput(ns("marker_shape"), "Shape", choices = marker_shape_choices(), selected = style$marker_shape),
+          numericInput(ns("marker_size_pt"), "Size (pt)", value = style$marker_size_pt, min = 1, max = 30)
+        ),
+        two(
+          color_input(ns("marker_outline_color"), "Outline color", color_code(style$marker_outline_color %|NA|% "grey10")),
+          checkboxInput(ns("marker_outline"), "Outline", !is.na(style$marker_outline_color))
+        ),
+        textInput(ns("marker_legend_title"), "Legend title"),
+        helpText(text_legend_title_help())
+      )
     ),
     bslib::accordion_panel(
       "ROIs",
@@ -160,6 +202,21 @@ font_choices <- function() {
   fonts
 }
 
+#' The marker's number palettes for a drop-down: "auto" first, then the
+#' palettes in their groups
+#' @noRd
+marker_number_palette_choices <- function() {
+  c(list("Automatic" = c("Auto: blue-red around 0, or viridis" = "auto")),
+    number_palette_choices())
+}
+
+#' The marker's shapes for a drop-down
+#' @noRd
+marker_shape_choices <- function() {
+  shapes <- names(marker_shapes())
+  stats::setNames(shapes, paste0(toupper(substring(shapes, 1, 1)), substring(shapes, 2)))
+}
+
 #' A color picker that also takes typed color names and codes
 #' @noRd
 color_input <- function(id, label, value) {
@@ -202,8 +259,9 @@ crop_view_button <- function(id, figure_id) {
 #'
 #' For putting saved work back: for each setting in `style` and `labels`,
 #' the control's ID and kind ("slider", "color", "checkbox", "number" or
-#' "select"). The width and height (with the ratio lock), the label
-#' outline, the edited label texts and the legend titles are put back by
+#' "select"). The label and marker outlines (a box and a color) by
+#' `saved_controls()`; the width and height (with the ratio lock), the
+#' edited label texts and the legend titles are put back by
 #' `mod_figure_server()` itself; the dpi and the file format by
 #' `mod_export_server()`.
 #' @noRd
@@ -213,7 +271,10 @@ style_controls <- function() {
       image_opacity = "slider", background_color = "color", invert = "checkbox", grayscale = "checkbox",
       roi_opacity = "slider", outline_color = "color", outline_width_pt = "number", show_no_id = "checkbox",
       number_palette = "select", reverse_palette = "checkbox", category_palette = "select",
-      missing_color = "color", hide_missing = "checkbox", legend = "checkbox", scale_bar = "checkbox", scale_bar_um = "number",
+      missing_color = "color", hide_missing = "checkbox",
+      marker_shape = "select", marker_size_pt = "number", marker_number_palette = "select",
+      marker_reverse_palette = "checkbox", marker_category_palette = "select",
+      legend = "checkbox", scale_bar = "checkbox", scale_bar_um = "number",
       scale_bar_position = "select", scale_bar_color = "color", font = "select", font_size_pt = "number"
     ),
     labels = list(
@@ -238,6 +299,13 @@ saved_controls <- function(content) {
   for (name in intersect(names(controls$labels), names(content$labels))) {
     control <- controls$labels[[name]]
     out <- c(out, list(list(id = control[1], kind = control[2], value = content$labels[[name]])))
+  }
+  # the marker's outline: a box, and its color when there is one (as the
+  # label outline)
+  if ("marker_outline_color" %in% names(content$style)) {
+    outline <- content$style$marker_outline_color
+    out <- c(out, list(list(id = "marker_outline", kind = "checkbox", value = !is.na(outline))))
+    if (!is.na(outline)) out <- c(out, list(list(id = "marker_outline_color", kind = "color", value = outline)))
   }
   if ("halo_color" %in% names(content$labels)) {
     halo <- content$labels$halo_color
