@@ -17,7 +17,7 @@
     </aside></div>
   A row can also have no boxes: end it with </div></div> right after the
   text.
-  The six numbered sections open and close, and start closed. Each is
+  The seven numbered sections open and close, and start closed. Each is
   wrapped in <details>, with its heading and a short line about it in
   the <summary> (in HTML, as the heading is not Markdown there):
     <details class="roiprot-section">
@@ -81,7 +81,7 @@
 
 # Prepare your files
 
-You need three or four files. Export them once per image, and you're set. Or, if your data is already a SpatialData object, one file instead: see section 5. Have results of your own analysis, e.g. p-values? Add them as a feature metadata table: see section 6.
+You need three or four files. Export them once per image, and you're set. Or, if your data is already a SpatialData object, one file instead: see section 5. Have results of your own analysis, e.g. p-values? Add them as a feature metadata table: see section 6. Global and phospho data from the same ROIs? One table for both: see section 7.
 
 | File | What it is | Needed? |
 | --- | --- | --- |
@@ -405,6 +405,55 @@ write.csv(results, "limma_results.csv")
 <code>Notaprotein</code><span aria-hidden="true"></span><span class="roiprot-link-ids-none">no feature: listed for you</span>
 </div>
 <p class="roiprot-box-note">By its name, or for a Spectronaut report also by its protein group, gene or protein name.</p>
+</div>
+</aside></div>
+</details>
+
+<details class="roiprot-section">
+<summary><h2>7. Global and phospho from the same ROIs</h2><span class="roiprot-section-gist">Proteins and phosphosites in one table, with each site normalized to its protein, to show a protein and its site on one figure.</span></summary>
+<div class="roiprot-row"><div class="roiprot-main">
+
+Measured the same ROIs with global proteomics and phosphoproteomics? Put both in **one feature table** (your own table, Option A in section 4): one row per ROI, and **one column each**, with names that tell them apart:
+
+- **the protein**, e.g. `Vim`;
+- **the site**, e.g. `Vim_S72`;
+- **the site normalized to its protein**, e.g. `Vim_S72_norm`: how much the site changes beyond what its protein's amount explains. This is the usual way to put phospho and global data together.
+
+| ROI | Vim | Vim_S72 | Vim_S72_norm |
+| --- | --- | --- | --- |
+| Middle_1 | 21.4 | 15.2 | -6.2 |
+| Middle_2 | 20.9 | 15.9 | -5.0 |
+| Edge_1 | 22.0 | | |
+
+**The normalized column**, in R, from the values as measured:
+
+```r
+table$Vim_S72_norm <- log2(table$Vim_S72) - log2(table$Vim)
+```
+
+Already log2? Then it's `table$Vim_S72 - table$Vim`.
+
+**Good to know:**
+
+- **Leave sites that were not detected empty.** Don't fill them in (impute): an empty cell is "no value". Whether a site is detected also depends on how deeply each ROI was measured, so a missing site doesn't mean no phosphorylation.
+- **Proteins and sites on the same scale**, e.g. all log2. **Show log2 values** works only for a Spectronaut report, so in your own table, put in the log2 values yourself. The normalized site is a log2 ratio already.
+- **The ROI column has the QuPath ROI names.** The sample names of the two runs often differ from them (e.g. a run ending in `IF-M1` for the ROI `Middle_1`): rename the samples to the ROI names before you join the two tables.
+- **Optional: the number of sites detected per ROI**, as a column of its own (e.g. `n_sites`). Color the ROIs by it to check how deeply each ROI was measured.
+- **In the feature metadata table** (section 6), a `Type` column (protein or phosphosite) and a `Gene` column let you filter, e.g. only the sites, or only one gene.
+
+**In the app:** color the ROIs by the protein under **View › Feature**, and show the normalized site as a **marker** inside each ROI, under **Style › Marker (a second feature)**. The marker is colored by its value (by default blue below 0 and red above, with 0 in the middle) and shows only where the site has a value. Hover over or click an ROI for both values. In a batch export, every figure has the same marker.
+
+</div><aside class="roiprot-aside">
+<div class="roiprot-box">
+<div class="roiprot-box-label">Example workflow</div>
+<h4>From global and phospho to one figure</h4>
+<ol class="roiprot-flow">
+<li>Rename the samples of both tables to the QuPath ROI names.</li>
+<li>Join the two tables by ROI, leaving sites empty where they were not detected.</li>
+<li>Add the normalized column: <code>log2(site) - log2(protein)</code>.</li>
+<li>Upload the table as the feature table.</li>
+<li>Pick the protein under <strong>View › Feature</strong>, and the normalized site under <strong>Style › Marker</strong>.</li>
+</ol>
 </div>
 </aside></div>
 </details>

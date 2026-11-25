@@ -219,7 +219,7 @@ test_that("the help tab shows how to prepare the files, and the figure works aft
 
 zoom_open <- function(app) app$get_js("document.querySelector('.roiprot-zoom') !== null")
 
-# Opens the four sections of "Prepare your files", which start closed.
+# Opens the sections of "Prepare your files", which start closed.
 open_help_sections <- function(app) {
   app$run_js("document.querySelectorAll('.roiprot-help .roiprot-section').forEach(d => d.open = true)")
 }
@@ -233,7 +233,7 @@ test_that("the sections of Prepare your files start closed, and open and close w
   app <- start_app()
   app$click("open_help")
   app$wait_for_js("document.querySelector('.roiprot-help .roiprot-section')?.offsetParent != null")
-  expect_identical(help_sections_open(app), rep(FALSE, 6))
+  expect_identical(help_sections_open(app), rep(FALSE, 7))
   # closed: the short line shows, the steps and screenshots don't
   expect_true(app$get_js("document.querySelector('.roiprot-section-gist').offsetParent !== null"))
   # (checkVisibility: Chrome hides a closed section's content without
@@ -242,11 +242,11 @@ test_that("the sections of Prepare your files start closed, and open and close w
 
   # a click on the heading opens its section, a second one closes it
   app$run_js("document.querySelectorAll('.roiprot-help .roiprot-section > summary')[1].click()")
-  expect_identical(help_sections_open(app), c(FALSE, TRUE, FALSE, FALSE, FALSE, FALSE))
+  expect_identical(help_sections_open(app), c(FALSE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE))
   expect_true(app$get_js("document.querySelectorAll('.roiprot-help img')[2].checkVisibility()"))
   expect_false(app$get_js("document.querySelector('.roiprot-section[open] .roiprot-section-gist').offsetParent !== null"))
   app$run_js("document.querySelectorAll('.roiprot-help .roiprot-section > summary')[1].click()")
-  expect_identical(help_sections_open(app), rep(FALSE, 6))
+  expect_identical(help_sections_open(app), rep(FALSE, 7))
 
   # Enter on the focused heading, as a real key press, opens and closes it
   app$run_js("document.querySelectorAll('.roiprot-help .roiprot-section > summary')[3].focus()")
@@ -256,9 +256,9 @@ test_that("the sections of Prepare your files start closed, and open and close w
     browser$Input$dispatchKeyEvent(type = "keyUp", key = "Enter", code = "Enter", windowsVirtualKeyCode = 13)
   }
   press_enter()
-  expect_identical(help_sections_open(app), c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE))
+  expect_identical(help_sections_open(app), c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE))
   press_enter()
-  expect_identical(help_sections_open(app), rep(FALSE, 6))
+  expect_identical(help_sections_open(app), rep(FALSE, 7))
 })
 
 test_that("a screenshot on the help tab opens big, at full size on a click, and closes", {

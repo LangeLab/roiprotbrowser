@@ -24,17 +24,17 @@ test_that("the help page has the QuPath export steps, the downsample rule and th
   }
 })
 
-test_that("the six numbered sections open and close, start closed, and say in a line what they are about", {
+test_that("the seven numbered sections open and close, start closed, and say in a line what they are about", {
   page <- as.character(help_page())
   sections <- regmatches(page, gregexpr("<details class=\"roiprot-section\">\\s*<summary>.*?</summary>", page, perl = TRUE))[[1]]
-  expect_length(sections, 6)
+  expect_length(sections, 7)
   headings <- sub(".*<h2[^>]*>(.*?)</h2>.*", "\\1", sections)
   expect_identical(headings, c("1. The image", "2. The ROI file (GeoJSON)", "3. The QuPath project file", "4. The feature table", "5. Or: a SpatialData file",
-    "6. Optional: a feature metadata table"))
+    "6. Optional: a feature metadata table", "7. Global and phospho from the same ROIs"))
   expect_true(all(grepl("<span class=\"roiprot-section-gist\">[^<]+", sections)))
   # none starts open; every section is closed again before the next one
   expect_no_match(page, "<details[^>]* open", perl = TRUE)
-  expect_identical(lengths(regmatches(page, gregexpr("</details>", page, fixed = TRUE))), 6L)
+  expect_identical(lengths(regmatches(page, gregexpr("</details>", page, fixed = TRUE))), 7L)
   # the overview at the top, What the app checks and Size limits are not in one
   for (heading in c("Prepare your files", "What the app checks", "Size limits")) {
     before <- substr(page, 1, regexpr(sprintf(">%s</h", heading), page, fixed = TRUE))
@@ -161,6 +161,31 @@ test_that("with demo data, Home has the demo button, its note and See a finished
   page <- as.character(home_page(demo = list()))
   expect_match(page, "data-roiprot-demo=\"files\"", fixed = TRUE)
   expect_no_match(page, "roiprot-home-demo", fixed = TRUE)
+})
+
+test_that("the help pages explain global and phospho in one table, and the marker (#39)", {
+  help <- as.character(help_page())
+  section <- regmatches(help, regexpr("(?s)<h2[^>]*>7\\. Global and phospho.*?</details>", help, perl = TRUE))
+  expect_length(section, 1)
+  for (text in c(
+    # the three columns, and the one line of R for the normalized one
+    "<code>Vim</code>", "<code>Vim_S72</code>", "<code>Vim_S72_norm</code>",
+    "log2(table$Vim_S72) - log2(table$Vim)",
+    # not detected: empty, not imputed; one scale; the ROI names; depth
+    "Leave sites that were not detected empty", "impute", "same scale", "works only for a Spectronaut report",
+    "rename the samples to the ROI names", "number of sites detected per ROI",
+    # the feature metadata's Type and Gene, and the marker in the app
+    "<code>Type</code>", "<code>Gene</code>", "Marker (a second feature)"
+  )) {
+    expect_match(section, text, fixed = TRUE, label = text)
+  }
+  expect_match(help, "Global and phospho data from the same ROIs? One table for both: see section 7.", fixed = TRUE)
+  # How to use: the marker, in one line under Style, with the link to section 7
+  guide <- as.character(guide_page())
+  style <- regmatches(guide, regexpr("(?s)<h3>Style</h3>.*?</p>", guide, perl = TRUE))
+  expect_match(style, "<strong>Marker</strong>", fixed = TRUE)
+  expect_match(style, "data-roiprot-tab=\"help\"", fixed = TRUE)
+  expect_match(style, "section 7", fixed = TRUE)
 })
 
 test_that("the help pages explain the feature metadata table, with limma, and give its limit (#21)", {
