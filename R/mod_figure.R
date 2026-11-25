@@ -782,7 +782,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       d <- dataset()
       ids <- input$figure_selected
       if (is.null(d) || length(ids) != 1) return()
-      summary <- roi_summary(d, ids, feature())
+      summary <- roi_summary(d, ids, feature(), marker = marker_now())
       if (!is.null(summary)) showModal(roi_details_modal(summary, session$ns("details_feature")))
     })
     # a name in the popup's lists: the map shows it, with one step back to
@@ -912,6 +912,7 @@ roi_details_modal <- function(summary, input_id) {
       p(text_roi_values(s$n_values, s$n_features, s$proteins)),
       if (!s$in_table) p(class = "roiprot-roi-no-row", text_roi_no_row()),
       if (!is.null(s$shown)) p(strong(text_roi_shown(s$shown))),
+      if (!is.null(s$marker)) p(strong(text_roi_marker(s$marker))),
       if (ranked) {
         div(class = "roiprot-roi-lists", feature_list(s$above_others, "above"), feature_list(s$highest, "highest"))
       } else if (s$in_table) {

@@ -77,6 +77,38 @@ test_that("a click on an ROI opens its details, and the popup closes with the cl
   expect_identical(figure_renders(app), renders)
 })
 
+test_that("the popup gives the marker feature's value; a click on the marker opens it too (#39)", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  wait_for_feature(app, "Vim")
+  open_section(app, "Marker (a second feature)")
+  app$set_inputs(`figure-marker_feature` = "Gls")
+  app$wait_for_js("document.querySelectorAll('#figure-figure svg circle[data-id]').length === 8")
+
+  # the marker itself (drawn last: its colored dot)
+  pos <- app$get_js(
+    "const m = document.querySelectorAll(\"#figure-figure svg circle[data-id='roi_1']\"); const b = m[m.length - 1].getBoundingClientRect(); [b.x + b.width / 2, b.y + b.height / 2]"
+  )
+  expect_identical(app$get_js(sprintf("document.elementFromPoint(%s, %s).tagName", pos[[1]], pos[[2]])), "circle")
+  browser <- app$get_chromote_session()
+  browser$Input$dispatchMouseEvent(type = "mouseMoved", x = pos[[1]], y = pos[[2]])
+  browser$Input$dispatchMouseEvent(type = "mousePressed", x = pos[[1]], y = pos[[2]], button = "left", clickCount = 1)
+  browser$Input$dispatchMouseEvent(type = "mouseReleased", x = pos[[1]], y = pos[[2]], button = "left", clickCount = 1)
+  wait_for_popup(app)
+  text <- popup_text(app)
+  expect_match(text, "ROI roi_1", fixed = TRUE)
+  expect_match(text, "Vim: 3.2, 3rd highest of 4 ROIs", fixed = TRUE)
+  expect_match(text, "Marker: Gls: 12.5, 2nd highest of 4 ROIs", fixed = TRUE)
+  app$run_js("document.querySelector('#shiny-modal .btn-close').click()")
+  wait_for_popup(app, FALSE)
+
+  # an ROI without a value for it has no marker, and says so
+  click_roi(app, "roi_4")
+  wait_for_popup(app)
+  expect_match(popup_text(app), "Marker: Gls: no value", fixed = TRUE)
+})
+
 test_that("a name in the popup shows that feature, and the header's back link puts the previous one back", {
   app <- start_app()
   upload_all_fixtures(app)

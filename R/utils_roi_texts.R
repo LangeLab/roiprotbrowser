@@ -56,6 +56,13 @@ text_roi_shown <- function(shown) {
   paste0(start, ", ", place)
 }
 
+#' The marker's feature (#39), e.g. "Marker: Vim_S72_norm: 0.4, 2nd highest
+#' of 5 ROIs"; "no value" when this ROI has none (so no marker)
+#' @noRd
+text_roi_marker <- function(marker) {
+  paste("Marker:", text_roi_shown(marker))
+}
+
 #' "1st", "2nd", "3rd", "4th", "11th", "21st"
 #' @noRd
 ordinal <- function(n) {

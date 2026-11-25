@@ -32,6 +32,11 @@ that names the setting and what it must be.
 
 * `feature`: the feature that colors the ROIs (a column of
   `dataset$features`); `NA` colors every ROI in the missing-value color.
+* `marker_feature`: a second feature, shown as a marker inside each ROI
+  with an ID that has a value for it, colored by that value (e.g. a
+  phosphosite normalized to its protein, next to the protein that colors
+  the ROIs); `NA` (default) for no marker. Its color range and legend
+  title are the feature's own, as when it colors the ROIs.
 * `crop`: `NULL` for the whole image, or the area to show, in image
   pixels: `list(x_min, x_max, y_min, y_max)`, x counted from the left
   and y from the bottom, as the ROI shapes in the dataset. It is widened
@@ -58,6 +63,16 @@ that names the setting and what it must be.
   `hide_missing`: `TRUE` hides the ROIs without a value for the feature,
   and their labels (default `FALSE`). It applies only when a feature is
   chosen; annotations without an ID follow `show_no_id`.
+* The marker (see `view$marker_feature`): `marker_shape` ("dot",
+  "square", "triangle" or "diamond"), `marker_size_pt` (its width in
+  points, default 6), `marker_outline_color` (default "grey10", so it
+  stands out on any fill; `NA` for none). `marker_number_palette`: one
+  of the number palettes, or "auto" (default): "RdBu", blue below 0 and
+  red above, centered on 0, when the values are both below and above 0
+  (e.g. a site normalized to its protein), otherwise "viridis". A color
+  range set for the feature replaces the centered one.
+  `marker_reverse_palette` turns it around. `marker_category_palette`:
+  one of the category palettes.
 * `legend`, `scale_bar`: `TRUE` or `FALSE`. The scale bar is drawn
   only when the pixel size is known. `scale_bar_um`: its length in
   \eqn{\mu}m, or `NA` to choose one that fits; `scale_bar_position`

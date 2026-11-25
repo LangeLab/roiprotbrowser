@@ -4,7 +4,13 @@
 \alias{roi_summary}
 \title{One ROI's details}
 \usage{
-roi_summary(dataset, roi_id, feature = NA_character_, n = 10)
+roi_summary(
+  dataset,
+  roi_id,
+  feature = NA_character_,
+  n = 10,
+  marker = NA_character_
+)
 }
 \arguments{
 \item{dataset}{A dataset from [build_dataset()].}
@@ -14,6 +20,8 @@ roi_summary(dataset, roi_id, feature = NA_character_, n = 10)
 \item{feature}{The feature shown on the map, or `NA`.}
 
 \item{n}{How many features in each list.}
+
+\item{marker}{The feature shown as a marker (#39), or `NA`.}
 }
 \value{
 `NULL` if no ROI has this ID; otherwise a list with
@@ -31,6 +39,8 @@ roi_summary(dataset, roi_id, feature = NA_character_, n = 10)
   * `shown`: `NULL` without a feature, else `feature`, `type`, `value`,
     and for a number with a value `rank` (1 for the highest, ties
     share the best rank) and `of` (the ROIs with an ID and a value);
+  * `marker`: the same for the marker feature; `NULL` without one, or
+    when it is the feature shown;
   * `above_others`: a data frame with `feature`, `value` (in this ROI,
     as on the map), `median` (of the other ROIs, on the same scale as
     `value`) and `above` (the log2 fold change or the difference),

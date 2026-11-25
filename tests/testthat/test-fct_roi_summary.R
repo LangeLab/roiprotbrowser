@@ -64,6 +64,27 @@ test_that("roi_summary() gives the value of the feature shown and its place amon
   expect_null(roi_summary(d, "roi_1", "Nope")$shown)
 })
 
+test_that("roi_summary() gives the marker feature's value and place too, once (#39)", {
+  d <- fixture_dataset()
+  # Gls: roi_1 12.5, roi_2 8.1, roi_3 15, roi_5 10.3 (roi_4 has none)
+  s <- roi_summary(d, "roi_1", "Vim", marker = "Gls")
+  expect_identical(s$shown$feature, "Vim")
+  expect_identical(s$marker$feature, "Gls")
+  expect_equal(s$marker$value, 12.5)
+  expect_identical(c(s$marker$rank, s$marker$of), c(2L, 4L))
+  expect_identical(text_roi_marker(s$marker), "Marker: Gls: 12.5, 2nd highest of 4 ROIs")
+  # no value in this ROI: no marker there
+  expect_identical(text_roi_marker(roi_summary(d, "roi_4", "Vim", marker = "Gls")$marker), "Marker: Gls: no value")
+  # a category feature
+  expect_identical(roi_summary(d, "roi_1", "Vim", marker = "Grade")$marker$value, "low")
+  # none, one not in the data, or the feature shown: no marker part
+  expect_null(roi_summary(d, "roi_1", "Vim")$marker)
+  expect_null(roi_summary(d, "roi_1", "Vim", marker = "Nope")$marker)
+  expect_null(roi_summary(d, "roi_1", "Vim", marker = "Vim")$marker)
+  # without a feature shown, the marker still has its part
+  expect_identical(roi_summary(d, "roi_1", marker = "Gls")$marker$feature, "Gls")
+})
+
 test_that("roi_summary() gives tied ROIs the same, best place", {
   d <- fixture_dataset()
   d$features$Vim <- c(5, 5, 1, NA, 2, NA)

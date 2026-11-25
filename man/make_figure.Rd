@@ -19,9 +19,11 @@ figure width at 300 dpi.}
 A ggplot.
 }
 \description{
-Draws the image with the ROIs colored by one feature, as one ggplot.
-The screen and every exported file use this same function, so they
-match. The ROIs carry a tooltip (ROI ID and value) and their ID, so the
+Draws the image with the ROIs colored by one feature, as one ggplot,
+and optionally a marker inside each ROI colored by a second feature
+(`view$marker_feature`, see [figure_settings()]). The screen and every
+exported file use this same function, so they match. The ROIs and their
+markers carry a tooltip (ROI ID and values) and the ROI's ID, so the
 app can show them on hover.
 }
 \details{

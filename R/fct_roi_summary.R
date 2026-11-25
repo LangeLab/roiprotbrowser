@@ -36,6 +36,7 @@
 #' @param dataset A dataset from [build_dataset()].
 #' @param roi_id The ROI's ID.
 #' @param feature The feature shown on the map, or `NA`.
+#' @param marker The feature shown as a marker (#39), or `NA`.
 #' @param n How many features in each list.
 #'
 #' @return `NULL` if no ROI has this ID; otherwise a list with
@@ -53,6 +54,8 @@
 #'   * `shown`: `NULL` without a feature, else `feature`, `type`, `value`,
 #'     and for a number with a value `rank` (1 for the highest, ties
 #'     share the best rank) and `of` (the ROIs with an ID and a value);
+#'   * `marker`: the same for the marker feature; `NULL` without one, or
+#'     when it is the feature shown;
 #'   * `above_others`: a data frame with `feature`, `value` (in this ROI,
 #'     as on the map), `median` (of the other ROIs, on the same scale as
 #'     `value`) and `above` (the log2 fold change or the difference),
@@ -63,7 +66,7 @@
 #' \dontrun{
 #' roi_summary(dataset, "tumor_1", feature = "Cd3e")
 #' }
-roi_summary <- function(dataset, roi_id, feature = NA_character_, n = 10) {
+roi_summary <- function(dataset, roi_id, feature = NA_character_, n = 10, marker = NA_character_) {
   ids <- dataset$rois$id
   row <- if (length(roi_id) == 1 && !is.na(roi_id)) match(roi_id, ids) else NA_integer_
   if (is.na(row)) return(NULL)
@@ -100,6 +103,7 @@ roi_summary <- function(dataset, roi_id, feature = NA_character_, n = 10) {
     fold_change = fold_change,
     n_categories = sum(types == "category"),
     shown = shown_feature(dataset, row, feature),
+    marker = if (!identical(marker, feature)) shown_feature(dataset, row, marker),
     above_others = above,
     highest = data.frame(feature = names(high), value = unname(high))
   )
