@@ -682,6 +682,10 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       } else {
         f <- feature_now()
       }
+      # the saved marker feature, or none: saved work without one takes a
+      # marker shown now away (#39)
+      m <- content$view$marker_feature
+      send_marker_features(feature_choices(d), if (isTRUE(m %in% features)) m else character())
       # the fields show the range of the feature shown now (or on its way);
       # the saved feature's range comes in when it is shown
       color_range(content$color_range)

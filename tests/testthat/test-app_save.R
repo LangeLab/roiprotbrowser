@@ -62,6 +62,45 @@ test_that("everything comes back in a new session from the zip alone", {
   expect_identical(data_files(again), data_files(file))
 })
 
+test_that("the marker comes back with saved work; work saved without one takes it away (#39)", {
+  markers <- function(app) app$get_js("document.querySelectorAll('#figure-figure svg [data-id]').length")
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  open_section(app, "Marker (a second feature)")
+  # saved first without a marker, for later
+  wait_for_settings(app, function(s) identical(s$view$feature, "Vim"))
+  # (named apart from the next one: the browser's file field takes no
+  # second file of the same name)
+  without <- file.path(withr::local_tempdir(), "without-marker.json")
+  file.copy(app$get_download("save-save"), without)
+  app$set_inputs(`figure-marker_feature` = "Gls")
+  app$set_inputs(`figure-marker_shape` = "square", `figure-marker_size_pt` = 9)
+  wait_for_settings(app, function(s) {
+    identical(s$view$marker_feature, "Gls") && s$style$marker_shape == "square" && s$style$marker_size_pt == 9
+  })
+  saved <- app$get_value(export = "export-export_settings")
+  with <- app$get_download("save-save")
+  app$stop()
+
+  app <- start_app()
+  app$upload_file(`save-open` = with)
+  upload_all_fixtures(app)
+  wait_for_export_settings(app, function(s) identical(s, saved))
+  expect_match(app$get_text("#figure-messages"), "Your saved work is back", fixed = TRUE)
+  expect_identical(app$get_value(input = "figure-marker_feature"), "Gls")
+  expect_identical(app$get_value(input = "figure-marker_shape"), "square")
+  # the figure has them: 4 ROIs with a Gls value, a square and its outline each
+  app$wait_for_js("document.querySelectorAll('#figure-figure svg polygon[data-id]').length === 8")
+  n <- markers(app)
+
+  # the work saved without a marker takes it away
+  app$upload_file(`save-open` = without)
+  wait_for_settings(app, function(s) is.na(s$view$marker_feature %||% NA))
+  app$wait_for_js(sprintf("document.querySelectorAll('#figure-figure svg [data-id]').length === %d", n - 8L))
+  expect_identical(app$get_value(input = "figure-marker_feature"), "")
+})
+
 test_that("a style file changes only the look", {
   app <- start_app()
   upload_all_fixtures(app)

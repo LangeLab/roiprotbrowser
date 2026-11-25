@@ -92,6 +92,67 @@ test_that("a file saved before legend titles and hiding ROIs without a value ope
   expect_identical(opened$style$number_palette, "magma")
 })
 
+test_that("the marker is saved: its feature in a settings file, its look also in a style file (#39)", {
+  s <- changed_settings()
+  s$view$marker_feature <- "Gls"
+  s$style$marker_shape <- "triangle"
+  s$style$marker_outline_color <- NA_character_
+  s$style$marker_number_palette <- "PuOr"
+  s <- check_figure_settings(s)
+
+  file <- withr::local_tempfile(fileext = ".json")
+  write_saved_work(fixture_saved_work("settings", s), file)
+  content <- read_saved_work(file)$content
+  expect_identical(settings_part(content), s)
+  expect_identical(content$view$marker_feature, "Gls")
+
+  write_saved_work(fixture_saved_work("style", s), file)
+  json <- paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
+  expect_false(grepl("marker_feature|Gls", json))
+  content <- read_saved_work(file)$content
+  expect_identical(content$style$marker_shape, "triangle")
+  expect_true(is.na(content$style$marker_outline_color))
+  expect_identical(content$style$marker_number_palette, "PuOr")
+
+  # a new marker feature is unsaved work
+  other <- s
+  other$view$marker_feature <- "Actb"
+  expect_false(identical(work_state(s), work_state(other)))
+})
+
+test_that("a file saved before the marker opens without one, with its look's defaults (#39)", {
+  content <- fixture_saved_work()
+  content$view$marker_feature <- NULL
+  content$style[grep("^marker_", names(content$style))] <- NULL
+  opened <- reopened(content)
+  expect_true(is.na(opened$view$marker_feature))
+  expect_identical(opened$style$marker_shape, "dot")
+  expect_identical(opened$style$marker_outline_color, "grey10")
+  expect_identical(opened$style$number_palette, "magma")
+})
+
+test_that("a marker feature that is not in the table now is left out and listed (#39)", {
+  s <- changed_settings()
+  s$view$marker_feature <- "Gls"
+  content <- reopened(fixture_saved_work("settings", check_figure_settings(s)))
+  table <- utils::read.csv(test_path("fixtures", "features.csv"), check.names = FALSE)
+  table$Gls <- NULL
+  path <- withr::local_tempfile(fileext = ".csv")
+  utils::write.csv(table, path, row.names = FALSE, na = "")
+  parts <- fixture_parts()
+  parts$table <- read_feature_table(path)
+  files <- fixture_files()
+  files$table <- file_fingerprint(path, "features.csv")
+
+  fit <- fit_saved_work(content, parts, files)
+  expect_match(fit$messages$text[2], "the marker feature (\"Gls\")", fixed = TRUE)
+  expect_true(is.na(fit$content$view$marker_feature))
+  expect_identical(fit$content$view$feature, "Vim")
+  # with the same files, it stays
+  same <- fit_saved_work(content, fixture_parts(), fixture_files())
+  expect_identical(same$content$view$marker_feature, "Gls")
+})
+
 test_that("everything is one zip with the files, and opens again with them", {
   file <- withr::local_tempfile(fileext = ".zip")
   write_saved_work(fixture_saved_work("everything"), file, data_files = fixture_data_files(), image_format = "png")

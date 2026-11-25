@@ -117,6 +117,10 @@ text_left_out_feature <- function(feature) {
   sprintf("the feature shown (\"%s\")", feature)
 }
 
+text_left_out_marker <- function(feature) {
+  sprintf("the marker feature (\"%s\")", feature)
+}
+
 text_left_out_types <- function(features) {
   paste("number or category for", quoted_examples(features))
 }

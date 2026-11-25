@@ -615,8 +615,9 @@ check_project_images_part <- function(rows) {
 #'
 #' Compares the files with the saved fingerprints, then keeps only what
 #' still fits the data: a hand choice for a table column or project image
-#' that is not there, a feature, color range, legend title, number or
-#' category switch, or batch feature that is not in the data, an edited
+#' that is not there, a feature, marker feature (#39), color range, legend
+#' title, number or category switch, or batch feature that is not in the
+#' data, an edited
 #' label for an ROI ID that is not there, and a crop that is not inside
 #' the image are left out and listed. With the same files, everything fits.
 #'
@@ -670,6 +671,11 @@ fit_saved_work <- function(content, parts, files, limits = upload_limits()) {
   if (!is.na(feature) && !feature %in% features) {
     left_out <- c(left_out, text_left_out_feature(feature))
     content$view$feature <- NA_character_
+  }
+  marker <- content$view$marker_feature
+  if (!is.na(marker) && !marker %in% features) {
+    left_out <- c(left_out, text_left_out_marker(marker))
+    content$view$marker_feature <- NA_character_
   }
   crop <- content$view$crop
   if (!is.null(crop)) {
