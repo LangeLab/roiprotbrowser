@@ -113,7 +113,18 @@ test_that("the feature table sorts, searches and shows the columns picked", {
 # Adds a filter condition in the feature table's sidebar
 add_condition <- function(app, column, op = NULL, value = NULL, values = NULL) {
   app$set_inputs(`features-filter_column` = column)
-  if (!is.null(values)) app$set_inputs(`features-filter_values` = values)
+  if (!is.null(values)) {
+    # the values to keep are loaded from the server (selectize, server =
+    # TRUE): until they are there the browser drops what is set, the server
+    # gets no values and the condition is added with none, which keeps every
+    # feature. The options win the race when this file runs on its own and
+    # lose it in a full suite run, where this timed out (#21)
+    app$wait_for_js(sprintf(
+      "(() => { const s = $('#features-filter_values')[0].selectize; return !!s && %s.every(v => v in s.options); })()",
+      paste0("['", paste(values, collapse = "', '"), "']")
+    ))
+    app$set_inputs(`features-filter_values` = values)
+  }
   if (!is.null(op)) app$set_inputs(`features-filter_op` = op, `features-filter_value` = value)
   app$click("features-filter_add")
   app$wait_for_idle()
