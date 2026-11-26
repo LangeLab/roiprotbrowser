@@ -337,3 +337,37 @@ test_that("the figure says which image and crop it shows, so the browser knows w
     expect_false(identical(view_area(), whole))
   })
 })
+
+test_that("the switch the app writes, answered late, is not a switch by the user (#24)", {
+  types <- reactiveVal(list())
+  first <- fixture_dataset()
+  args <- figure_server_args()
+  # the dataset is built again from the types, as app_dataset() does
+  args$dataset <- reactive(set_column_types(first, types()))
+  args$column_types <- types
+  testServer(mod_figure_server, args = args, {
+    # Actb is shown; the app writes its type, a number, into the switch
+    session$setInputs(feature = "Actb")
+    expect_identical(feature_type(), "number")
+
+    # the user makes it a category, which builds the dataset again
+    session$setInputs(feature_type = "category")
+    expect_identical(types(), list(Actb = "category"))
+    expect_identical(feature_type(), "category")
+
+    # the browser answers the app's own write only now, with the type as it
+    # was. Taken for a switch by the user, it undid the user's own, the
+    # dataset was built again and the switch written again: the two types
+    # flipped without end, about a figure a second (#24)
+    session$setInputs(feature_type = "number")
+    expect_identical(types(), list(Actb = "category"))
+    expect_identical(feature_type(), "category")
+
+    # a switch by the user is still made, for the feature it was made for
+    session$setInputs(feature = "Vim")
+    expect_identical(feature_type(), "number")
+    session$setInputs(feature_type = "category")
+    expect_identical(types(), list(Actb = "category", Vim = "category"))
+    expect_identical(feature_type(), "category")
+  })
+})

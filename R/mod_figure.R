@@ -220,21 +220,54 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     })
     output$feature_type <- feature_type
     outputOptions(output, "feature_type", suspendWhenHidden = FALSE)
+    # the app writes the switch too, whenever the dataset is built again
+    # (another feature, another type). The browser answers with what the app
+    # wrote, and that is not a switch by the user: taken for one, it was set
+    # on the dataset, which built it again and wrote the switch again, and
+    # the two types flipped without end, about a figure a second, losing the
+    # typed size and label on the way (#24). What the app wrote is kept with
+    # the feature it was written for, as for the size fields (see
+    # size_field()): an answer among those is not a switch, while a type the
+    # app did not write for the feature shown still is one (so a switch is
+    # never lost because the same type is on its way for another feature)
+    type_sent <- list() # each list(feature, type, time)
+    # `force`: write it even if the app wrote it last, for a switch the
+    # browser shows and the app did not make (a refused one, below)
+    send_type <- function(feature, type, force = FALSE) {
+      last <- if (length(type_sent) > 0) type_sent[[length(type_sent)]]
+      if (!force && isTRUE(last$type == type) && isTRUE(last$feature == feature)) return()
+      type_sent <<- utils::tail(c(type_sent, list(list(feature = feature, type = type, time = Sys.time()))), 10)
+      updateRadioButtons(session, "feature_type", selected = type)
+    }
     observe({
-      if (feature_type() != "") updateRadioButtons(session, "feature_type", selected = feature_type())
+      type <- feature_type()
+      if (type != "") send_type(isolate(feature_now()), type)
     })
     # a switch that cannot be made (text values as numbers) is not kept;
     # its warning is shown while the feature is shown
     type_warning <- reactiveVal(NULL)
     observeEvent(input$feature_type, {
+      wanted <- input$feature_type
+      # the app's own write, answered by the browser: not a switch. An
+      # answer comes within a moment; what is left after that was never
+      # answered (the browser drops a value it has already)
+      shown <- feature_now()
+      recent <- vapply(type_sent, function(s) difftime(Sys.time(), s$time, units = "secs") < 10, logical(1))
+      type_sent <<- type_sent[recent]
+      answer <- match(TRUE, vapply(
+        type_sent, function(s) isTRUE(s$type == wanted) && isTRUE(s$feature == shown), logical(1)
+      ))
+      if (!is.na(answer)) {
+        type_sent <<- type_sent[-seq_len(answer)]
+        return()
+      }
       d <- dataset()
       f <- feature()
-      wanted <- input$feature_type
       if (is.null(d) || is.na(f) || identical(d$column_types[[f]], wanted)) return()
       switched <- set_column_types(d, structure(list(wanted), names = f))
       if (switched$column_types[[f]] != wanted) {
         type_warning(list(feature = f, messages = switched$messages[nrow(switched$messages), ]))
-        updateRadioButtons(session, "feature_type", selected = d$column_types[[f]])
+        send_type(f, d$column_types[[f]], force = TRUE)
         return()
       }
       type_warning(NULL)
