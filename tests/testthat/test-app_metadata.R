@@ -179,6 +179,32 @@ test_that("the filter narrows the feature table and the feature search, not the 
   expect_identical(length(unlist(app$get_js("Array.from(document.querySelectorAll('.roiprot-filter-conditions li')).map(x => x.innerText)"))), 1L)
 })
 
+test_that("a filter that passes nothing leaves the table empty, and the rows come back (#21)", {
+  app <- start_app()
+  upload_fixtures(
+    app, image = "image.png", rois = "rois.geojson", project = "project.qpproj", table = "spectronaut_report.tsv",
+    metadata = "feature_metadata.csv"
+  )
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 5", timeout = 30000)
+
+  # nothing passes: the table has no rows, and DT sends no row numbers
+  add_condition(app, "p-value", "below", 0.0001)
+  app$wait_for_js("document.querySelector('.roiprot-filter-count').innerText.trim() === '0 of 5 features pass the filter.'")
+  expect_identical(app$get_js("document.querySelectorAll('#features-table tbody td.dataTables_empty').length"), 1L)
+  expect_null(app$get_value(input = "features-table_rows_all"))
+
+  # another condition: the rows are sent again (they were not, #21)
+  app$run_js("document.querySelectorAll('.roiprot-filter-remove')[0].click()")
+  add_condition(app, "p-value", "below", 0.05)
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 2")
+  expect_identical(unlist(feature_table_rows(app)), c("Gls (P00001;P00001-2)", "Vim"))
+
+  # and with the condition taken away
+  app$run_js("document.querySelectorAll('.roiprot-filter-remove')[0].click()")
+  app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 5")
+  expect_identical(unlist(feature_table_rows(app))[1], "Gls (P00001;P00001-2)")
+})
+
 test_that("the filtered features are added to the batch list, keeping those in it (#21)", {
   app <- start_app()
   upload_fixtures(

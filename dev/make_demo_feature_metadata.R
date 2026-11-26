@@ -62,6 +62,12 @@ out <- data.frame(
   check.names = FALSE
 )
 out <- out[!is.na(out$`p-value`), ]
+# On purpose, so the demo has more than one protein to filter by: the two
+# proteins after Ptprc get a made-up smaller p-value, which puts three
+# below 0.05 adjusted (BH is computed from these, so the table stays
+# consistent with its own p-values)
+more <- order(out$`p-value`)[2:3]
+out$`p-value`[more] <- c(1.5e-05, 2.5e-05)
 out$`adjusted p-value (BH)` <- signif(stats::p.adjust(out$`p-value`, "BH"), 4)
 out$Direction <- ifelse(out$`log2 fold change (hot vs cold)` > 0,
   "Up in hot", "Down in hot")

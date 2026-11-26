@@ -276,8 +276,11 @@ mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_
       t <- ft()
       cols <- isolate(columns())
       req(t, identical(cols, feature_table_columns(t, isolate(picked()))))
-      # only once the table is drawn (DT stops on a table not there yet)
-      req(!is.null(isolate(input$table_rows_all)))
+      # only once the table is drawn (DT stops on a table not there yet):
+      # its state, not its rows, since a table with no rows has none (DT
+      # sends [], which Shiny keeps as NULL), and the rows would never be
+      # sent again once a filter passed nothing
+      req(!is.null(isolate(input$table_state)))
       # back to the first page when the rows change (e.g. a new condition)
       n <- nrow(t$table)
       DT::replaceData(proxy, t$table[cols], resetPaging = !identical(n, rows_sent), rownames = FALSE, clearSelection = "none")
