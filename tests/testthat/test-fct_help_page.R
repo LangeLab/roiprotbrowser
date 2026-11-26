@@ -193,6 +193,12 @@ test_that("the help pages explain the feature metadata table, with limma, and gi
   expect_match(help, "number = Inf", fixed = TRUE)
   expect_match(help, "col.names = NA", fixed = TRUE)
   expect_match(help, "further from 0 than", fixed = TRUE)
+  # the limma example is one comparison of two groups, and says so; another
+  # design numbers its coefficients differently, so the guide is linked
+  expect_match(help, "The example below is <strong>two groups</strong>", fixed = TRUE)
+  expect_match(help, "topTable(fit, coef = 2, number = Inf)", fixed = TRUE)
+  expect_match(help, "<strong>Another design?</strong>", fixed = TRUE)
+  expect_match(help, "vignettes/limma/inst/doc/usersguide.pdf", fixed = TRUE)
   expect_match(help, sprintf("Feature metadata table</td>
 <td>%s MB", upload_limits()$metadata_mb), fixed = TRUE)
   expect_no_match(help, "{{", fixed = TRUE)
@@ -207,4 +213,19 @@ test_that("the help pages explain the feature metadata table, with limma, and gi
   steps <- regmatches(guide, gregexpr("(?<=<h3>)[^<]+", guide, perl = TRUE))[[1]][1:6]
   expect_identical(trimws(steps), c("Your files", "Your results", "View", "Style", "Export", "Save your work"))
   expect_match(guide, "<span class=\"roiprot-guide-num\">2</span>Feature table", fixed = TRUE)
+})
+
+test_that("a link to another site on a help page opens in a new tab (no issue)", {
+  # leaving the app's tab loses the session and its work (the browser even
+  # warns, see unsaved_work.js), so a link out of the app opens beside it
+  pages <- list(help = help_page(), guide = guide_page(), home = home_page())
+  for (name in names(pages)) {
+    html <- as.character(pages[[name]])
+    out <- regmatches(html, gregexpr("<a [^>]*href=\"https?:[^>]*>", html, perl = TRUE))[[1]]
+    for (link in out) expect_match(link, "target=\"_blank\"", fixed = TRUE, label = paste(name, link))
+  }
+  # the two links out of the app, both on "Prepare your files"
+  help <- as.character(pages$help)
+  expect_match(help, "<a href=\"https://spatialdata.scverse.org\" target=\"_blank\" rel=\"noopener\">", fixed = TRUE)
+  expect_match(help, "usersguide.pdf\" target=\"_blank\" rel=\"noopener\">", fixed = TRUE)
 })

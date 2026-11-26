@@ -293,7 +293,7 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 <summary><h2>5. Or: a SpatialData file</h2><span class="roiprot-section-gist">Instead of the four files: one <code>.zarr</code> folder, zipped, with an image, ROI shapes and a table.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
-If your data is a [SpatialData](https://spatialdata.scverse.org) object, the app can read it as it is. Above the upload fields, choose **SpatialData** and upload the `.zarr` folder **as one zip** (zip the whole folder).
+If your data is a <a href="https://spatialdata.scverse.org" target="_blank" rel="noopener">SpatialData</a> object, the app can read it as it is. Above the upload fields, choose **SpatialData** and upload the `.zarr` folder **as one zip** (zip the whole folder).
 
 **It needs all three:**
 
@@ -369,13 +369,14 @@ A feature metadata table holds **the results of your own analysis**, one row per
 | P20152 | Vim | 2.1 | 0.003 | Cytoskeleton |
 | Q9Z0X1 | Aifm1 | -0.8 | 0.41 | Apoptosis |
 
-**From limma?** The `topTable()` output works as it is:
+**From limma?** The `topTable()` output works as it is. The example below is **two groups**, from a design made with `~ group`:
 
 ```r
 results <- limma::topTable(fit, coef = 2, number = Inf)
 write.csv(results, "limma_results.csv")
 ```
 
+- **`coef = 2`** is the comparison: the second column of the design matrix, which for two groups (`~ group`) is the difference between them. **Another design?** With more groups, a paired or interaction design, or a contrast of your own (`makeContrasts()`, then `contrasts.fit()`), the coefficients are numbered differently: give the `coef` of the comparison you want, and see the <a href="https://bioconductor.org/packages/release/bioc/vignettes/limma/inst/doc/usersguide.pdf" target="_blank" rel="noopener">limma User&rsquo;s Guide</a> (PDF) for the design that matches yours.
 - **`number = Inf`**: otherwise `topTable()` gives only the top 10 rows.
 - **`write.csv()`** keeps the row names (your protein IDs) as the first column, and the app finds it. With `write.table()`, add `col.names = NA`: otherwise the column names shift by one.
 - **The same IDs** as your feature table: e.g. protein groups or genes as the row names of the data you gave limma.
@@ -388,7 +389,7 @@ write.csv(results, "limma_results.csv")
 <div class="roiprot-box-label">Example workflow</div>
 <h4>From limma to figures of the significant proteins</h4>
 <ol class="roiprot-flow">
-<li>In R: <code>topTable(fit, number = Inf)</code>, then <code>write.csv()</code>.</li>
+<li>In R: <code>topTable(fit, coef = 2, number = Inf)</code>, then <code>write.csv()</code>.</li>
 <li>Upload it under <strong>Feature metadata</strong>, with your other files.</li>
 <li>Check <strong>What the app found</strong>: the column it matched, and how many features.</li>
 <li>In the <strong>Feature table</strong>, filter: <code>adj.P.Val</code> below 0.05, and <code>logFC</code> further from 0 than 1.</li>
