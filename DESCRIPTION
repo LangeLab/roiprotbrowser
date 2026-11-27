@@ -41,7 +41,9 @@ URL: https://github.com/biancarsbio/roiprotbrowser
 BugReports: https://github.com/biancarsbio/roiprotbrowser/issues
 Suggests: 
     chromote,
+    covr,
     httpuv,
+    later,
     processx,
     ps,
     shinytest2,

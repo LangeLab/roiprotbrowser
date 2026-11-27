@@ -119,9 +119,30 @@ start_app <- function(app_fn = function() {
   # installed package with it (#38). The app functions use nothing from
   # the test around them.
   environment(app_fn) <- globalenv()
+  # Under covr (#41), the app's R process has to end by itself for covr to
+  # keep the lines it ran: `app$stop()` kills it on Windows, and a killed
+  # process saves nothing. `app$stop()` closes the browser first, so the app
+  # stops once no session has been open for 2 s (not at once: a login
+  # reloads the page, which ends the session and opens a new one).
+  in_covr <- identical(Sys.getenv("R_COVR"), "true")
   with_password <- eval(bquote(function() {
     Sys.setenv(APP_USER = .(user), APP_PASSWORD = .(password))
-    (.(app_fn))()
+    app <- (.(app_fn))()
+    if (.(in_covr) && inherits(app, "shiny.appobj")) {
+      server <- app$serverFuncSource()
+      open <- 0
+      app$serverFuncSource <- function() {
+        function(input, output, session) {
+          open <<- open + 1
+          session$onSessionEnded(function() {
+            open <<- open - 1
+            later::later(function() if (open == 0) shiny::stopApp(), 2)
+          })
+          server(input, output, session)
+        }
+      }
+    }
+    app
   }), globalenv())
   app <- shinytest2::AppDriver$new(
     with_password,

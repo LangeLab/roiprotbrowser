@@ -51,11 +51,16 @@ usethis::use_vignette("roiprotbrowser")
 devtools::build_vignettes()
 
 ## Code Coverage----
-## Set the code coverage service ("codecov" or "coveralls")
-usethis::use_coverage()
-
-# Create a summary readme for the testthat subdirectory
-covrpage::covrpage()
+## Measured by hand, no CI (#41); about 35 minutes. NOT_CRAN must be "true",
+## else skip_on_cran() skips the app tests. The results go to tmp/ (ignored
+## by git). Update the README's coverage badge by hand with the total.
+Sys.setenv(NOT_CRAN = "true")
+cov <- covr::package_coverage(".", type = "tests")
+dir.create("tmp/coverage", recursive = TRUE, showWarnings = FALSE)
+saveRDS(cov, "tmp/coverage/coverage.rds")
+covr::percent_coverage(cov)  # the total
+print(cov)                   # per file
+covr::report(cov, file = "tmp/coverage/coverage_report.html", browse = FALSE)
 
 ## CI ----
 ## Use this part of the script if you need to set up a CI

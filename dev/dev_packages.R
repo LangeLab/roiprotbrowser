@@ -8,6 +8,7 @@ library(pkgload)    # load_all(), used to run the app from the repo
 library(roxygen2)   # documentation
 library(rcmdcheck)  # used by devtools::check()
 library(testthat)   # tests
+library(covr)       # test coverage, by hand (#41)
 library(usethis)    # setup helpers
 library(httpuv)     # used by dev/run_dev.R
 library(jsonlite)   # used by dev/make_fixtures.R

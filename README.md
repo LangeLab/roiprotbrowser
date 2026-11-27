@@ -3,6 +3,7 @@
 <!-- badges: start -->
 
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+[![Test coverage: 95% on Nov 27, 2026](https://img.shields.io/badge/coverage-95%25%20on%20Nov%2027%2C%202026-brightgreen.svg)](https://github.com/biancarsbio/roiprotbrowser/issues/41)
 
 <!-- badges: end -->
 
