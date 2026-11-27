@@ -2,7 +2,7 @@ test_that("the help page has the QuPath export steps, the downsample rule and th
   page <- as.character(help_page())
   for (heading in c("Prepare your files", "1. The image", "Which downsample factor?", "2. The ROI file (GeoJSON)",
                     "3. The QuPath project file", "4. The feature table", "Option A: your own table",
-                    "Option B: a Spectronaut report", "What the app checks", "Size limits")) {
+                    "Option B: a Spectronaut report", "What the app found", "Size limits")) {
     expect_match(page, sprintf(">%s</h", heading), fixed = TRUE, label = heading)
   }
   for (step in c("Rendered RGB (with overlays)", "Hide all annotations and detections", "nothing is selected",
@@ -35,8 +35,8 @@ test_that("the seven numbered sections open and close, start closed, and say in 
   # none starts open; every section is closed again before the next one
   expect_no_match(page, "<details[^>]* open", perl = TRUE)
   expect_identical(lengths(regmatches(page, gregexpr("</details>", page, fixed = TRUE))), 7L)
-  # the overview at the top, What the app checks and Size limits are not in one
-  for (heading in c("Prepare your files", "What the app checks", "Size limits")) {
+  # the overview at the top, What the app found and Size limits are not in one
+  for (heading in c("Prepare your files", "What the app found", "Size limits")) {
     before <- substr(page, 1, regexpr(sprintf(">%s</h", heading), page, fixed = TRUE))
     expect_identical(
       lengths(regmatches(before, gregexpr("<details", before, fixed = TRUE))),

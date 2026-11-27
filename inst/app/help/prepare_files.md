@@ -463,7 +463,7 @@ Already log2? Then it's `table$Vim_S72 - table$Vim`.
 
 <div class="roiprot-row"><div class="roiprot-main">
 
-## What the app checks
+## What the app found
 
 After you upload, **What the app found** (under the figure) tells you what it noticed, and what to do about it. For example:
 
