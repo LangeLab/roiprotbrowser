@@ -196,7 +196,7 @@ setting_specs <- function() {
   list(
     view = list(
       feature = spec_text("feature", NA_character_),
-      marker_feature = spec_text("marker feature", NA_character_),
+      marker_feature = spec_text("second feature", NA_character_),
       crop = spec_crop()
     ),
     style = list(
@@ -213,14 +213,18 @@ setting_specs <- function() {
       category_palette = spec_choice("palette for categories", "Okabe-Ito", names(category_palettes())),
       missing_color = spec_color("missing-value color", "grey60"),
       hide_missing = spec_flag("setting for hiding ROIs without a value", FALSE),
-      marker_shape = spec_choice("marker shape", "dot", names(marker_shapes())),
-      marker_size_pt = spec_number("marker size", 6, 1, 30),
-      marker_outline_color = spec_color("marker outline color", "grey10", na_ok = TRUE),
+      marker_shape = spec_choice("shape of the second feature", "dot", names(marker_shapes())),
+      marker_size_pt = spec_number("size of the second feature", 6, 1, 30),
+      marker_outline_color = spec_color("outline color of the second feature", "grey10", na_ok = TRUE),
       marker_number_palette = spec_choice(
-        "marker palette for numbers", "auto", c("auto", names(number_palettes()))
+        "palette for numbers of the second feature", "auto", c("auto", names(number_palettes()))
       ),
-      marker_reverse_palette = spec_flag("setting for reversing the marker palette for numbers", FALSE),
-      marker_category_palette = spec_choice("marker palette for categories", "Okabe-Ito", names(category_palettes())),
+      marker_reverse_palette = spec_flag(
+        "setting for reversing the palette for numbers of the second feature", FALSE
+      ),
+      marker_category_palette = spec_choice(
+        "palette for categories of the second feature", "Okabe-Ito", names(category_palettes())
+      ),
       legend = spec_flag("legend", TRUE),
       scale_bar = spec_flag("scale bar", TRUE),
       scale_bar_um = spec_number(

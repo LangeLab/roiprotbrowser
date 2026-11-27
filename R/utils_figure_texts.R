@@ -71,7 +71,7 @@ text_feature_no_values <- function(feature, hidden = FALSE) {
 }
 
 text_marker_no_values <- function(feature) {
-  sprintf("The marker feature \"%s\" has no values for these ROIs, so no marker is shown.", feature)
+  sprintf("The second feature \"%s\" has no values for these ROIs, so it is not shown.", feature)
 }
 
 text_rois_not_drawn <- function() {

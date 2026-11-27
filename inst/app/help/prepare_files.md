@@ -384,7 +384,7 @@ write.csv(results, "limma_results.csv")
 - **The same IDs** as your feature table: e.g. protein groups or genes as the row names of the data you gave limma.
 - **Several comparisons?** Put them side by side in one table (e.g. `logFC_tumor`, `adj.P.Val_tumor`, `logFC_stroma`): one metadata table is used at a time.
 
-**In the app:** the **Feature table** opens on the right of the figure, with one row per feature and your columns. Sort it, search it, and click a row to see that feature on the map. Under **Filter by**, keep the features below or above a value, or **further from 0 than** a value (e.g. a fold change further from 0 than 1: up and down at once), or with some values of a text column. **Add the filtered features to the batch list** makes one figure each in the zip, and **Download table** gives the rows as shown. The table and the filter are saved with your work.
+**In the app:** the **Feature table** opens on the right of the figure, with one row per feature and your columns. Sort it, search it, and click a row to see that feature on the map. Under **Filter by**, keep the features below or above a value, or **further from 0 than** a value (e.g. a fold change further from 0 than 1: up and down at once), or with some values of a text column. **Add the filtered features to the batch export** makes one figure each in the zip, and **Download table** gives the rows as shown. The table and the filter are saved with your work.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -444,7 +444,7 @@ Already log2? Then it's `table$Vim_S72 - table$Vim`.
 - **Optional: the number of sites detected per ROI**, as a column of its own (e.g. `n_sites`). Color the ROIs by it to check how deeply each ROI was measured.
 - **In the feature metadata table** (section 6), a `Type` column (protein or phosphosite) and a `Gene` column let you filter, e.g. only the sites, or only one gene.
 
-**In the app:** color the ROIs by the protein under **View › Feature**, and show the normalized site as a **marker** inside each ROI, under **Style › Marker (a second feature)**. The marker is colored by its value (by default blue below 0 and red above, with 0 in the middle) and shows only where the site has a value. Hover over or click an ROI for both values. In a batch export, every figure has the same marker.
+**In the app:** color the ROIs by the protein under **View › Feature**, and show the normalized site inside each ROI as a **second feature**, under **Style › Second feature**. It is colored by its value (by default blue below 0 and red above, with 0 in the middle) and shows only where the site has a value. Hover over or click an ROI for both values. In a batch export, every figure has the same second feature.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -455,7 +455,7 @@ Already log2? Then it's `table$Vim_S72 - table$Vim`.
 <li>Join the two tables by ROI, leaving sites empty where they were not detected.</li>
 <li>Add the normalized column: <code>log2(site) - log2(protein)</code>.</li>
 <li>Upload the table as the feature table.</li>
-<li>Pick the protein under <strong>View › Feature</strong>, and the normalized site under <strong>Style › Marker</strong>.</li>
+<li>Pick the protein under <strong>View › Feature</strong>, and the normalized site under <strong>Style › Second feature</strong>.</li>
 </ol>
 </div>
 </aside></div>

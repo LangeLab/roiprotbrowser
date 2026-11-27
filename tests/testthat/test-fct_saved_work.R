@@ -145,7 +145,7 @@ test_that("a marker feature that is not in the table now is left out and listed 
   files$table <- file_fingerprint(path, "features.csv")
 
   fit <- fit_saved_work(content, parts, files)
-  expect_match(fit$messages$text[2], "the marker feature (\"Gls\")", fixed = TRUE)
+  expect_match(fit$messages$text[2], "the second feature (\"Gls\")", fixed = TRUE)
   expect_true(is.na(fit$content$view$marker_feature))
   expect_identical(fit$content$view$feature, "Vim")
   # with the same files, it stays

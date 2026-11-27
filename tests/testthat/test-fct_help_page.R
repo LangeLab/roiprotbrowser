@@ -175,7 +175,7 @@ test_that("the help pages explain global and phospho in one table, and the marke
     "Leave sites that were not detected empty", "impute", "same scale", "works only for a Spectronaut report",
     "rename the samples to the ROI names", "number of sites detected per ROI",
     # the feature metadata's Type and Gene, and the marker in the app
-    "<code>Type</code>", "<code>Gene</code>", "Marker (a second feature)"
+    "<code>Type</code>", "<code>Gene</code>", "Second feature</strong>"
   )) {
     expect_match(section, text, fixed = TRUE, label = text)
   }
@@ -183,7 +183,7 @@ test_that("the help pages explain global and phospho in one table, and the marke
   # How to use: the marker, in one line under Style, with the link to section 7
   guide <- as.character(guide_page())
   style <- regmatches(guide, regexpr("(?s)<h3>Style</h3>.*?</p>", guide, perl = TRUE))
-  expect_match(style, "<strong>Marker</strong>", fixed = TRUE)
+  expect_match(style, "<strong>Second feature</strong>", fixed = TRUE)
   expect_match(style, "data-roiprot-tab=\"help\"", fixed = TRUE)
   expect_match(style, "section 7", fixed = TRUE)
 })

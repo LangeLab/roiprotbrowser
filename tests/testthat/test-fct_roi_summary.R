@@ -72,9 +72,9 @@ test_that("roi_summary() gives the marker feature's value and place too, once (#
   expect_identical(s$marker$feature, "Gls")
   expect_equal(s$marker$value, 12.5)
   expect_identical(c(s$marker$rank, s$marker$of), c(2L, 4L))
-  expect_identical(text_roi_marker(s$marker), "Marker: Gls: 12.5, 2nd highest of 4 ROIs")
+  expect_identical(text_roi_marker(s$marker), "Second feature: Gls: 12.5, 2nd highest of 4 ROIs")
   # no value in this ROI: no marker there
-  expect_identical(text_roi_marker(roi_summary(d, "roi_4", "Vim", marker = "Gls")$marker), "Marker: Gls: no value")
+  expect_identical(text_roi_marker(roi_summary(d, "roi_4", "Vim", marker = "Gls")$marker), "Second feature: Gls: no value")
   # a category feature
   expect_identical(roi_summary(d, "roi_1", "Vim", marker = "Grade")$marker$value, "low")
   # none, one not in the data, or the feature shown: no marker part

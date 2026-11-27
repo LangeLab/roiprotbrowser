@@ -56,7 +56,7 @@ app_server <- function(input, output, session) {
 	# filter narrows the feature search (#21)
 	table_pick <- reactiveVal(NULL)
 	table_filter <- reactiveVal(NULL)
-	# "Add the filtered features to the batch list" (#21)
+	# "Add the filtered features to the batch export" (#21)
 	table_to_batch <- reactiveVal(NULL)
 	# TRUE while saved work is opened: a message covers the figure
 	opening_work <- reactiveVal(FALSE)

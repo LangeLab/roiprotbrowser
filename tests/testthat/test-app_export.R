@@ -31,7 +31,7 @@ test_that("the marker is in the downloaded figure and in each figure of the zip 
   app <- start_app()
   upload_all_fixtures(app)
   app$set_inputs(`figure-feature` = "Vim")
-  open_section(app, "Marker (a second feature)")
+  open_section(app, "Second feature")
   app$set_inputs(`figure-marker_feature` = "Gls")
   app$set_inputs(`export-export_format` = "svg", `export-batch_features` = c("Vim", "Actb"))
   wait_for_export_settings(app, function(s) {

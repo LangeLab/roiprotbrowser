@@ -68,7 +68,7 @@ test_that("a second feature shows as a marker, with its own palette, range and l
   app <- start_app()
   upload_all_fixtures(app)
   app$set_inputs(`figure-feature` = "Vim")
-  open_section(app, "Marker (a second feature)")
+  open_section(app, "Second feature")
   markers <- function() app$get_js("document.querySelectorAll('#figure-figure svg circle[data-id]').length")
   none <- function(x) length(x) == 0 || is.na(x)
   expect_identical(markers(), 0L)

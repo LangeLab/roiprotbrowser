@@ -82,7 +82,7 @@ test_that("the popup gives the marker feature's value; a click on the marker ope
   upload_all_fixtures(app)
   app$set_inputs(`figure-feature` = "Vim")
   wait_for_feature(app, "Vim")
-  open_section(app, "Marker (a second feature)")
+  open_section(app, "Second feature")
   app$set_inputs(`figure-marker_feature` = "Gls")
   app$wait_for_js("document.querySelectorAll('#figure-figure svg circle[data-id]').length === 8")
 
@@ -99,14 +99,14 @@ test_that("the popup gives the marker feature's value; a click on the marker ope
   text <- popup_text(app)
   expect_match(text, "ROI roi_1", fixed = TRUE)
   expect_match(text, "Vim: 3.2, 3rd highest of 4 ROIs", fixed = TRUE)
-  expect_match(text, "Marker: Gls: 12.5, 2nd highest of 4 ROIs", fixed = TRUE)
+  expect_match(text, "Second feature: Gls: 12.5, 2nd highest of 4 ROIs", fixed = TRUE)
   app$run_js("document.querySelector('#shiny-modal .btn-close').click()")
   wait_for_popup(app, FALSE)
 
   # an ROI without a value for it has no marker, and says so
   click_roi(app, "roi_4")
   wait_for_popup(app)
-  expect_match(popup_text(app), "Marker: Gls: no value", fixed = TRUE)
+  expect_match(popup_text(app), "Second feature: Gls: no value", fixed = TRUE)
 })
 
 test_that("a name in the popup shows that feature, and the header's back link puts the previous one back", {

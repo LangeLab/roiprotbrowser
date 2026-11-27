@@ -65,8 +65,8 @@ text_ratio_lock_label <- function() {
 
 text_marker_help <- function() {
   paste(
-    "A marker inside each ROI with a value for this feature, colored by that value, e.g. a phosphosite",
-    "normalized to its protein next to the protein coloring the ROIs. No value, no marker.",
+    "A shape inside each ROI with a value for this feature, colored by that value, e.g. a phosphosite",
+    "normalized to its protein next to the protein coloring the ROIs. No value, no shape.",
     "Its color range and legend title are the feature's own, as when it colors the ROIs."
   )
 }

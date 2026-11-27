@@ -67,7 +67,7 @@ test_that("the marker comes back with saved work; work saved without one takes i
   app <- start_app()
   upload_all_fixtures(app)
   app$set_inputs(`figure-feature` = "Vim")
-  open_section(app, "Marker (a second feature)")
+  open_section(app, "Second feature")
   # saved first without a marker, for later
   wait_for_settings(app, function(s) identical(s$view$feature, "Vim"))
   # (named apart from the next one: the browser's file field takes no

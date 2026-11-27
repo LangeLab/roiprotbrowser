@@ -14,7 +14,7 @@
 #' the feature on the map stays shown when it does not pass, with a note,
 #' until another is picked. Each condition is listed in words with a cross
 #' to remove it, and how many features pass. "Add the filtered features to
-#' the batch list" (box 5) puts them in the export's batch list
+#' the batch export" (box 5) puts them in the batch export
 #' (`add_to_batch`), keeping those already in it.
 #'
 #' "Download table" (box 6) gives a CSV of the rows as they are shown:
@@ -134,7 +134,7 @@ mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_
     output$filter_active <- reactive(length(in_use()) > 0)
     outputOptions(output, "filter_active", suspendWhenHidden = FALSE)
 
-    # "Add the filtered features to the batch list"; the line saying so
+    # "Add the filtered features to the batch export"; the line saying so
     # goes when the filter changes
     batch_note <- reactiveVal(NULL)
     batch_adds <- 0L

@@ -574,7 +574,7 @@ test_that("figure_messages() notes a marker feature without values, and warns wh
   d <- marker_dataset()
   expect_identical(nrow(figure_messages(d, marker_settings())), 0L)
   d$features$Vim_S72_norm <- NA_real_
-  expect_match(figure_messages(d, marker_settings())$text, "marker feature \"Vim_S72_norm\" has no values.*no marker is shown")
+  expect_match(figure_messages(d, marker_settings())$text, "second feature \"Vim_S72_norm\" has no values.*so it is not shown")
 
   d$rois <- rbind(d$rois, d$rois)
   d$features <- rbind(d$features, d$features)

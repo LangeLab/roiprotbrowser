@@ -235,7 +235,7 @@ test_that("the filtered features are added to the batch list, keeping those in i
   app$wait_for_js("document.getElementById('features-batch_note').innerText.length > 0")
   expect_identical(
     trimws(app$get_text("#features-batch_note")),
-    "The 2 filtered features are in the batch list, under Export (\"Download as zip\" makes one figure each)."
+    "The 2 filtered features are in the batch export, under Export (\"Download as zip\" makes one figure each)."
   )
   # the line goes when the filter changes
   add_condition(app, "Pathway", values = "Cytoskeleton")

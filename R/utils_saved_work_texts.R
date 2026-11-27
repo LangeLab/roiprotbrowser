@@ -118,7 +118,7 @@ text_left_out_feature <- function(feature) {
 }
 
 text_left_out_marker <- function(feature) {
-  sprintf("the marker feature (\"%s\")", feature)
+  sprintf("the second feature (\"%s\")", feature)
 }
 
 text_left_out_types <- function(features) {

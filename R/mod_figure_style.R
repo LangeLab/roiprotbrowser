@@ -64,9 +64,9 @@ mod_figure_style_ui <- function(id) {
       checkboxInput(ns("hide_missing"), "Hide ROIs without a value", style$hide_missing)
     ),
     bslib::accordion_panel(
-      "Marker (a second feature)",
+      "Second feature",
       selectizeInput(
-        ns("marker_feature"), "Second feature", choices = NULL,
+        ns("marker_feature"), "Feature", choices = NULL,
         options = list(placeholder = "None (type to search)", plugins = list("clear_button"))
       ),
       helpText(text_marker_help()),
