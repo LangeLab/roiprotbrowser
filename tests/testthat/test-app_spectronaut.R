@@ -92,6 +92,25 @@ test_that("a report with several quantities offers Quantity, and precursors can 
   wait_for_settings(app, function(s) identical(s$view$feature, "P00004 \u00b7 LLEGEESR/3+"))
 })
 
+test_that("a PTM report shows its sites first, and its proteins under Quantity (#40)", {
+  app <- start_app()
+  upload_fixtures(
+    app, image = "image.png", rois = "rois.geojson", project = "project.qpproj",
+    table = "spectronaut_ptm_report.tsv"
+  )
+  wait_for_figure_text(app, "Vim S72 (P00004)")
+  expect_identical(app$get_value(input = "dataset-quantity"), "PTM.Quantity")
+  expect_match(app$get_text("#figure-messages"), "Spectronaut PTM report: 4 sites (PTM.Quantity) in 3 samples", fixed = TRUE)
+  expect_match(app$get_text("#figure-messages"), "Sites in the report: 3 Phospho (STY) and 1 Oxidation (M).", fixed = TRUE)
+  app$set_inputs(`figure-feature` = "Vim S72 M2")
+  app$wait_for_js("document.querySelector('#figure-feature').parentElement.querySelector('.selectize-input .item').innerText.includes('S72 M2')")
+  expect_identical(shown_feature_label(app), "Vim S72 M2 \u00b7 P00004")
+
+  app$set_inputs(`dataset-quantity` = "PG.Quantity")
+  app$wait_for_js("document.getElementById('figure-messages').textContent.includes('2 proteins (PG.Quantity) in 3 samples')")
+  wait_for_settings(app, function(s) identical(s$view$feature, "Vim"))
+})
+
 test_that("a report with one quantity does not show Quantity", {
   app <- start_app()
   upload_spectronaut(app)

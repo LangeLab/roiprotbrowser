@@ -26,10 +26,11 @@ A list with `table` (a data frame; number columns are numeric,
   also has `proteins` (one row per feature, in the table's order:
   `groups`, `genes`, `names`, as in the report's `PG.` columns, `NA`
   where the report has no such column; for a peptide or precursor also
-  `sequence`, `modified` and `charge`; and `key`), `id_column` (the
+  `sequence`, `modified` and `charge`; for a PTM site `site` and
+  `modification`, with its `PTM.ProteinId` as `groups`; and `key`), `id_column` (the
   column with the samples), `quantity` (the quantity in `table`),
   `quantities` (each quantity's `table`, `proteins` and `level`:
-  "protein", "peptide" or "precursor") and `read_texts` (the note on
+  "protein", "peptide", "precursor" or "site") and `read_texts` (the note on
   what was read, per quantity). If the file cannot be used, the function
   stops with a plain-language message.
 }
@@ -50,16 +51,16 @@ Reads a table of per-ROI values ("features"). Two formats are read:
   (e.g. `PG.Quantity`, `EG.TotalQuantity (Settings)`) is turned around
   into one row per sample, with the sample's name in a column
   "Spectronaut sample" (without the `[1] ` at the start and the quantity
-  at the end), and one column per protein, peptide or precursor, as the
-  quantity's level. Each sample is linked to the QuPath ROI whose name is
+  at the end), and one column per protein, peptide, precursor or PTM site,
+  as the quantity's level. Each sample is linked to the QuPath ROI whose name is
   a whole piece of the sample's name (see `build_dataset()`). The
-  features are named by their gene, with a peptide's sequence (see
+  features are named by their gene, with a peptide's sequence or a site (see
   [spectronaut_feature_names()]; another name column, and another
   quantity, can be chosen in `build_dataset()`). `NaN` and `Filtered`
   are missing values.
 
 With `format = "auto"` (the default), a table with a `PG.ProteinGroups`
-column and quantity columns (`[n] <run>.PG.Quantity` and the like, or
+(or, in a PTM report, `PTM.ProteinId`) column and quantity columns (`[n] <run>.PG.Quantity` and the like, or
 `R.FileName` with e.g. `PG.Quantity`) is a Spectronaut report; any
 other table is wide.
 

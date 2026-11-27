@@ -1,0 +1,12 @@
+R.Condition	R.FileName	PG.ProteinGroups	PG.Genes	PG.Quantity	PTM.CollapseKey	PTM.ModificationTitle	PTM.Multiplicity	PTM.ProteinId	PTM.Quantity	PTM.SiteAA	PTM.SiteLocation	PTM.SiteProbability
+tumor	20260101_XX_madeup_IF_roi_1_Slot3-1	P00004;P00004-2	Vim	1000	P00004_S72_M1_2	Phospho (STY)	1	P00004	100	S	72	0.99
+tumor	20260101_XX_madeup_IF_roi_1_Slot3-1	P00004;P00004-2	Vim	1000	P00004-2_S72_M1_2	Phospho (STY)	1	P00004-2	90	S	72	0.99
+tumor	20260101_XX_madeup_IF_roi_1_Slot3-1	P00004;P00004-2	Vim	1000	P00004_S72_M2_2	Phospho (STY)	2	P00004	10	S	72	0.9
+tumor	20260101_XX_madeup_IF_roi_1_Slot3-1	P00005	Actb	500	P00005_M44_M1_1	Oxidation (M)	1	P00005	8	M	44	1
+tumor	20260101_XX_madeup_IF_roi_2_Slot3-2	P00004;P00004-2	Vim	800	P00004_S72_M1_2	Phospho (STY)	1	P00004	50	S	72	0.98
+tumor	20260101_XX_madeup_IF_roi_2_Slot3-2	P00004;P00004-2	Vim	800	P00004-2_S72_M1_2	Phospho (STY)	1	P00004-2	45	S	72	0.98
+tumor	20260101_XX_madeup_IF_roi_2_Slot3-2	P00005	Actb	400	P00005_M44_M1_1	Oxidation (M)	1	P00005	16	M	44	1
+tumor	20260101_XX_madeup_IF_roi_3_Slot3-3	P00004;P00004-2	Vim	600	P00004_S72_M1_2	Phospho (STY)	1	P00004	25	S	72	0.97
+tumor	20260101_XX_madeup_IF_roi_3_Slot3-3	P00004;P00004-2	Vim	600	P00004-2_S72_M1_2	Phospho (STY)	1	P00004-2	22	S	72	0.97
+tumor	20260101_XX_madeup_IF_roi_3_Slot3-3	P00004;P00004-2	Vim	600	P00004_S72_M2_2	Phospho (STY)	2	P00004	5	S	72	0.8
+tumor	20260101_XX_madeup_IF_roi_3_Slot3-3	P00005	Actb	300	P00005_M44_M1_1	Oxidation (M)	1	P00005	32	M	44	1

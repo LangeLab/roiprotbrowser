@@ -267,3 +267,48 @@ test_that("a precursor can be found by EG.PrecursorId, and modifications are tak
   expect_identical(names(res$table), c("Spectronaut sample", "Vim \u00b7 LMEK/2+"))
   expect_identical(strip_modifications(c("_M[Oxidation (M)]EK_", "_C(cam)AR_")), c("MEK", "CAR"))
 })
+
+# ---- Spectronaut PTM site report (#40) ------------------------------------------
+
+test_that("a PTM pivot report, with no PG.ProteinGroups, is found and gives one feature per site", {
+  res <- read_feature_table(test_path("fixtures", "spectronaut_ptm_pivot_report.tsv"))
+  expect_identical(res$format, "spectronaut")
+  expect_identical(res$quantity, "PTM.Quantity")
+  expect_identical(res$quantities$PTM.Quantity$level, "site")
+  # no genes: named by the site's protein; multiplicity only when more than 1
+  expect_identical(names(res$table), c("Spectronaut sample", "P00004 S72", "P00004 S72 M2", "P00004-2 S72", "P00005 M44"))
+  expect_identical(res$table[["Spectronaut sample"]], paste0("20260101_XX_madeup_IF_roi_", 1:3, "_Slot3-", 1:3))
+  expect_identical(res$table[["P00004 S72"]], c(100, 50, NA))
+  expect_identical(res$table[["P00004 S72 M2"]], c(10, NA, 5))
+  expect_identical(res$proteins$key[2], "site:P00004_S72_M2_2")
+  expect_identical(spectronaut_name_choices(res$proteins), c("Proteins (PTM.ProteinId)" = "groups"))
+  expect_identical(res$messages$text, c(
+    paste(
+      "Spectronaut PTM report: 4 sites in 3 samples. Each sample is linked to the ROI",
+      "whose name is part of the sample's name. 1 column is not used (PTM.FlankingRegion)."
+    ),
+    "Sites in the report: 3 Phospho (STY) and 1 Oxidation (M)."
+  ))
+})
+
+test_that("a PTM long report shows its sites first, named by gene, with its proteins as a second quantity", {
+  res <- read_feature_table(test_path("fixtures", "spectronaut_ptm_report.tsv"))
+  expect_identical(
+    spectronaut_quantity_choices(res$quantities),
+    c("Proteins: PG.Quantity" = "PG.Quantity", "Sites: PTM.Quantity" = "PTM.Quantity")
+  )
+  expect_identical(res$quantity, "PTM.Quantity")
+  # the same gene and site on two isoforms: the protein in brackets
+  expect_identical(
+    names(res$table),
+    c("Spectronaut sample", "Vim S72 (P00004)", "Vim S72 (P00004-2)", "Vim S72 M2", "Actb M44")
+  )
+  # no row for a site in a run: missing
+  expect_identical(res$table[["Vim S72 M2"]], c(10, NA, 5))
+  expect_identical(res$quantities$PG.Quantity$table$Vim, c(1000, 800, 600))
+  expect_identical(spectronaut_feature_names(res$proteins, "groups"), c("P00004 S72", "P00004-2 S72", "P00004 S72 M2", "P00005 M44"))
+  expect_match(res$messages$text[1], "Spectronaut PTM report: 4 sites (PTM.Quantity) in 3 samples", fixed = TRUE)
+  expect_match(res$messages$text[1], "PTM.SiteProbability", fixed = TRUE)
+  expect_match(res$messages$text[2], "PG.Quantity for proteins and PTM.Quantity for sites", fixed = TRUE)
+  expect_identical(res$messages$text[3], "Sites in the report: 3 Phospho (STY) and 1 Oxidation (M).")
+})

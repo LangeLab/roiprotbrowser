@@ -88,7 +88,7 @@ You need three or four files. Export them once per image, and you're set. Or, if
 | Image | A smaller copy of the whole image, from QuPath (PNG is best) | Yes |
 | ROI file | The ROI shapes, as GeoJSON, from QuPath | Yes |
 | QuPath project file | `project.qpproj`, from your QuPath project folder | Recommended: it gives the app the image scale. Without it, you type the downsample factor yourself |
-| Feature table | Your own table, or a Spectronaut report (protein, peptide or precursor) | Yes, unless the ROI file has QuPath measurements |
+| Feature table | Your own table, or a Spectronaut report (protein, peptide, precursor or PTM site) | Yes, unless the ROI file has QuPath measurements |
 | *Or:* SpatialData file | A `.zarr` folder, zipped, with the image, the ROI shapes and the table in one | Instead of the four files above |
 | Feature metadata table | Results of your own analysis, one row per feature (e.g. p-values) | Optional, with either |
 
@@ -266,7 +266,9 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 
 **A precursor or peptide report works too.** Either with one quantity column per sample, as above, or with **one row per precursor and run**: the run in `R.FileName` (needed), and the quantities as columns, e.g. `PG.Quantity` and `EG.TotalQuantity (Settings)`. A precursor is named by its gene, sequence and charge, e.g. `Vim · LLEGEESR/2+`; a peptide by its gene and sequence. These reports are large: the limit is {{table_mb}} MB.
 
-**Several quantities?** If the report has more than one (e.g. `PG.Quantity` for proteins and `EG.TotalQuantity (Settings)` for precursors, or `PG.IBAQ`), choose the one that colors the ROIs with **Quantity**, below your files. `PG.Quantity` is shown first.
+**A PTM site report works too** (e.g. phosphosites), in either layout: one `PTM.Quantity` column per sample, or one row per site and run, with `R.FileName`. Each site is a feature, named by its gene and site, e.g. `Stat1 Y701`, with its multiplicity when the site was seen multiply modified, e.g. `Stat1 S727 M2`. Spectronaut's default PTM report has no gene names, so the sites are named by their protein, e.g. `P42225 Y701`; for gene names, add `PG.Genes` to the report in Spectronaut. The sites are used as exported: the localization probability cutoff, and which modifications are in the report, are set in Spectronaut.
+
+**Several quantities?** If the report has more than one (e.g. `PG.Quantity` for proteins and `EG.TotalQuantity (Settings)` for precursors, or `PG.IBAQ`), choose the one that colors the ROIs with **Quantity**, below your files. `PG.Quantity` is shown first; in a PTM report, `PTM.Quantity`.
 
 **Name your samples after your ROIs.** Each sample's name must contain its QuPath ROI name, as a whole piece: `tumor_1` is found in `run_tumor_1_slot3`, but not in `run_tumor_10_slot3`. Samples that match no ROI (or two) are listed, so you can check them.
 

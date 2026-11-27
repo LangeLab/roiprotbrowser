@@ -116,8 +116,8 @@ text_metadata_chosen <- function(column, by, n_matched, n_features, by_hand, lev
     "Feature metadata: %s\"%s\" matched %s of %s, by %s.%s",
     if (by_hand) "the column set by hand, " else "the column ",
     column, format_count(n_matched), count_text(n_features, "feature"), metadata_by_label(by),
-    if (by != "name" && level %in% c("peptide", "precursor")) {
-      sprintf(" Each %s gets the row of its protein group.", level)
+    if (by != "name" && level %in% c("peptide", "precursor", "site")) {
+      sprintf(" Each %s gets the row of its %s.", level, if (level == "site") "protein" else "protein group")
     } else {
       ""
     }

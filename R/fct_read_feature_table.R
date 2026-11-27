@@ -15,16 +15,16 @@
 #'   (e.g. `PG.Quantity`, `EG.TotalQuantity (Settings)`) is turned around
 #'   into one row per sample, with the sample's name in a column
 #'   "Spectronaut sample" (without the `[1] ` at the start and the quantity
-#'   at the end), and one column per protein, peptide or precursor, as the
-#'   quantity's level. Each sample is linked to the QuPath ROI whose name is
+#'   at the end), and one column per protein, peptide, precursor or PTM site,
+#'   as the quantity's level. Each sample is linked to the QuPath ROI whose name is
 #'   a whole piece of the sample's name (see `build_dataset()`). The
-#'   features are named by their gene, with a peptide's sequence (see
+#'   features are named by their gene, with a peptide's sequence or a site (see
 #'   [spectronaut_feature_names()]; another name column, and another
 #'   quantity, can be chosen in `build_dataset()`). `NaN` and `Filtered`
 #'   are missing values.
 #'
 #' With `format = "auto"` (the default), a table with a `PG.ProteinGroups`
-#' column and quantity columns (`[n] <run>.PG.Quantity` and the like, or
+#' (or, in a PTM report, `PTM.ProteinId`) column and quantity columns (`[n] <run>.PG.Quantity` and the like, or
 #' `R.FileName` with e.g. `PG.Quantity`) is a Spectronaut report; any
 #' other table is wide.
 #'
@@ -43,10 +43,11 @@
 #'   also has `proteins` (one row per feature, in the table's order:
 #'   `groups`, `genes`, `names`, as in the report's `PG.` columns, `NA`
 #'   where the report has no such column; for a peptide or precursor also
-#'   `sequence`, `modified` and `charge`; and `key`), `id_column` (the
+#'   `sequence`, `modified` and `charge`; for a PTM site `site` and
+#'   `modification`, with its `PTM.ProteinId` as `groups`; and `key`), `id_column` (the
 #'   column with the samples), `quantity` (the quantity in `table`),
 #'   `quantities` (each quantity's `table`, `proteins` and `level`:
-#'   "protein", "peptide" or "precursor") and `read_texts` (the note on
+#'   "protein", "peptide", "precursor" or "site") and `read_texts` (the note on
 #'   what was read, per quantity). If the file cannot be used, the function
 #'   stops with a plain-language message.
 #' @export
@@ -73,7 +74,7 @@ table_readers <- list(
 #' The format of a table, from its column names
 #'
 #' Reads only the first line. A Spectronaut report has a
-#' `PG.ProteinGroups` column and quantity columns (see
+#' `PG.ProteinGroups` or `PTM.ProteinId` column and quantity columns (see
 #' `read_spectronaut_report()`).
 #' @noRd
 detect_table_format <- function(path) {
@@ -120,12 +121,18 @@ spectronaut_name_columns <- c(genes = "PG.Genes", groups = "PG.ProteinGroups", n
 
 #' The level of a quantity, by the start of its column name
 #' @noRd
-spectronaut_levels <- c(PG = "protein", PEP = "peptide", EG = "precursor", FG = "precursor")
+spectronaut_levels <- c(PG = "protein", PEP = "peptide", EG = "precursor", FG = "precursor", PTM = "site")
+
+#' The column a report's rows are placed by: the protein group, or in a
+#' PTM report without one (its pivot layout) the site's protein
+#' @noRd
+spectronaut_group_columns <- c("PG.ProteinGroups", "PTM.ProteinId")
 
 #' A quantity column's name: a level, then a name with "Quantity" or
-#' "IBAQ" in it, e.g. "PG.Quantity", "PG.IBAQ", "EG.TotalQuantity (Settings)"
+#' "IBAQ" in it, e.g. "PG.Quantity", "PG.IBAQ", "EG.TotalQuantity (Settings)",
+#' "PTM.Quantity"
 #' @noRd
-spectronaut_quantity <- "(PG|PEP|EG|FG)\\.[^.]*(Quantity|IBAQ)[^.]*"
+spectronaut_quantity <- "(PG|PEP|EG|FG|PTM)\\.[^.]*(Quantity|IBAQ)[^.]*"
 
 #' A quantity column of the pivot layout, e.g. "[1] run.d.PG.Quantity"
 #' (the run name is the first group, the quantity the second)
@@ -139,7 +146,7 @@ spectronaut_long_column <- paste0("^", spectronaut_quantity, "$")
 #' Is it a Spectronaut report, from its column names?
 #' @noRd
 is_spectronaut_header <- function(header) {
-  "PG.ProteinGroups" %in% header && (
+  any(spectronaut_group_columns %in% header) && (
     any(grepl(spectronaut_pivot_column, header)) ||
       ("R.FileName" %in% header && any(grepl(spectronaut_long_column, header)))
   )
@@ -156,16 +163,16 @@ is_spectronaut_header <- function(header) {
 #'   `EG.TotalQuantity (Settings)`.
 #'
 #' Each quantity (a column name with "Quantity" or "IBAQ" in it, after
-#' `PG.`, `PEP.`, `EG.` or `FG.`) is turned around on its own: one row per
+#' `PG.`, `PEP.`, `EG.`, `FG.` or `PTM.`) is turned around on its own: one row per
 #' sample, in the column "Spectronaut sample", and one number column per
 #' feature of its level: a protein for `PG.` (by `PG.ProteinGroups`), a
 #' peptide for `PEP.` (by `PEP.StrippedSequence`), a precursor for `EG.`
 #' and `FG.` (by `EG.ModifiedSequence` and `FG.Charge`, or
-#' `EG.PrecursorId`). A level whose columns are not in the report is left
+#' `EG.PrecursorId`), a PTM site for `PTM.` (by `PTM.CollapseKey`). A level whose columns are not in the report is left
 #' out. When a feature has several rows for a sample (e.g. `PG.Quantity` in
 #' a precursor report, once per precursor), the first value is used.
-#' `PG.Quantity` is shown first, if the report has it. Other columns (e.g.
-#' `PG.ProteinDescriptions`, `PG.Qvalue`) are not used.
+#' `PTM.Quantity` is shown first, then `PG.Quantity`, if the report has them. Other columns (e.g.
+#' `PG.ProteinDescriptions`, `PG.Qvalue`, `PTM.SiteProbability`) are not used.
 #' @noRd
 read_spectronaut_report <- function(path) {
   messages <- new_messages()
@@ -190,12 +197,13 @@ read_spectronaut_report <- function(path) {
   } else {
     unique(sub(spectronaut_pivot_column, "\\2", pivot_columns))
   }
-  if (!"PG.ProteinGroups" %in% names(report) || length(kinds) == 0) stop_problem(text_spectronaut_not_report())
+  group_column <- intersect(spectronaut_group_columns, names(report))[1]
+  if (is.na(group_column) || length(kinds) == 0) stop_problem(text_spectronaut_not_report())
   if (nrow(report) == 0) stop_problem(text_spectronaut_no_proteins())
 
   # a row with no protein group (or, in the long layout, no run) cannot be
   # placed: left out
-  no_group <- is.na(trim_id(report$PG.ProteinGroups))
+  no_group <- is.na(trim_id(report[[group_column]]))
   if (any(no_group)) messages <- add_message(messages, "warning", text_spectronaut_no_group(sum(no_group)))
   keep <- !no_group
   if (long) keep <- keep & !is.na(trim_id(report$R.FileName))
@@ -249,7 +257,8 @@ read_spectronaut_report <- function(path) {
   if (length(quantities) == 0) stop_problem(text_spectronaut_not_report())
   if (not_number > 0) messages <- add_message(messages, "warning", text_spectronaut_not_number(not_number, not_number_kinds))
 
-  shown <- if ("PG.Quantity" %in% names(quantities)) "PG.Quantity" else names(quantities)[1]
+  first <- intersect(c("PTM.Quantity", "PG.Quantity"), names(quantities))
+  shown <- if (length(first) > 0) first[1] else names(quantities)[1]
   unused <- spectronaut_unused(setdiff(names(report), used))
   report_level <- spectronaut_report_level(quantities)
   several <- length(quantities) > 1
@@ -261,6 +270,12 @@ read_spectronaut_report <- function(path) {
   }, character(1))
   messages <- add_message(messages, "note", read_texts[[shown]])
   if (several) messages <- add_message(messages, "note", text_spectronaut_quantities(spectronaut_quantity_choices(quantities)))
+  for (q in quantities) {
+    if (q$level == "site" && any(!is.na(q$proteins$modification))) {
+      messages <- add_message(messages, "note", text_spectronaut_modifications(q$proteins$modification))
+      break
+    }
+  }
   list(
     table = quantities[[shown]]$table, messages = messages, proteins = quantities[[shown]]$proteins,
     id_column = spectronaut_id_column, quantity = shown, quantities = quantities, read_texts = read_texts
@@ -270,11 +285,13 @@ read_spectronaut_report <- function(path) {
 #' The features of one level of a Spectronaut report
 #'
 #' @param report The report (rows with a protein group).
-#' @param level "protein", "peptide" or "precursor".
+#' @param level "protein", "peptide", "precursor" or "site".
 #' @return `NULL` if the report lacks the level's columns; otherwise a list:
 #'   `index` (the feature of each row), `info` (one row per feature, in the
 #'   order first seen: `groups`, `genes`, `names`, for a peptide or
-#'   precursor also `sequence`, `modified` and `charge`, and `key`, which
+#'   precursor also `sequence`, `modified` and `charge`, for a site
+#'   `site` (e.g. "S72", "S72 M2" when multiply modified) and
+#'   `modification`, and `key`, which
 #'   stays the same when the names change) and `used` (the columns used).
 #' @noRd
 spectronaut_features <- function(report, level) {
@@ -295,6 +312,21 @@ spectronaut_features <- function(report, level) {
     info$charge <- NA_character_
     key <- ifelse(is.na(sequence), NA_character_, paste0("peptide:", info$groups, "|", sequence))
     used <- "PEP.StrippedSequence"
+  } else if (level == "site") {
+    collapse <- text_column("PTM.CollapseKey")
+    aa <- text_column("PTM.SiteAA")
+    location <- text_column("PTM.SiteLocation")
+    if (all(is.na(collapse)) || all(is.na(aa)) || all(is.na(location))) return(NULL)
+    # the site's own protein (an isoform has its own site position)
+    protein <- text_column("PTM.ProteinId")
+    info$groups[!is.na(protein)] <- protein[!is.na(protein)]
+    info$site <- ifelse(is.na(aa) | is.na(location), NA_character_, paste0(aa, location))
+    multiplicity <- suppressWarnings(as.integer(text_column("PTM.Multiplicity")))
+    multiple <- !is.na(info$site) & !is.na(multiplicity) & multiplicity > 1
+    info$site[multiple] <- paste0(info$site[multiple], " M", multiplicity[multiple])
+    info$modification <- text_column("PTM.ModificationTitle")
+    key <- ifelse(is.na(collapse), NA_character_, paste0("site:", collapse))
+    used <- c("PTM.CollapseKey", "PTM.ProteinId", "PTM.SiteAA", "PTM.SiteLocation", "PTM.Multiplicity", "PTM.ModificationTitle")
   } else {
     modified <- text_column("EG.ModifiedSequence")
     charge <- text_column("FG.Charge")
@@ -354,15 +386,17 @@ spectronaut_wide <- function(value, feature, sample, info, samples) {
 spectronaut_unused <- function(columns) {
   per_sample <- grepl("^\\[[0-9]+\\]", columns)
   columns[per_sample] <- sub(
-    "^\\[[0-9]+\\]\\s*.*?\\.((PG|PEP|EG|FG|R)\\..*)$", "\\1", columns[per_sample], perl = TRUE
+    "^\\[[0-9]+\\]\\s*.*?\\.((PG|PEP|EG|FG|PTM|R)\\..*)$", "\\1", columns[per_sample], perl = TRUE
   )
   unique(columns)
 }
 
-#' The finest level of a report's quantities: what it is a report of
+#' What a report is of, from its quantities' levels: "PTM" (any site
+#' quantity), else the finest level
 #' @noRd
 spectronaut_report_level <- function(quantities) {
   levels <- vapply(quantities, `[[`, "", "level")
+  if ("site" %in% levels) return("PTM")
   for (level in c("precursor", "peptide")) if (level %in% levels) return(level)
   "protein"
 }
@@ -376,7 +410,7 @@ spectronaut_report_level <- function(quantities) {
 spectronaut_quantity_choices <- function(quantities) {
   if (length(quantities) == 0) return(character())
   levels <- vapply(quantities, `[[`, "", "level")
-  plural <- c(protein = "Proteins", peptide = "Peptides", precursor = "Precursors")
+  plural <- c(protein = "Proteins", peptide = "Peptides", precursor = "Precursors", site = "Sites")
   stats::setNames(names(quantities), paste0(plural[levels], ": ", names(quantities)))
 }
 
@@ -399,9 +433,10 @@ spectronaut_sample_names <- function(columns) {
 #' Each protein is named by the first entry of the chosen column (e.g.
 #' "Arxes1" for "Arxes1;Arxes2"). An empty entry gives the first protein
 #' group ID. A peptide or precursor adds its sequence, and a precursor its
-#' charge, e.g. "Vim · LLEGEESR/2+". A name that two features share
+#' charge, e.g. "Vim · LLEGEESR/2+"; a PTM site adds the site, e.g.
+#' "Stat1 Y701" ("Stat1 Y701 M2" when multiply modified). A name that two features share
 #' gets the protein group in brackets, e.g. "Gls (D3Z7P3-2)" (a precursor
-#' gets its modified sequence), so every feature has its own name.
+#' gets its modified sequence; a site its protein), so every feature has its own name.
 #'
 #' @param proteins The `proteins` part of `read_feature_table()`'s result.
 #' @param from "genes" (`PG.Genes`), "groups" (`PG.ProteinGroups`) or
@@ -417,6 +452,10 @@ spectronaut_feature_names <- function(proteins, from = "genes") {
   sequences <- spectronaut_sequence_labels(proteins)
   has_sequence <- !is.na(sequences)
   names[has_sequence] <- paste(names[has_sequence], sequences[has_sequence], sep = " · ")
+  if (!is.null(proteins$site)) {
+    has_site <- !is.na(proteins$site)
+    names[has_site] <- paste(names[has_site], proteins$site[has_site])
+  }
   shared <- names %in% names[duplicated(names)]
   extra <- proteins$groups
   if (!is.null(proteins$modified)) {
@@ -444,7 +483,8 @@ spectronaut_sequence_labels <- function(proteins) {
 #' @noRd
 spectronaut_name_choices <- function(proteins) {
   labels <- c(
-    genes = "Gene names (PG.Genes)", groups = "Protein groups (PG.ProteinGroups)",
+    genes = "Gene names (PG.Genes)",
+    groups = if (is.null(proteins$site)) "Protein groups (PG.ProteinGroups)" else "Proteins (PTM.ProteinId)",
     names = "Protein names (PG.ProteinNames)"
   )
   has <- vapply(names(labels), function(k) any(!is.na(proteins[[k]])), logical(1))

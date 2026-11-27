@@ -359,6 +359,36 @@ test_that("a quantity the report does not have gives the first one", {
   expect_identical(spectronaut_dataset(quantity = "EG.TotalQuantity (Settings)")$table$quantity, "PG.Quantity")
 })
 
+# ---- Spectronaut PTM site report (#40) ------------------------------------------
+
+ptm_dataset <- function(file = "spectronaut_ptm_report.tsv", ...) {
+  parts <- fixture_parts()
+  parts$table <- read_feature_table(test_path("fixtures", file))
+  build_dataset(parts$image, parts$rois, parts$project, parts$table, ...)
+}
+
+test_that("build_dataset() gives one feature per site of a PTM report, keyed and labeled", {
+  d <- ptm_dataset()
+  expect_identical(d$table$quantity, "PTM.Quantity")
+  expect_identical(d$id$status, "found")
+  expect_identical(d$features[["Vim S72 M2"]], c(10, NA, 5, NA, NA, NA))
+  expect_identical(d$feature_keys[["Vim S72 M2"]], "site:P00004_S72_M2_2")
+  expect_identical(d$feature_labels[["Vim S72 M2"]], "Vim S72 M2 · P00004")
+  expect_output(print(d), "Table: Spectronaut report; PTM.Quantity; named from PG.Genes", fixed = TRUE)
+  # named by protein instead: the same keys, and the label adds the gene
+  groups <- ptm_dataset(feature_names = "groups")
+  expect_identical(groups$feature_labels[["P00004-2 S72"]], "P00004-2 S72 · Vim")
+  expect_identical(groups$feature_keys[["P00004-2 S72"]], d$feature_keys[["Vim S72 (P00004-2)"]])
+  # the proteins of the same report
+  proteins <- ptm_dataset(quantity = "PG.Quantity")
+  expect_identical(proteins$features$Vim, c(1000, 800, 600, NA, NA, NA))
+  # the pivot layout has no genes: named by the site's protein
+  pivot <- ptm_dataset("spectronaut_ptm_pivot_report.tsv")
+  expect_identical(pivot$table$feature_names, "groups")
+  expect_identical(pivot$features[["P00005 M44"]], c(8, 16, 32, NA, NA, NA))
+  expect_output(print(pivot), "named from PTM.ProteinId", fixed = TRUE)
+})
+
 # ---- SpatialData ---------------------------------------------------------------
 
 test_that("build_dataset() makes the same dataset from a SpatialData file as from the QuPath files", {

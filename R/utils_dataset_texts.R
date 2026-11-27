@@ -200,8 +200,8 @@ text_no_features <- function() {
 #' What was read from a Spectronaut report, e.g. "Spectronaut precursor
 #' report: 4,521 proteins (PG.Quantity) in 24 samples. ..."
 #'
-#' @param report_level What the report is of: "protein", "peptide" or
-#'   "precursor".
+#' @param report_level What the report is of: "protein", "peptide",
+#'   "precursor" or "PTM".
 #' @param n_features,level The features shown, and their level.
 #' @param quantity The quantity shown, said only when the report has more
 #'   than one (otherwise `NULL`).
@@ -236,9 +236,19 @@ text_spectronaut_unreadable <- function() {
 text_spectronaut_not_report <- function() {
   paste(
     "This is not a Spectronaut report the app can read: it needs a PG.ProteinGroups column",
-    "and quantity columns, either one per sample (e.g. \"[1] run_1.d.PG.Quantity\")",
-    "or an R.FileName column with e.g. PG.Quantity or EG.TotalQuantity."
+    "(or PTM.ProteinId, in a PTM report) and quantity columns, either one per sample",
+    "(e.g. \"[1] run_1.d.PG.Quantity\") or an R.FileName column with e.g. PG.Quantity,",
+    "EG.TotalQuantity or PTM.Quantity."
   )
+}
+
+#' The modifications of a PTM report's sites, most sites first, e.g.
+#' "Sites in the report: 2,582 Phospho (STY) and 63 Oxidation (M)."
+#' @param modification Each site's `PTM.ModificationTitle`.
+#' @noRd
+text_spectronaut_modifications <- function(modification) {
+  counts <- sort(table(modification), decreasing = TRUE)
+  sprintf("Sites in the report: %s.", and_list(paste(format_count(as.integer(counts)), names(counts))))
 }
 
 #' The quantities of a report, when it has several

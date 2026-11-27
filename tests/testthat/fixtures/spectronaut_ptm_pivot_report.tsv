@@ -1,0 +1,5 @@
+PTM.ProteinId	PTM.CollapseKey	PTM.Multiplicity	PTM.ModificationTitle	PTM.SiteAA	PTM.SiteLocation	PTM.FlankingRegion	[1] 20260101_XX_madeup_IF_roi_1_Slot3-1.raw.PTM.Quantity	[2] 20260101_XX_madeup_IF_roi_2_Slot3-2.raw.PTM.Quantity	[3] 20260101_XX_madeup_IF_roi_3_Slot3-3.raw.PTM.Quantity
+P00004	P00004_S72_M1_2	1	Phospho (STY)	S	72	RLRSSVPSVRLRSSV	100	50	Filtered
+P00004	P00004_S72_M2_2	2	Phospho (STY)	S	72	RLRSSVPSVRLRSSV	10	NaN	5
+P00004-2	P00004-2_S72_M1_2	1	Phospho (STY)	S	72	RLRSSVPSVRLRSSV	90	45	Filtered
+P00005	P00005_M44_M1_1	1	Oxidation (M)	M	44	GDDAPRAMFPSIVGR	8	16	32

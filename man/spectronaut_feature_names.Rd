@@ -19,7 +19,8 @@ One name per feature.
 Each protein is named by the first entry of the chosen column (e.g.
 "Arxes1" for "Arxes1;Arxes2"). An empty entry gives the first protein
 group ID. A peptide or precursor adds its sequence, and a precursor its
-charge, e.g. "Vim · LLEGEESR/2+". A name that two features share
+charge, e.g. "Vim · LLEGEESR/2+"; a PTM site adds the site, e.g.
+"Stat1 Y701" ("Stat1 Y701 M2" when multiply modified). A name that two features share
 gets the protein group in brackets, e.g. "Gls (D3Z7P3-2)" (a precursor
-gets its modified sequence), so every feature has its own name.
+gets its modified sequence; a site its protein), so every feature has its own name.
 }

@@ -101,7 +101,8 @@
 #'   * `feature_keys`: one key per feature that stays the same when the
 #'     feature names change (for a Spectronaut report, "protein:" and the
 #'     protein group, or for a precursor "precursor:" with its protein
-#'     group, modified sequence and charge; otherwise the name), named by
+#'     group, modified sequence and charge, or for a PTM site "site:" with
+#'     its `PTM.CollapseKey`; otherwise the name), named by
 #'     feature;
 #'   * `feature_labels`: how each feature is shown in lists, e.g. "Nova2 -
 #'     A0A1W2P872" for a protein (otherwise its name), named by feature;
@@ -293,8 +294,8 @@ feature_keys <- function(features, table) {
 }
 
 #' How features are shown in lists: a protein with its gene and protein
-#' group, e.g. "Nova2" with "A0A1W2P872"; a peptide or precursor by its
-#' name (with its sequence) and the gene and protein group not in it yet;
+#' group, e.g. "Nova2" with "A0A1W2P872"; a peptide, precursor or PTM site by its
+#' name (with its sequence or site) and the gene and protein group not in it yet;
 #' any other feature by its name
 #' @noRd
 feature_labels <- function(features, table) {
@@ -307,8 +308,9 @@ feature_labels <- function(features, table) {
     parts <- cbind(chosen, first(p$genes), first(p$groups))
     shown <- apply(parts, 1, function(x) paste(unique(x[!is.na(x)]), collapse = " \u00b7 "))
     sequence <- !is.na(spectronaut_sequence_labels(p))
+    if (!is.null(p$site)) sequence <- sequence | !is.na(p$site)
     if (any(sequence)) {
-      # the feature's own name (it has the sequence), then what it lacks
+      # the feature's own name (it has the sequence or site), then what it lacks
       named <- features[!is.na(at)][sequence]
       rest <- parts[sequence, -1, drop = FALSE]
       rest[!is.na(rest) & rest == chosen[sequence]] <- NA
@@ -478,7 +480,8 @@ print.roiprot_dataset <- function(x, ...) {
     if (identical(x$table$format, "spectronaut")) {
       sprintf(
         "  Table: Spectronaut report; %s; named from %s%s",
-        x$table$quantity, spectronaut_name_columns[[x$table$feature_names]],
+        x$table$quantity,
+        sub("^.*\\((.*)\\)$", "\\1", names(x$table$name_choices)[x$table$name_choices == x$table$feature_names]),
         if (isTRUE(x$table$log2)) "; log2 values" else ""
       )
     },

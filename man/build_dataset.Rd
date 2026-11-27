@@ -92,7 +92,8 @@ A `roiprot_dataset`: a list with
   * `feature_keys`: one key per feature that stays the same when the
     feature names change (for a Spectronaut report, "protein:" and the
     protein group, or for a precursor "precursor:" with its protein
-    group, modified sequence and charge; otherwise the name), named by
+    group, modified sequence and charge, or for a PTM site "site:" with
+    its `PTM.CollapseKey`; otherwise the name), named by
     feature;
   * `feature_labels`: how each feature is shown in lists, e.g. "Nova2 -
     A0A1W2P872" for a protein (otherwise its name), named by feature;
