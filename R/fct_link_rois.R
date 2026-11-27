@@ -11,6 +11,12 @@
 #' name and class are the same for every ROI, the name is taken. With no
 #' table, the name is taken if names are unique, otherwise the class.
 #'
+#' A choice made by hand is a decision, so it is always taken, even when
+#' it matches few ROIs or none: the status is "set by hand" and a warning
+#' says how many matched. With only the column set, the source is the one
+#' matching it better (the name when both match equally well), so the app
+#' never asks again for what was answered.
+#'
 #' @param rois ROI shapes from `read_rois()` (columns `name` and `class`).
 #' @param table Feature table from `read_feature_table()`, or `NULL`.
 #' @param id_source,id_column Choices made by hand: "name" or "class", and
@@ -64,7 +70,7 @@ find_roi_id <- function(rois, table = NULL, id_source = NULL, id_column = NULL, 
   }
   best <- candidates[which.max(candidates$ids_matched), ]
 
-  if (is.null(id_source)) {
+  if (!by_hand) {
     if (best$rois_matched < id_match_share * n_rois) {
       return(roi_id_choice(
         NA_character_, NA_character_, "needs a choice", options,
@@ -91,6 +97,12 @@ find_roi_id <- function(rois, table = NULL, id_source = NULL, id_column = NULL, 
     messages <- add_message(
       messages, "warning", if (in_samples) text_id_none_in_samples(best$source) else text_id_none_matched(best$column)
     )
+  } else if (by_hand && best$rois_matched < id_match_share * n_rois) {
+    messages <- add_message(messages, "warning", if (in_samples) {
+      text_id_few_in_samples(best$source, best$rois_matched, n_rois)
+    } else {
+      text_id_few_matched(best$column, best$rois_matched, n_rois)
+    })
   }
   roi_id_choice(
     best$source, best$column, if (by_hand) "set by hand" else "found", options, messages

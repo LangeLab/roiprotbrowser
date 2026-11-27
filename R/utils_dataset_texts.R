@@ -51,6 +51,17 @@ text_id_none_matched <- function(column) {
   ), column)
 }
 
+#' A choice made by hand that matches only some of the ROIs: the app
+#' takes it and says so, instead of asking again (none matched has its own
+#' text above)
+#' @noRd
+text_id_few_matched <- function(column, n_matched, n_rois) {
+  sprintf(paste(
+    "Only %s of %s have a row in the table column \"%s\". Please check the column,",
+    "and whether the ROI ID is the annotation name or the annotation class."
+  ), format_count(n_matched), count_text(n_rois, "ROI"), column)
+}
+
 text_id_in_samples <- function(source, n_matched, n_rois, by_hand, class_same) {
   sprintf(
     "ROI ID %s from %s%s: %s of %s found in the sample names of the Spectronaut report.",
@@ -66,6 +77,16 @@ text_id_none_in_samples <- function(source) {
     "None of the ROIs' %ss are part of the sample names in the Spectronaut report.",
     "Please check the choice, or that the report belongs to this ROI file."
   ), id_source_label(source))
+}
+
+#' A choice made by hand, for a Spectronaut report (see
+#' `text_id_few_matched()`)
+#' @noRd
+text_id_few_in_samples <- function(source, n_matched, n_rois) {
+  sprintf(paste(
+    "Only %s of %s have their %s in the sample names of the Spectronaut report.",
+    "Please check the choice, or that the report belongs to this ROI file."
+  ), format_count(n_matched), count_text(n_rois, "ROI"), id_source_label(source))
 }
 
 text_id_no_table <- function(source, by_hand) {

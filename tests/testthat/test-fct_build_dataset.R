@@ -97,6 +97,12 @@ test_that("build_dataset() needs a choice when the ROI ID is not clear", {
   d <- build_dataset(p$image, p$rois, p$project, p$table, id_source = "class")
   expect_identical(d$needs, character())
   expect_identical(d$id$column, "Sample")
+
+  # the column on its own answers it too: the app does not ask again
+  d <- build_dataset(p$image, p$rois, p$project, p$table, id_column = "Sample")
+  expect_identical(d$needs, character())
+  expect_identical(d$id$source, "class")
+  expect_identical(d$id$status, "set by hand")
 })
 
 test_that("build_dataset() without a project file needs a typed factor", {

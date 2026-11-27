@@ -70,6 +70,22 @@ test_that("the ROI ID can be chosen by hand", {
   expect_identical(app$get_value(input = "dataset-id_source"), "class")
 })
 
+test_that("a table column chosen by hand is kept, even when few ROIs match it", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  expect_identical(app$get_value(input = "dataset-id_column"), "ROI")
+
+  # no ROI ID is in "Grade": the app keeps the choice and says so, instead
+  # of asking again and emptying the field
+  app$wait_for_js("(() => { const s = $('#dataset-id_column')[0].selectize; return !!s && 'Grade' in s.options; })()")
+  app$set_inputs(`dataset-id_column` = "Grade")
+  app$wait_for_js("document.getElementById('figure-messages').innerText.includes('None of the ROI IDs match')")
+  app$wait_for_idle()
+  expect_identical(app$get_value(input = "dataset-id_column"), "Grade")
+  expect_identical(app$get_value(input = "dataset-id_source"), "name")
+  expect_match(app$get_text("#figure-messages"), "ROI ID set by hand: taken from annotation name", fixed = TRUE)
+})
+
 scale_link_shown <- function(app) {
   app$get_js("document.getElementById('dataset-scale_by_hand').offsetParent !== null")
 }

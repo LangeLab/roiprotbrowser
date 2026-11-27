@@ -122,6 +122,44 @@ test_that("find_roi_id() takes choices made by hand", {
   expect_identical(id$status, "set by hand")
 })
 
+test_that("find_roi_id() keeps a column set by hand that matches few ROIs", {
+  p <- fixture_parts()
+  rois <- p$rois$rois
+  table <- p$table$table
+  table$Region <- c("roi_1", "roi_2", paste0("other_", 1:4))
+
+  # 2 of 6 is under half, so on its own the app would ask; a column set by
+  # hand is the answer, so it is taken and a warning says how few matched
+  id <- find_roi_id(rois, table, id_column = "Region")
+  expect_identical(id$status, "set by hand")
+  expect_identical(id$column, "Region")
+  expect_identical(id$source, "name")
+  expect_identical(id$messages$level, c("note", "warning"))
+  expect_identical(
+    id$messages$text,
+    c(
+      paste(
+        "ROI ID set by hand: taken from annotation name (the class is the same):",
+        "2 of 6 ROIs matched the table column \"Region\"."
+      ),
+      paste(
+        "Only 2 of 6 ROIs have a row in the table column \"Region\". Please check the column,",
+        "and whether the ROI ID is the annotation name or the annotation class."
+      )
+    )
+  )
+
+  # the source still follows the column; the name wins when both match it
+  # equally well
+  rois$class <- c("roi_1", "roi_2", paste0("x_", 1:4))
+  id <- find_roi_id(rois, table, id_column = "Region")
+  expect_identical(id$status, "set by hand")
+  expect_identical(id$source, "name")
+  rois$class <- paste0("other_", 1:6)
+  id <- find_roi_id(rois, table, id_column = "Region")
+  expect_identical(id$source, "class")
+})
+
 test_that("find_roi_id() stops calmly on choices that cannot work", {
   p <- fixture_parts()
   expect_error(
