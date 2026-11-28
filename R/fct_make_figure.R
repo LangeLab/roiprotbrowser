@@ -325,11 +325,20 @@ guide_with_unit <- function(guide, unit) {
     )
     width <- function(g) grid::convertWidth(grid::grobWidth(g), "cm", valueOnly = TRUE)
     height <- function(g) grid::convertHeight(grid::grobHeight(g), "cm", valueOnly = TRUE)
-    gtable::gtable_col(
+    w <- max(width(title), width(subtitle))
+    h <- c(height(title), height(subtitle))
+    stack <- gtable::gtable_col(
       "guide.title", list(title, subtitle),
-      width = grid::unit(max(width(title), width(subtitle)), "cm"),
-      heights = grid::unit(c(height(title), height(subtitle)), "cm")
+      width = grid::unit(w, "cm"), heights = grid::unit(h, "cm")
     )
+    # A table of fixed size is drawn centered in the legend's wider cell;
+    # place it by the title's own justification (left by default) instead.
+    hjust <- if (is.null(element$hjust)) 0 else element$hjust
+    stack$vp <- grid::viewport(
+      x = hjust, width = grid::unit(w, "cm"), height = grid::unit(sum(h), "cm"),
+      just = c(hjust, 0.5)
+    )
+    stack
   })
 }
 
