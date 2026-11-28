@@ -430,6 +430,26 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     output$marker_color_range_help <- range_help(marker_feature)
     marker_title_feature <- title_field("marker_legend_title", marker_feature)
 
+    # ---- the units (#42): one for the fill's legend, one for the marker's,
+    # whichever feature they show (not kept per feature). As for the legend
+    # title, the fields are written only when saved work is put back, never
+    # in reply to typing, and a typed unit counts once the typing stops. An
+    # empty field is no unit, `NA` as by default, so it is not unsaved work
+    units <- reactiveVal(list(unit = NA_character_, marker_unit = NA_character_))
+    unit_field <- function(id) {
+      typed_unit <- debounce(reactive(input[[id]]), 600)
+      observeEvent(typed_unit(), {
+        text <- typed_unit()
+        value <- if (nzchar(trimws(text))) text else NA_character_
+        now <- units()
+        if (identical(now[[id]], value)) return()
+        now[[id]] <- value
+        units(now)
+      }, ignoreInit = TRUE)
+    }
+    unit_field("unit")
+    unit_field("marker_unit")
+
     # ---- labels: edited texts per ROI ID ----
     label_edits <- reactiveVal(list())
     observe({
@@ -540,8 +560,8 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # and the other follows the image's shape (#17) ----
     typed_height <- debounce(reactive(input$height_mm), 600)
     # the settings that change the layout: the image's shape, the legends
-    # (the marker's too), the fonts, and the size given (`size`: width_mm
-    # or height_mm)
+    # (the marker's too, and the units under their titles), the fonts, and
+    # the size given (`size`: width_mm or height_mm)
     layout_settings <- function(size) {
       f <- feature()
       m <- marker_feature()
@@ -549,7 +569,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       ranges <- color_range()
       titles <- legend_titles()
       app_settings(
-        view = list(feature = f, marker_feature = m, crop = crop()),
+        view = c(list(feature = f, marker_feature = m, crop = crop()), units()),
         style = c(list(
           legend = input$legend, font = input$font, font_size_pt = typed()$font_size_pt,
           marker_shape = input$marker_shape, marker_size_pt = typed()$marker_size_pt
@@ -651,7 +671,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     built <- reactive({
       t <- typed()
       app_settings(
-        view = list(feature = feature(), marker_feature = marker_feature(), crop = crop()),
+        view = c(list(feature = feature(), marker_feature = marker_feature(), crop = crop()), units()),
         style = list(
           # set by the browser: a change does not draw the figure again
           image_opacity = if (by_link) isolate(input$image_opacity) else input$image_opacity,
@@ -726,6 +746,10 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       marker_range_fields$fill(marker_now())
       legend_titles(content$legend_titles)
       refill_title(refill_title() + 1)
+      # the units (#42): work saved before them has none
+      saved_units <- list(unit = content$view$unit, marker_unit = content$view$marker_unit)
+      units(saved_units)
+      for (id in names(saved_units)) updateTextInput(session, id, value = saved_units[[id]] %|NA|% "")
       label_edits(content$labels$texts)
       refill_label(refill_label() + 1)
       crop(content$view$crop)
@@ -820,7 +844,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       ids <- input$figure_selected
       if (is.null(d) || length(ids) != 1) return()
       summary <- roi_summary(d, ids, feature(), marker = marker_now())
-      if (!is.null(summary)) showModal(roi_details_modal(summary, session$ns("details_feature")))
+      if (!is.null(summary)) showModal(roi_details_modal(summary, session$ns("details_feature"), units()))
     })
     # a name in the popup's lists: the map shows it, with one step back to
     # the feature shown before; the back link goes once used or when the
@@ -914,8 +938,11 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
 #'
 #' @param summary From [roi_summary()].
 #' @param input_id The input a clicked name is sent to.
+#' @param units `list(unit, marker_unit)`, after the values of the feature
+#'   shown and the second feature (#42); the lists show none, as their
+#'   features are not on the legend.
 #' @noRd
-roi_details_modal <- function(summary, input_id) {
+roi_details_modal <- function(summary, input_id, units = list()) {
   s <- summary
   # the list above the other ROIs shows how far above (the values in a
   # tooltip); the highest list shows the values
@@ -948,8 +975,8 @@ roi_details_modal <- function(summary, input_id) {
       class = "roiprot-roi-details",
       p(text_roi_values(s$n_values, s$n_features, s$proteins)),
       if (!s$in_table) p(class = "roiprot-roi-no-row", text_roi_no_row()),
-      if (!is.null(s$shown)) p(strong(text_roi_shown(s$shown))),
-      if (!is.null(s$marker)) p(strong(text_roi_marker(s$marker))),
+      if (!is.null(s$shown)) p(strong(text_roi_shown(s$shown, units$unit %||% NA))),
+      if (!is.null(s$marker)) p(strong(text_roi_marker(s$marker, units$marker_unit %||% NA))),
       if (ranked) {
         div(class = "roiprot-roi-lists", feature_list(s$above_others, "above"), feature_list(s$highest, "highest"))
       } else if (s$in_table) {

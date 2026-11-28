@@ -62,7 +62,7 @@ test_that("everything comes back in a new session from the zip alone", {
   expect_identical(data_files(again), data_files(file))
 })
 
-test_that("the marker comes back with saved work; work saved without one takes it away (#39)", {
+test_that("the marker and the units come back with saved work; work saved without them takes them away (#39, #42)", {
   markers <- function(app) app$get_js("document.querySelectorAll('#figure-figure svg [data-id]').length")
   app <- start_app()
   upload_all_fixtures(app)
@@ -76,8 +76,11 @@ test_that("the marker comes back with saved work; work saved without one takes i
   file.copy(app$get_download("save-save"), without)
   app$set_inputs(`figure-marker_feature` = "Gls")
   app$set_inputs(`figure-marker_shape` = "square", `figure-marker_size_pt` = 9)
+  # the units too (#42)
+  app$set_inputs(`figure-unit` = "log2 intensity", `figure-marker_unit` = "log2 ratio")
   wait_for_settings(app, function(s) {
-    identical(s$view$marker_feature, "Gls") && s$style$marker_shape == "square" && s$style$marker_size_pt == 9
+    identical(s$view$marker_feature, "Gls") && s$style$marker_shape == "square" && s$style$marker_size_pt == 9 &&
+      identical(s$view$unit, "log2 intensity") && identical(s$view$marker_unit, "log2 ratio")
   })
   saved <- app$get_value(export = "export-export_settings")
   with <- app$get_download("save-save")
@@ -90,15 +93,20 @@ test_that("the marker comes back with saved work; work saved without one takes i
   expect_match(app$get_text("#figure-messages"), "Your saved work is back", fixed = TRUE)
   expect_identical(app$get_value(input = "figure-marker_feature"), "Gls")
   expect_identical(app$get_value(input = "figure-marker_shape"), "square")
+  expect_identical(app$get_value(input = "figure-unit"), "log2 intensity")
+  expect_identical(app$get_value(input = "figure-marker_unit"), "log2 ratio")
   # the figure has them: 4 ROIs with a Gls value, a square and its outline each
   app$wait_for_js("document.querySelectorAll('#figure-figure svg polygon[data-id]').length === 8")
+  wait_for_figure_text(app, "log2 ratio")
   n <- markers(app)
 
-  # the work saved without a marker takes it away
+  # the work saved without a marker (and without units) takes them away
   app$upload_file(`save-open` = without)
-  wait_for_settings(app, function(s) is.na(s$view$marker_feature %||% NA))
+  wait_for_settings(app, function(s) is.na(s$view$marker_feature %||% NA) && is.na(s$view$unit %||% NA))
   app$wait_for_js(sprintf("document.querySelectorAll('#figure-figure svg [data-id]').length === %d", n - 8L))
   expect_identical(app$get_value(input = "figure-marker_feature"), "")
+  expect_identical(app$get_value(input = "figure-unit"), "")
+  expect_identical(app$get_value(input = "figure-marker_unit"), "")
 })
 
 test_that("a style file changes only the look", {

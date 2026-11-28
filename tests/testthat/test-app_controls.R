@@ -64,6 +64,40 @@ test_that("the legend title is edited per feature; empty gives the feature's nam
   app$wait_for_js("!document.getElementById('figure-figure').innerText.includes('Vimentin')")
 })
 
+test_that("each legend's unit shows under its title, for whichever feature it shows (#42)", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  open_section(app, "Legend and scale bar")
+  # empty by default: no unit
+  expect_identical(app$get_value(input = "figure-unit"), "")
+  expect_true(is.na(app$get_value(export = "figure-settings")$view$unit %||% NA))
+
+  app$set_inputs(`figure-unit` = "log2 intensity")
+  wait_for_figure_text(app, "log2 intensity")
+  expect_identical(app$get_value(export = "figure-settings")$view$unit, "log2 intensity")
+
+  # one unit for the fill, not per feature: it stays with another feature
+  app$set_inputs(`figure-feature` = "Actb")
+  wait_for_figure_text(app, "Actb")
+  expect_identical(app$get_value(input = "figure-unit"), "log2 intensity")
+  expect_match(app$get_text("#figure-figure"), "log2 intensity", fixed = TRUE)
+
+  # the second feature has its own
+  open_section(app, "Second feature")
+  app$set_inputs(`figure-marker_feature` = "Gls")
+  wait_for_settings(app, function(s) identical(s$view$marker_feature, "Gls"))
+  app$set_inputs(`figure-marker_unit` = "log2 ratio")
+  wait_for_figure_text(app, "log2 ratio")
+  expect_identical(app$get_value(export = "figure-settings")$view$marker_unit, "log2 ratio")
+
+  # emptied: no unit, the legend as before
+  app$set_inputs(`figure-unit` = "")
+  wait_for_settings(app, function(s) is.na(s$view$unit %||% NA))
+  app$wait_for_js("!document.getElementById('figure-figure').textContent.includes('log2 intensity')")
+  expect_match(app$get_text("#figure-figure"), "log2 ratio", fixed = TRUE)
+})
+
 test_that("a second feature shows as a marker, with its own palette, range and legend title (#39)", {
   app <- start_app()
   upload_all_fixtures(app)

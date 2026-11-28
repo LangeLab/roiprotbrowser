@@ -38,9 +38,11 @@ text_roi_no_row <- function() {
 #' The feature shown, e.g. "Cd3e: 15,400, 4th highest of 24 ROIs"
 #'
 #' @param shown The `shown` part of [roi_summary()].
+#' @param unit The unit of its legend (#42), after the value, e.g. "Cd3e:
+#'   13.9 log2 intensity, 4th highest of 24 ROIs"; `NA` for none.
 #' @noRd
-text_roi_shown <- function(shown) {
-  value <- format_value(shown$value)
+text_roi_shown <- function(shown, unit = NA) {
+  value <- value_with_unit(shown$value, unit)
   start <- sprintf("%s: %s", shown$feature, value)
   if (is.na(shown$rank)) return(start)
   of <- shown$of
@@ -57,10 +59,11 @@ text_roi_shown <- function(shown) {
 }
 
 #' The marker's feature (#39), e.g. "Second feature: Vim_S72_norm: 0.4, 2nd highest
-#' of 5 ROIs"; "no value" when this ROI has none (so no marker)
+#' of 5 ROIs"; "no value" when this ROI has none (so no marker). With the
+#' second feature's unit after the value (#42).
 #' @noRd
-text_roi_marker <- function(marker) {
-  paste("Second feature:", text_roi_shown(marker))
+text_roi_marker <- function(marker, unit = NA) {
+  paste("Second feature:", text_roi_shown(marker, unit))
 }
 
 #' "1st", "2nd", "3rd", "4th", "11th", "21st"

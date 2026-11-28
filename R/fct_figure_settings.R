@@ -14,7 +14,12 @@
 #'   phosphosite normalized to its protein, next to the protein that colors
 #'   the ROIs); `NA` (default) for no marker. Its color range and legend
 #'   title are the feature's own, as when it colors the ROIs.
-#' * `crop`: `NULL` for the whole image, or the area to show, in image
+#' * `unit`: the unit of the values (e.g. "log2 intensity", "z-score"),
+#'   shown under the legend title in smaller text, and after the value on
+#'   hover and in the ROI's popup; `NA` or "" (default) for none. One unit
+#'   for whichever feature colors the ROIs, not one per feature.
+#'   `marker_unit`: the same for the marker's legend and values.
+#' * `crop`:`NULL` for the whole image, or the area to show, in image
 #'   pixels: `list(x_min, x_max, y_min, y_max)`, x counted from the left
 #'   and y from the bottom, as the ROI shapes in the dataset. It is widened
 #'   to whole pixels.
@@ -197,6 +202,8 @@ setting_specs <- function() {
     view = list(
       feature = spec_text("feature", NA_character_),
       marker_feature = spec_text("second feature", NA_character_),
+      unit = spec_text("unit", NA_character_),
+      marker_unit = spec_text("unit of the second feature", NA_character_),
       crop = spec_crop()
     ),
     style = list(
@@ -389,6 +396,14 @@ spec_legend_titles <- function() {
 legend_title <- function(settings, feature) {
   title <- settings$legend_titles[[feature]]
   if (is.null(title) || !nzchar(title)) feature else title
+}
+
+#' A unit as shown (#42): without spaces at its ends; "" for none (`NA`,
+#' `NULL` or only spaces)
+#' @noRd
+unit_text <- function(unit) {
+  if (length(unit) != 1 || is.na(unit)) return("")
+  trimws(unit)
 }
 
 #' Is this a color R knows?

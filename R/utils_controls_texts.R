@@ -75,6 +75,23 @@ text_legend_title_help <- function() {
   "Kept for each feature. Leave empty to use the feature's name."
 }
 
+#' The unit fields (#42)
+#' @noRd
+text_unit_placeholder <- function() {
+  "e.g. log2 intensity"
+}
+
+text_unit_help <- function() {
+  paste(
+    "Optional, for whichever feature colors the ROIs: shown under the legend title in smaller text,",
+    "and after the value on hover and in an ROI's details."
+  )
+}
+
+text_marker_unit_help <- function() {
+  "Optional, for the second feature: shown under its legend title in smaller text, and after its value."
+}
+
 text_label_text_help <- function() {
   "Type a new text for this label; leave it empty to hide the label."
 }

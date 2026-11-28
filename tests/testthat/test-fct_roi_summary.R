@@ -228,6 +228,14 @@ test_that("the popup's texts read as planned", {
   expect_identical(text_roi_shown(modifyList(shown, list(rank = 1L, of = 1L))), "Cd3e: 15,400, the only ROI with a value")
   expect_identical(text_roi_shown(modifyList(shown, list(value = NA, rank = NA, of = NA))), "Cd3e: no value")
   expect_identical(text_roi_shown(list(feature = "Grade", type = "category", value = "low", rank = NA, of = NA)), "Grade: low")
+  # the legend's unit after the value (#42), not after "no value"
+  expect_identical(text_roi_shown(shown, "log2 intensity"), "Cd3e: 15,400 log2 intensity, 4th highest of 24 ROIs")
+  expect_identical(text_roi_shown(modifyList(shown, list(value = NA, rank = NA, of = NA)), "log2 intensity"), "Cd3e: no value")
+  expect_identical(text_roi_shown(shown, " "), text_roi_shown(shown))
+  expect_identical(
+    text_roi_marker(list(feature = "Vim_S72_norm", type = "number", value = 0.4, rank = 2L, of = 5L), "log2 ratio"),
+    "Second feature: Vim_S72_norm: 0.4 log2 ratio, 2nd highest of 5 ROIs"
+  )
   expect_identical(vapply(c(1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111), ordinal, ""),
                    c("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "101st", "111th"))
   expect_identical(text_roi_list_title(10, "highest", proteins = TRUE), "The 10 highest proteins in this ROI")
@@ -268,6 +276,18 @@ test_that("the popup shows the counts, the feature shown and the lists with clic
   html <- as.character(roi_details_modal(s, "x"))
   expect_match(html, "No features to list", fixed = TRUE)
   expect_match(html, "The 3 highest features in this ROI", fixed = TRUE)
+})
+
+test_that("the popup gives the feature shown and the second feature with their units, not the lists (#42)", {
+  d <- fixture_dataset()
+  units <- list(unit = "log2 intensity", marker_unit = "log2 ratio")
+  html <- as.character(roi_details_modal(roi_summary(d, "roi_1", "Vim", n = 2, marker = "Gls"), "x", units))
+  expect_match(html, "Vim: 3.2 log2 intensity, 3rd highest of 4 ROIs", fixed = TRUE)
+  expect_match(html, "Second feature: Gls: 12.5 log2 ratio, 2nd highest of 4 ROIs", fixed = TRUE)
+  # the lists' values have none: their features are not on the legend
+  expect_identical(lengths(regmatches(html, gregexpr("log2 intensity", html, fixed = TRUE))), 1L)
+  # no units given: none
+  expect_match(as.character(roi_details_modal(roi_summary(d, "roi_1", "Vim"), "x")), "Vim: 3.2, 3rd", fixed = TRUE)
 })
 
 test_that("column_medians() gives each column's median without its missing values", {

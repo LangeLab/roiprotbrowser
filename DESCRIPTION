@@ -18,6 +18,7 @@ Imports:
     golem,
     grDevices,
     grid,
+    gtable,
     htmltools,
     jsonlite,
     magick,

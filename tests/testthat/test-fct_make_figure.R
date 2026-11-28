@@ -628,3 +628,111 @@ test_that("the figure looks as before", {
 test_that("the palette drop-down lists every number palette once, in order", {
   expect_identical(unlist(number_palette_choices(), use.names = FALSE), names(number_palettes()))
 })
+
+# ---- the unit under the legend title (#42) ---------------------------------------------------
+
+# The texts of the figure as ggiraph's SVG device draws them, as the screen
+# does: one row per text, with its place and font size.
+svg_texts <- function(plot, width_mm = 120, height_mm = 100) {
+  file <- withr::local_tempfile(fileext = ".svg")
+  ggiraph::dsvg(file, width = width_mm / 25.4, height = height_mm / 25.4)
+  device <- grDevices::dev.cur()
+  print(plot)
+  grDevices::dev.off(device)
+  svg <- paste(readLines(file, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  tags <- regmatches(svg, gregexpr("<text [^>]*>[^<]*</text>", svg))[[1]]
+  data.frame(
+    text = sub("^<text [^>]*>([^<]*)</text>$", "\\1", tags),
+    x = vapply(tags, svg_number, numeric(1), name = "x", USE.NAMES = FALSE),
+    y = vapply(tags, svg_number, numeric(1), name = "y", USE.NAMES = FALSE),
+    size = vapply(tags, svg_number, numeric(1), name = "font-size", USE.NAMES = FALSE)
+  )
+}
+
+test_that("the unit is drawn right below the legend title, smaller, in line with it", {
+  d <- fixture_dataset()
+  texts <- svg_texts(make_figure(d, settings_for("Vim", view = list(unit = "log2 intensity"))))
+  title <- texts[texts$text == "Vim", ]
+  unit <- texts[texts$text == "log2 intensity", ]
+  expect_identical(nrow(unit), 1L)
+  expect_equal(unit$size / title$size, unit_size_ratio())
+  expect_equal(unit$x, title$x) # both start at the left
+  expect_gt(unit$y, title$y) # below it (y counts from the top)
+  expect_lt(unit$y - title$y, 2 * title$size) # right below, no gap
+  # the color bar's numbers are below the unit
+  numbers <- texts[grepl("^[0-9.]+$", texts$text), ]
+  expect_true(all(numbers$y > unit$y))
+})
+
+test_that("without a unit the legend is as before", {
+  d <- fixture_dataset()
+  guide <- ggplot2::guide_colourbar(nbin = 300, order = 1)
+  expect_identical(guide_with_unit(guide, NA_character_), guide)
+  expect_identical(guide_with_unit(guide, "  "), guide)
+  plain <- svg_texts(make_figure(d, settings_for("Vim")))
+  blank <- svg_texts(make_figure(d, settings_for("Vim", view = list(unit = " "))))
+  expect_identical(blank, plain)
+})
+
+test_that("the figure's layout makes room for the unit", {
+  d <- fixture_dataset()
+  without <- figure_layout_mm(d, check_figure_settings(settings_for("Vim")))
+  with <- figure_layout_mm(d, check_figure_settings(settings_for("Vim", view = list(unit = "log2 intensity"))))
+  expect_gt(with$legend_height, without$legend_height)
+  # a unit wider than the legend widens it
+  long <- figure_layout_mm(d, check_figure_settings(settings_for("Vim", view = list(unit = strrep("log2 intensity ", 4)))))
+  expect_gt(long$fixed_width, without$fixed_width)
+  # with the legend off, nothing changes and the figure draws
+  off <- list(legend = FALSE)
+  expect_identical(
+    figure_layout_mm(d, check_figure_settings(settings_for("Vim", view = list(unit = "log2"), style = off))),
+    figure_layout_mm(d, check_figure_settings(settings_for("Vim", style = off)))
+  )
+})
+
+test_that("a category legend gets the unit too, and the marker's legend its own", {
+  d <- marker_dataset()
+  texts <- svg_texts(make_figure(d, settings_for("Grade", view = list(unit = "grade"))))
+  expect_identical(sum(texts$text == "grade"), 1L)
+  # each legend has its own unit below its own title
+  s <- settings_for("Vim", view = list(marker_feature = "Vim_S72_norm", unit = "log2 intensity", marker_unit = "log2 ratio"))
+  texts <- svg_texts(make_figure(d, s))
+  at <- function(text) texts[texts$text == text, ]
+  expect_gt(at("log2 intensity")$y, at("Vim")$y)
+  expect_gt(at("log2 ratio")$y, at("Vim_S72_norm")$y)
+  expect_gt(at("Vim_S72_norm")$y, at("log2 intensity")$y) # the marker's legend is the second one
+  expect_equal(at("log2 ratio")$size / at("Vim_S72_norm")$size, unit_size_ratio())
+  # a category marker
+  s <- settings_for("Vim", view = list(marker_feature = "Grade", marker_unit = "grade"))
+  expect_identical(sum(svg_texts(make_figure(d, s))$text == "grade"), 1L)
+  # only the marker's unit: none under the fill's title
+  s <- settings_for("Vim", view = list(marker_feature = "Vim_S72_norm", marker_unit = "log2 ratio"))
+  texts <- svg_texts(make_figure(d, s))
+  expect_identical(texts$text[texts$y > at("Vim")$y & texts$y < at("Vim_S72_norm")$y & texts$size < at("Vim")$size], character())
+})
+
+test_that("hover shows each value with its legend's unit; 'no value' has none", {
+  expect_identical(
+    roi_tooltips(c("roi_1", "roi_4"), "Vim", c(21.3, NA), unit = "log2 intensity"),
+    c("roi_1<br/>Vim: 21.3 log2 intensity", "roi_4<br/>Vim: no value")
+  )
+  expect_identical(
+    roi_tooltips("roi_1", "Vim", 21.3, "Vim_S72_norm", -1.2, unit = "log2 intensity", marker_unit = "log2 ratio"),
+    "roi_1<br/>Vim: 21.3 log2 intensity<br/>Vim_S72_norm: -1.2 log2 ratio"
+  )
+  # the same feature once, with the fill's unit
+  expect_identical(
+    roi_tooltips("roi_1", "Vim", 21.3, "Vim", 21.3, unit = "log2 intensity", marker_unit = "log2 ratio"),
+    "roi_1<br/>Vim: 21.3 log2 intensity"
+  )
+  # made safe for HTML
+  expect_identical(roi_tooltips("roi_1", "Vim", 2, unit = "<b>"), "roi_1<br/>Vim: 2 &lt;b&gt;")
+  # on the figure, on the ROI and on its marker
+  d <- marker_dataset()
+  p <- make_figure(d, settings_for("Vim", view = list(
+    marker_feature = "Vim_S72_norm", unit = "log2 intensity", marker_unit = "log2 ratio"
+  )))
+  expected <- "roi_1<br/>Vim: 3.2 log2 intensity<br/>Vim_S72_norm: -1.2 log2 ratio"
+  expect_identical(roi_data(p)$tooltip[1], expected)
+  expect_identical(marker_data(p)$tooltip[1], expected)
+})

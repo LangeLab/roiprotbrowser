@@ -226,7 +226,9 @@ roi_layers <- function(dataset, settings) {
   values <- if (is.na(feature)) rep(NA, nrow(rois)) else dataset$features[[feature]]
   rois$value <- values
   marker <- settings$view$marker_feature
-  rois$tooltip <- roi_tooltips(rois$id, feature, values, marker, marker_values(dataset, marker))
+  rois$tooltip <- roi_tooltips(
+    rois$id, feature, values, marker, marker_values(dataset, marker), settings$view$unit, settings$view$marker_unit
+  )
   no_id <- seq_len(nrow(rois)) %in% dataset$matching$no_id
   rois <- rois[!(no_id & !style$show_no_id) & !hidden_rois(dataset, settings), ]
 
@@ -276,7 +278,7 @@ fill_scale <- function(dataset, settings, values) {
     names(colors) <- levels
     return(ggplot2::scale_fill_manual(
       name = legend_title(settings, feature), values = colors, breaks = levels, na.value = style$missing_color,
-      guide = ggplot2::guide_legend(order = 1)
+      guide = guide_with_unit(ggplot2::guide_legend(order = 1), settings$view$unit)
     ))
   }
   colors <- number_palettes()[[style$number_palette]]
@@ -286,9 +288,54 @@ fill_scale <- function(dataset, settings, values) {
     name = legend_title(settings, feature), colours = colors,
     limits = if (is.null(range)) NULL else c(range$min, range$max),
     oob = squish, na.value = style$missing_color,
-    guide = ggplot2::guide_colourbar(nbin = 300, order = 1)
+    guide = guide_with_unit(ggplot2::guide_colourbar(nbin = 300, order = 1), settings$view$unit)
   )
 }
+
+#' A legend with the unit under its title (#42)
+#'
+#' The unit is a subtitle: right below the title, in the title's font and
+#' color, at `unit_size_ratio()` of its size, on screen and in every
+#' export. ggplot2 draws a legend title in one size only, so the guide's
+#' own `build_title()` is replaced by one that stacks the two (ggplot2's
+#' way to extend a guide). The title keeps its margins at the top and
+#' sides, the unit takes the bottom one; between them a gap of a quarter of
+#' the title's size, so a title's low letters (e.g. "_", "g") do not touch
+#' the unit's tall ones. Their sizes are measured here, in
+#' cm, so the legend makes room for both: sizes left as `grobWidth()` would
+#' count as 0 when the legend is laid out. Without a unit, the guide is
+#' returned as it is.
+#'
+#' @param guide A guide, e.g. from `ggplot2::guide_colourbar()`.
+#' @param unit The unit (see `unit_text()`).
+#' @noRd
+guide_with_unit <- function(guide, unit) {
+  unit <- unit_text(unit)
+  if (!nzchar(unit)) return(guide)
+  ggplot2::ggproto(NULL, guide, build_title = function(label, elements, params) {
+    element <- elements$title
+    m <- if (is.null(element$margin)) rep(0, 4) else grid::convertUnit(element$margin, "pt", valueOnly = TRUE)
+    title <- ggplot2::element_grob(
+      element, label = label, margin = ggplot2::margin(m[1], m[2], element$size / 4, m[4]),
+      margin_x = TRUE, margin_y = TRUE
+    )
+    subtitle <- ggplot2::element_grob(
+      element, label = unit, size = element$size * unit_size_ratio(),
+      margin = ggplot2::margin(0, m[2], m[3], m[4]), margin_x = TRUE, margin_y = TRUE
+    )
+    width <- function(g) grid::convertWidth(grid::grobWidth(g), "cm", valueOnly = TRUE)
+    height <- function(g) grid::convertHeight(grid::grobHeight(g), "cm", valueOnly = TRUE)
+    gtable::gtable_col(
+      "guide.title", list(title, subtitle),
+      width = grid::unit(max(width(title), width(subtitle)), "cm"),
+      heights = grid::unit(c(height(title), height(subtitle)), "cm")
+    )
+  })
+}
+
+#' The unit's size, as a share of the legend title's (#42)
+#' @noRd
+unit_size_ratio <- function() 0.8
 
 #' The marker: a point inside each ROI, colored by a second feature
 #'
@@ -314,7 +361,9 @@ marker_layers <- function(dataset, settings) {
   places$id <- rois$id[shown]
   places$value <- values[shown]
   fill_values <- if (is.na(feature)) rep(NA, sum(shown)) else dataset$features[[feature]][shown]
-  places$tooltip <- roi_tooltips(places$id, feature, fill_values, marker, places$value)
+  places$tooltip <- roi_tooltips(
+    places$id, feature, fill_values, marker, places$value, settings$view$unit, settings$view$marker_unit
+  )
 
   shape <- marker_shapes()[[style$marker_shape]]
   size <- function(pt) pt / shape$width / ggplot2::.pt
@@ -400,13 +449,16 @@ marker_scale <- function(dataset, settings, values) {
   style <- settings$style
   marker <- settings$view$marker_feature
   title <- legend_title(settings, marker)
+  unit <- settings$view$marker_unit
   if (dataset$column_types[[marker]] == "category") {
     levels <- category_levels(values)
     colors <- category_colors(style$marker_category_palette, length(levels))
     names(colors) <- levels
     # no key background: it would be the image's background color
     guide <- ggplot2::guide_legend(order = 2, theme = ggplot2::theme(legend.key = ggplot2::element_blank()))
-    return(ggplot2::scale_colour_manual(name = title, values = colors, breaks = levels, guide = guide))
+    return(ggplot2::scale_colour_manual(
+      name = title, values = colors, breaks = levels, guide = guide_with_unit(guide, unit)
+    ))
   }
   range <- settings$color_range[[marker]]
   limits <- if (!is.null(range) && !all(is.na(unlist(range)))) c(range$min, range$max)
@@ -421,7 +473,7 @@ marker_scale <- function(dataset, settings, values) {
   if (style$marker_reverse_palette) colors <- rev(colors)
   ggplot2::scale_colour_gradientn(
     name = title, colours = colors, limits = limits, oob = squish,
-    guide = ggplot2::guide_colourbar(nbin = 300, order = 2)
+    guide = guide_with_unit(ggplot2::guide_colourbar(nbin = 300, order = 2), unit)
   )
 }
 
@@ -575,13 +627,15 @@ figure_theme <- function(style) {
 #' Tooltip for each ROI: its ID and values (HTML)
 #'
 #' The feature's value, and the marker feature's when there is one (once
-#' when it is the same feature).
+#' when it is the same feature, with the fill's unit). Each value is
+#' followed by its legend's unit, if any (#42), e.g. "Vim: 21.3 log2
+#' intensity"; "no value" is not.
 #' @noRd
-roi_tooltips <- function(ids, feature, values, marker = NA, marker_values = NULL) {
+roi_tooltips <- function(ids, feature, values, marker = NA, marker_values = NULL, unit = NA, marker_unit = NA) {
   text <- ifelse(is.na(ids), "No ROI ID", escape_html(ids))
-  line <- function(name, v) paste0("<br/>", escape_html(name), ": ", escape_html(format_value(v)))
-  if (!is.na(feature)) text <- paste0(text, line(feature, values))
-  if (!is.na(marker) && !identical(marker, feature)) text <- paste0(text, line(marker, marker_values))
+  line <- function(name, v, unit) paste0("<br/>", escape_html(name), ": ", escape_html(value_with_unit(v, unit)))
+  if (!is.na(feature)) text <- paste0(text, line(feature, values, unit))
+  if (!is.na(marker) && !identical(marker, feature)) text <- paste0(text, line(marker, marker_values, marker_unit))
   text
 }
 
@@ -594,6 +648,16 @@ format_value <- function(x, digits = 4) {
     as.character(x)
   }
   text[is.na(x)] <- "no value"
+  text
+}
+
+#' A value as text with its unit after it (#42), e.g. "21.3 log2
+#' intensity"; "no value" stays as it is
+#' @noRd
+value_with_unit <- function(x, unit, digits = 4) {
+  text <- format_value(x, digits = digits)
+  unit <- unit_text(unit)
+  if (nzchar(unit)) text[!is.na(x)] <- paste(text[!is.na(x)], unit)
   text
 }
 

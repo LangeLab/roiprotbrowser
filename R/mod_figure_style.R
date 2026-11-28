@@ -101,7 +101,9 @@ mod_figure_style_ui <- function(id) {
           checkboxInput(ns("marker_outline"), "Outline", !is.na(style$marker_outline_color))
         ),
         textInput(ns("marker_legend_title"), "Legend title"),
-        helpText(text_legend_title_help())
+        helpText(text_legend_title_help()),
+        textInput(ns("marker_unit"), "Unit", placeholder = text_unit_placeholder()),
+        helpText(text_marker_unit_help())
       )
     ),
     bslib::accordion_panel(
@@ -126,6 +128,8 @@ mod_figure_style_ui <- function(id) {
       checkboxInput(ns("legend"), "Legend", style$legend),
       textInput(ns("legend_title"), "Legend title"),
       helpText(text_legend_title_help()),
+      textInput(ns("unit"), "Unit", placeholder = text_unit_placeholder()),
+      helpText(text_unit_help()),
       checkboxInput(ns("scale_bar"), "Scale bar", style$scale_bar),
       two(
         numericInput(ns("scale_bar_um"), "Length (\u00b5m)", value = style$scale_bar_um, min = 0),

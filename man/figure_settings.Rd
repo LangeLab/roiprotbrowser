@@ -37,7 +37,12 @@ that names the setting and what it must be.
   phosphosite normalized to its protein, next to the protein that colors
   the ROIs); `NA` (default) for no marker. Its color range and legend
   title are the feature's own, as when it colors the ROIs.
-* `crop`: `NULL` for the whole image, or the area to show, in image
+* `unit`: the unit of the values (e.g. "log2 intensity", "z-score"),
+  shown under the legend title in smaller text, and after the value on
+  hover and in the ROI's popup; `NA` or "" (default) for none. One unit
+  for whichever feature colors the ROIs, not one per feature.
+  `marker_unit`: the same for the marker's legend and values.
+* `crop`:`NULL` for the whole image, or the area to show, in image
   pixels: `list(x_min, x_max, y_min, y_max)`, x counted from the left
   and y from the bottom, as the ROI shapes in the dataset. It is widened
   to whole pixels.

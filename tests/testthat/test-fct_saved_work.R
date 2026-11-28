@@ -120,6 +120,38 @@ test_that("the marker is saved: its feature in a settings file, its look also in
   expect_false(identical(work_state(s), work_state(other)))
 })
 
+test_that("the units are saved with the work, not in a style file (#42)", {
+  s <- changed_settings()
+  s$view$marker_feature <- "Gls"
+  s$view$unit <- "log2 intensity"
+  s$view$marker_unit <- "log2 ratio"
+  s <- check_figure_settings(s)
+
+  file <- withr::local_tempfile(fileext = ".json")
+  write_saved_work(fixture_saved_work("settings", s), file)
+  content <- read_saved_work(file)$content
+  expect_identical(settings_part(content), s)
+  expect_identical(content$view[c("unit", "marker_unit")], list(unit = "log2 intensity", marker_unit = "log2 ratio"))
+
+  # a style file is used with other data, where the unit could be wrong
+  write_saved_work(fixture_saved_work("style", s), file)
+  json <- paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
+  expect_false(grepl("unit|log2", json))
+
+  # a new unit is unsaved work
+  other <- s
+  other$view$unit <- "z-score"
+  expect_false(identical(work_state(s), work_state(other)))
+
+  # a file saved before the units opens with none
+  content <- fixture_saved_work("settings", s)
+  content$view$unit <- NULL
+  content$view$marker_unit <- NULL
+  opened <- reopened(content)
+  expect_true(is.na(opened$view$unit))
+  expect_true(is.na(opened$view$marker_unit))
+})
+
 test_that("a file saved before the marker opens without one, with its look's defaults (#39)", {
   content <- fixture_saved_work()
   content$view$marker_feature <- NULL

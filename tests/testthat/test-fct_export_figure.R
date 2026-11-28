@@ -327,6 +327,25 @@ test_that("several features: every figure has the same marker (#39)", {
   }
 })
 
+test_that("several features: every figure gets the unit, and the marker's unit (#42)", {
+  d <- marker_dataset()
+  s <- settings_for(
+    "Vim",
+    view = list(marker_feature = "Vim_S72_norm", unit = "log2 intensity", marker_unit = "log2 ratio"),
+    style = list(width_mm = 60, height_mm = 50, export_format = "svg"),
+    batch = list(features = c("Vim", "Gls"))
+  )
+  zip_file <- withr::local_tempfile(fileext = ".zip")
+  export_figures(d, s, zip_file)
+  folder <- withr::local_tempdir()
+  zip::unzip(zip_file, exdir = folder)
+  for (name in c("Vim.svg", "Gls.svg")) {
+    svg <- paste(readLines(file.path(folder, name), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+    expect_match(svg, ">log2 intensity<", fixed = TRUE, label = name)
+    expect_match(svg, ">log2 ratio<", fixed = TRUE, label = name)
+  }
+})
+
 test_that("the legend's color bar is smooth in the exported PNG", {
   d <- fixture_dataset()
   s <- settings_for("Vim", style = list(width_mm = 120, height_mm = 100, dpi = 300))

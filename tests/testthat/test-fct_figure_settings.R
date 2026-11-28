@@ -3,7 +3,10 @@ test_that("figure_settings() gives every setting a default, grouped like the sav
   expect_identical(names(s), c("view", "style", "color_range", "legend_titles", "labels", "batch"))
   expect_identical(s$legend_titles, list())
   expect_false(s$style$hide_missing)
-  expect_identical(names(s$view), c("feature", "marker_feature", "crop"))
+  expect_identical(names(s$view), c("feature", "marker_feature", "unit", "marker_unit", "crop"))
+  # no units by default (#42)
+  expect_true(is.na(s$view$unit))
+  expect_true(is.na(s$view$marker_unit))
   expect_true(is.na(s$view$feature))
   # no marker by default; a dark-outlined dot, colored by an "auto" palette
   expect_true(is.na(s$view$marker_feature))
@@ -23,6 +26,20 @@ test_that("figure_settings() gives every setting a default, grouped like the sav
   expect_identical(s$style$dpi, 300)
   expect_identical(s$style$export_format, "png")
   expect_identical(s$batch$features, character())
+})
+
+test_that("the units are a text each, or none (#42)", {
+  s <- figure_settings(view = list(unit = "log2 intensity", marker_unit = "log2 ratio"))
+  expect_identical(s$view$unit, "log2 intensity")
+  expect_identical(s$view$marker_unit, "log2 ratio")
+  # JSON null is none
+  expect_true(is.na(check_figure_settings(list(view = list(unit = NULL)))$view$unit))
+  expect_error(figure_settings(view = list(unit = 2)), "view$unit", fixed = TRUE, class = "roiprot_problem")
+  # as shown: no spaces at the ends, "" for none
+  expect_identical(unit_text("  log2 ratio "), "log2 ratio")
+  expect_identical(unit_text(NA_character_), "")
+  expect_identical(unit_text("   "), "")
+  expect_identical(unit_text(NULL), "")
 })
 
 test_that("figure_settings() changes only the settings given", {
