@@ -72,7 +72,7 @@ text_marker_help <- function() {
 }
 
 text_legend_title_help <- function() {
-  "Kept for each feature. Leave empty to use the feature's name."
+  "Leave empty to use the feature's name; kept for each feature."
 }
 
 #' The unit fields (#42)
@@ -82,24 +82,17 @@ text_unit_placeholder <- function() {
 }
 
 text_unit_help <- function() {
-  paste(
-    "Optional, for whichever feature colors the ROIs: shown under the legend title in smaller text,",
-    "and after the value on hover and in an ROI's details."
-  )
+  "Optional: shown under the legend title."
 }
 
 #' The legend's sizes (#44)
 #' @noRd
 text_legend_size_help <- function() {
-  paste(
-    "Leave empty for the usual size: the title and text then follow \"Font size (pt)\" under Text.",
-    "The length runs along the color bar, the thickness across it; a category legend's keys are",
-    "squares as wide as the thickness. Both legends, with a second feature, get these sizes."
-  )
+  "Leave empty for the usual size. Length runs along the color bar, thickness across it."
 }
 
 text_marker_unit_help <- function() {
-  "Optional, for the second feature: shown under its legend title in smaller text, and after its value."
+  "Optional: shown under this feature's legend title."
 }
 
 text_label_text_help <- function() {

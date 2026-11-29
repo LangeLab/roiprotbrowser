@@ -91,6 +91,16 @@
   margin-top: 0.25rem;
   margin-bottom: 0;
 }
+/* Style sections: a help line sits right under the field it explains,
+   with a full gap before the next field, so it is not read as the next
+   field's help */
+.accordion-body .shiny-input-container + .help-block,
+.accordion-body .bslib-grid + .help-block {
+  margin-top: -0.75rem;
+}
+.accordion-body .help-block:not(:last-child) {
+  margin-bottom: 1rem;
+}
 /* a little less space between one upload field and the next (the
    sidebar's gap is 1.5rem); the space before "View" stays as it is */
 /* the typed scale fields under the project file (mod_dataset_scale_ui())
