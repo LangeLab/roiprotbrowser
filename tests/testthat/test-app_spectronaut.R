@@ -37,7 +37,7 @@ test_that("other feature names keep the feature shown and its settings; log2 cha
   app$set_inputs(`figure-feature` = "Vim")
   open_section(app, "Colors")
   app$set_inputs(`figure-color_min` = 0, `figure-color_max` = 2000)
-  open_section(app, "Legend and scale bar")
+  open_section(app, "Legend")
   app$set_inputs(`figure-legend_title` = "Vimentin")
   app$set_inputs(`figure-feature_type` = "category")
   app$set_inputs(`export-batch_features` = c("Vim", "Actb"))

@@ -160,7 +160,7 @@ test_that("a name in the popup and the back link draw the figure once, never wit
   open_section(app, "Colors")
   app$set_inputs(`figure-color_min` = 1, `figure-color_max` = 6)
   wait_for_settings(app, function(s) isTRUE(s$color_range$Vim$max == 6))
-  open_section(app, "Legend and scale bar")
+  open_section(app, "Legend")
   app$set_inputs(`figure-legend_title` = "Vimentin (a.u.)")
   wait_for_settings(app, function(s) identical(s$legend_titles$Vim, "Vimentin (a.u.)"))
   app$wait_for_idle(1000)

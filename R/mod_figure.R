@@ -553,15 +553,17 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       outline_width_pt = input$outline_width_pt, scale_bar_um = input$scale_bar_um,
       font_size_pt = input$font_size_pt, width_mm = input$width_mm,
       label_font_size_pt = input$label_font_size_pt, label_seed = input$label_seed,
-      marker_size_pt = input$marker_size_pt
+      marker_size_pt = input$marker_size_pt,
+      legend_title_size_pt = input$legend_title_size_pt, legend_text_size_pt = input$legend_text_size_pt,
+      legend_bar_length_mm = input$legend_bar_length_mm, legend_bar_thickness_mm = input$legend_bar_thickness_mm
     )), 600)
 
     # ---- the figure size: with the ratio locked, the size typed last stays
     # and the other follows the image's shape (#17) ----
     typed_height <- debounce(reactive(input$height_mm), 600)
     # the settings that change the layout: the image's shape, the legends
-    # (the marker's too, and the units under their titles), the fonts, and
-    # the size given (`size`: width_mm or height_mm)
+    # (the marker's too, the units under their titles, and their sizes,
+    # #44), the fonts, and the size given (`size`: width_mm or height_mm)
     layout_settings <- function(size) {
       f <- feature()
       m <- marker_feature()
@@ -573,7 +575,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
         style = c(list(
           legend = input$legend, font = input$font, font_size_pt = typed()$font_size_pt,
           marker_shape = input$marker_shape, marker_size_pt = typed()$marker_size_pt
-        ), size),
+        ), typed()[legend_size_names()], size),
         color_range = ranges[intersect(shown, names(ranges))],
         legend_titles = titles[intersect(shown, names(titles))]
       )$settings
@@ -685,7 +687,10 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
           marker_outline_color = if (isFALSE(input$marker_outline)) NA_character_ else input$marker_outline_color,
           marker_number_palette = input$marker_number_palette, marker_reverse_palette = input$marker_reverse_palette,
           marker_category_palette = input$marker_category_palette,
-          legend = input$legend, scale_bar = input$scale_bar, scale_bar_um = t$scale_bar_um,
+          legend = input$legend, legend_title_size_pt = t$legend_title_size_pt,
+          legend_text_size_pt = t$legend_text_size_pt, legend_bar_length_mm = t$legend_bar_length_mm,
+          legend_bar_thickness_mm = t$legend_bar_thickness_mm,
+          scale_bar = input$scale_bar, scale_bar_um = t$scale_bar_um,
           scale_bar_position = input$scale_bar_position, scale_bar_color = input$scale_bar_color,
           font = input$font, font_size_pt = t$font_size_pt, width_mm = width(), height_mm = height()
         ),
@@ -755,7 +760,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       crop(content$view$crop)
       crop_message(NULL)
       updateSelectInput(session, "screen_px", selected = content$app$screen_px)
-      sections <- content$app$open_sections
+      sections <- renamed_sections(content$app$open_sections)
       if (length(sections) > 0) {
         bslib::accordion_panel_set("sections", sections)
       } else {

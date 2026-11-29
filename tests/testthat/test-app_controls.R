@@ -39,7 +39,7 @@ test_that("the legend title is edited per feature; empty gives the feature's nam
   app <- start_app()
   upload_all_fixtures(app)
   app$set_inputs(`figure-feature` = "Vim")
-  open_section(app, "Legend and scale bar")
+  open_section(app, "Legend")
   # empty, with the feature's name as the hint
   app$wait_for_js("document.getElementById('figure-legend_title').placeholder === 'Vim'")
   expect_identical(app$get_value(input = "figure-legend_title"), "")
@@ -68,7 +68,7 @@ test_that("each legend's unit shows under its title, for whichever feature it sh
   app <- start_app()
   upload_all_fixtures(app)
   app$set_inputs(`figure-feature` = "Vim")
-  open_section(app, "Legend and scale bar")
+  open_section(app, "Legend")
   # empty by default: no unit
   expect_identical(app$get_value(input = "figure-unit"), "")
   expect_true(is.na(app$get_value(export = "figure-settings")$view$unit %||% NA))
@@ -96,6 +96,68 @@ test_that("each legend's unit shows under its title, for whichever feature it sh
   wait_for_settings(app, function(s) is.na(s$view$unit %||% NA))
   app$wait_for_js("!document.getElementById('figure-figure').textContent.includes('log2 intensity')")
   expect_match(app$get_text("#figure-figure"), "log2 ratio", fixed = TRUE)
+})
+
+test_that("Legend and Scale bar are two sections, each showing its settings only when ticked (#44)", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  open_section(app, "Legend")
+  open_section(app, "Scale bar")
+  legend_fields <- c("figure-legend_title", "figure-unit", "figure-legend_title_size_pt", "figure-legend_bar_length_mm")
+  for (id in c(legend_fields, "figure-scale_bar_um", "figure-scale_bar_position")) expect_true(is_shown(app, id), label = id)
+
+  app$set_inputs(`figure-legend` = FALSE)
+  for (id in legend_fields) expect_false(is_shown(app, id), label = id)
+  expect_true(is_shown(app, "figure-legend"))
+  expect_true(is_shown(app, "figure-scale_bar_um"))
+  app$set_inputs(`figure-scale_bar` = FALSE)
+  expect_false(is_shown(app, "figure-scale_bar_um"))
+  expect_false(is_shown(app, "figure-scale_bar_color"))
+  expect_true(is_shown(app, "figure-scale_bar"))
+
+  app$set_inputs(`figure-legend` = TRUE, `figure-scale_bar` = TRUE)
+  for (id in c(legend_fields, "figure-scale_bar_um")) expect_true(is_shown(app, id), label = id)
+})
+
+test_that("the legend's sizes reach the figure, are kept for another feature, and the fitted height makes room (#44)", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  open_section(app, "Legend")
+  # empty by default: the usual sizes
+  sizes <- c("legend_title_size_pt", "legend_text_size_pt", "legend_bar_length_mm", "legend_bar_thickness_mm")
+  s <- app$get_value(export = "figure-settings")
+  for (name in sizes) expect_true(is.na(s$style[[name]] %||% NA), label = name)
+  height <- app$get_value(input = "figure-height_mm")
+
+  app$set_inputs(`figure-legend_bar_length_mm` = 40, `figure-legend_bar_thickness_mm` = 3, `figure-legend_title_size_pt` = 12)
+  wait_for_settings(app, function(s) {
+    isTRUE(s$style$legend_bar_length_mm == 40) && isTRUE(s$style$legend_bar_thickness_mm == 3) &&
+      isTRUE(s$style$legend_title_size_pt == 12)
+  })
+  # the bar on screen: 40 mm long and 3 mm thick
+  app$wait_for_js(paste(
+    "(() => { const bar = document.querySelectorAll('#figure-figure svg image')[1];",
+    "if (!bar) return false; const b = bar.getBoundingClientRect(); return Math.abs(b.height / b.width - 40 / 3) < 0.1; })()"
+  ))
+
+  # a bar longer than the image: the fitted height makes room for the legend
+  app$set_inputs(`figure-legend_bar_length_mm` = 250)
+  app$wait_for_js("Number(document.getElementById('figure-height_mm').value) > 250")
+  expect_gt(app$get_value(input = "figure-height_mm"), height)
+
+  # the sizes are the figure's, not the feature's: kept for another one
+  app$set_inputs(`figure-feature` = "Actb")
+  wait_for_settings(app, function(s) identical(s$view$feature, "Actb"))
+  s <- app$get_value(export = "figure-settings")
+  expect_equal(c(s$style$legend_bar_length_mm, s$style$legend_bar_thickness_mm, s$style$legend_title_size_pt), c(250, 3, 12))
+  expect_equal(app$get_value(input = "figure-legend_bar_length_mm"), 250)
+
+  # emptied: the usual size again, and the height follows the image again
+  app$run_js("$('#figure-legend_bar_length_mm').val('').trigger('change')")
+  wait_for_settings(app, function(s) is.na(s$style$legend_bar_length_mm %||% NA))
+  app$wait_for_js(sprintf("Number(document.getElementById('figure-height_mm').value) === %s", height))
 })
 
 test_that("a second feature shows as a marker, with its own palette, range and legend title (#39)", {
@@ -560,7 +622,7 @@ test_that("a color range and legend title typed just before the category switch 
   upload_all_fixtures(app)
   app$set_inputs(`figure-feature` = "Vim")
   open_section(app, "Colors")
-  open_section(app, "Legend and scale bar")
+  open_section(app, "Legend")
   app$wait_for_js("document.getElementById('figure-legend_title').placeholder === 'Vim'")
   # count every time the app writes into the fields from now on
   app$run_js("

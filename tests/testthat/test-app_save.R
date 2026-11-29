@@ -114,7 +114,12 @@ test_that("a style file changes only the look", {
   upload_all_fixtures(app)
   app$set_inputs(`figure-number_palette` = "magma", `figure-font` = "Liberation Serif", `figure-width_mm` = 120)
   app$set_inputs(`figure-label_font_size_pt` = 9, `figure-labels_show` = "id")
-  wait_for_settings(app, function(s) s$style$width_mm == 120 && s$labels$font_size_pt == 9)
+  # the legend's sizes are looks too (#44)
+  app$set_inputs(`figure-legend_bar_length_mm` = 40, `figure-legend_text_size_pt` = 6)
+  wait_for_settings(app, function(s) {
+    s$style$width_mm == 120 && s$labels$font_size_pt == 9 && isTRUE(s$style$legend_bar_length_mm == 40) &&
+      isTRUE(s$style$legend_text_size_pt == 6)
+  })
   app$set_inputs(`save-type` = "style")
   file <- app$get_download("save-save")
   expect_match(basename(file), "^roiprot-style-")
@@ -126,12 +131,15 @@ test_that("a style file changes only the look", {
   app$upload_file(`save-open` = file)
   wait_for_settings(app, function(s) {
     s$style$number_palette == "magma" && s$style$font == "Liberation Serif" && s$style$width_mm == 120 &&
-      s$labels$font_size_pt == 9
+      s$labels$font_size_pt == 9 && isTRUE(s$style$legend_bar_length_mm == 40)
   })
   expect_match(app$get_text("#save-open_status"), "The style is applied", fixed = TRUE)
   s <- app$get_value(export = "figure-settings")
   expect_identical(s$view$feature, "Actb")
   expect_identical(s$labels$show, "none")
+  expect_equal(s$style$legend_text_size_pt, 6)
+  expect_equal(app$get_value(input = "figure-legend_bar_length_mm"), 40)
+  expect_true(is.na(s$style$legend_title_size_pt %||% NA))
 })
 
 test_that("a changed table gives a warning, and what does not fit is listed", {

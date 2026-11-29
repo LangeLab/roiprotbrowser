@@ -12,10 +12,8 @@ test_that("every saved style and label setting has a control in the page to put 
   # ratio lock), and the dpi and file format by the export
   by_export <- c("dpi", "export_format")
   # the marker's outline: a box and a color, as the label outline (#39)
-  # the legend's sizes (#44) get their fields with #44's controls
-  legend_sizes <- c("legend_title_size_pt", "legend_text_size_pt", "legend_bar_length_mm", "legend_bar_thickness_mm")
   expect_setequal(
-    c(names(style_controls()$style), "width_mm", "height_mm", by_export, "marker_outline_color", legend_sizes),
+    c(names(style_controls()$style), "width_mm", "height_mm", by_export, "marker_outline_color"),
     names(figure_settings()$style)
   )
   expect_true(has_input("figure-marker_outline"))
@@ -66,4 +64,14 @@ test_that("saved files are named by what they hold and the day", {
   expect_identical(saved_file_name("settings", day), "roiprot-settings-2026-11-01.json")
   expect_identical(saved_file_name("style", day), "roiprot-style-2026-11-01.json")
   expect_identical(saved_file_name("everything", day), "roiprot-work-2026-11-01.zip")
+})
+
+test_that("saved work with \"Legend and scale bar\" open opens both of its new sections (#44)", {
+  expect_identical(renamed_sections(c("Colors", "Legend and scale bar", "Labels")), c("Colors", "Legend", "Scale bar", "Labels"))
+  expect_identical(renamed_sections(c("Legend", "Legend and scale bar")), c("Legend", "Scale bar"))
+  expect_identical(renamed_sections(character()), character())
+  # every section saved now is a section of the page
+  page <- as.character(htmltools::renderTags(mod_figure_style_ui("figure"))$html)
+  for (title in c("Legend", "Scale bar")) expect_match(page, sprintf("data-value=\"%s\"", title), fixed = TRUE)
+  expect_false(grepl("Legend and scale bar", page, fixed = TRUE))
 })

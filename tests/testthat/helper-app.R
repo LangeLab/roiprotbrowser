@@ -387,7 +387,7 @@ change_everything <- function(app) {
   open_section(app, "Colors")
   app$set_inputs(`figure-number_palette` = "magma", `figure-roi_opacity` = 0.5, `figure-screen_px` = "1000")
   app$set_inputs(`figure-hide_missing` = TRUE)
-  open_section(app, "Legend and scale bar")
+  open_section(app, "Legend")
   app$set_inputs(`figure-legend_title` = "Vimentin (a.u.)")
   app$set_inputs(`figure-color_min` = 0, `figure-color_max` = 10)
   open_section(app, "Labels")

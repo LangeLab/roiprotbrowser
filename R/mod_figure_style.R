@@ -23,7 +23,8 @@ mod_figure_size_ui <- function(id) {
 #' The figure's style controls
 #'
 #' Sections that fold open, in the sidebar: colors, the marker (a second
-#' feature, #39), ROIs, image, legend and scale bar, text, labels, and
+#' feature, #39), ROIs, image, legend, scale bar (two sections since #44),
+#' text, labels, and
 #' crop (the size is in the Export
 #' section, see `mod_figure_size_ui()`). They share the module ID of
 #' `mod_figure_ui()`; the server part is in `mod_figure_server()`. Every
@@ -123,23 +124,42 @@ mod_figure_style_ui <- function(id) {
       checkboxInput(ns("invert"), "Invert colors (like a photo negative)", style$invert),
       checkboxInput(ns("grayscale"), "Grayscale", style$grayscale)
     ),
+    # each shows its settings only while its box is ticked (#44)
     bslib::accordion_panel(
-      "Legend and scale bar",
+      "Legend",
       checkboxInput(ns("legend"), "Legend", style$legend),
-      textInput(ns("legend_title"), "Legend title"),
-      helpText(text_legend_title_help()),
-      textInput(ns("unit"), "Unit", placeholder = text_unit_placeholder()),
-      helpText(text_unit_help()),
+      conditionalPanel(
+        "input.legend", ns = ns,
+        textInput(ns("legend_title"), "Legend title"),
+        helpText(text_legend_title_help()),
+        textInput(ns("unit"), "Unit", placeholder = text_unit_placeholder()),
+        helpText(text_unit_help()),
+        two(
+          numericInput(ns("legend_title_size_pt"), "Title size (pt)", value = style$legend_title_size_pt, min = 2, max = 72),
+          numericInput(ns("legend_text_size_pt"), "Text size (pt)", value = style$legend_text_size_pt, min = 2, max = 72)
+        ),
+        two(
+          numericInput(ns("legend_bar_length_mm"), "Bar length (mm)", value = style$legend_bar_length_mm, min = 0),
+          numericInput(ns("legend_bar_thickness_mm"), "Bar thickness (mm)", value = style$legend_bar_thickness_mm, min = 0)
+        ),
+        helpText(text_legend_size_help())
+      )
+    ),
+    bslib::accordion_panel(
+      "Scale bar",
       checkboxInput(ns("scale_bar"), "Scale bar", style$scale_bar),
-      two(
-        numericInput(ns("scale_bar_um"), "Length (\u00b5m)", value = style$scale_bar_um, min = 0),
-        color_input(ns("scale_bar_color"), "Color", style$scale_bar_color)
-      ),
-      selectInput(
-        ns("scale_bar_position"), "Position",
-        choices = c("bottom right", "bottom left", "top right", "top left"), selected = style$scale_bar_position
-      ),
-      helpText(text_scale_bar_help())
+      conditionalPanel(
+        "input.scale_bar", ns = ns,
+        two(
+          numericInput(ns("scale_bar_um"), "Length (\u00b5m)", value = style$scale_bar_um, min = 0),
+          color_input(ns("scale_bar_color"), "Color", style$scale_bar_color)
+        ),
+        selectInput(
+          ns("scale_bar_position"), "Position",
+          choices = c("bottom right", "bottom left", "top right", "top left"), selected = style$scale_bar_position
+        ),
+        helpText(text_scale_bar_help())
+      )
     ),
     bslib::accordion_panel(
       "Text",
@@ -196,6 +216,25 @@ mod_figure_style_ui <- function(id) {
       helpText(text_crop_help())
     )
   )
+}
+
+#' The style settings of the legend's sizes (#44)
+#' @noRd
+legend_size_names <- function() {
+  c("legend_title_size_pt", "legend_text_size_pt", "legend_bar_length_mm", "legend_bar_thickness_mm")
+}
+
+#' Open style sections saved before a section was split
+#'
+#' "Legend and scale bar" became "Legend" and "Scale bar" (#44): saved work
+#' with it open opens both.
+#'
+#' @param sections The titles of the open sections, as saved.
+#' @return The titles of the sections to open.
+#' @noRd
+renamed_sections <- function(sections) {
+  split <- list("Legend and scale bar" = c("Legend", "Scale bar"))
+  unique(unlist(lapply(sections, function(s) split[[s]] %||% s), use.names = FALSE) %||% character())
 }
 
 #' The shipped fonts for a drop-down, with the font they match
@@ -278,7 +317,9 @@ style_controls <- function() {
       missing_color = "color", hide_missing = "checkbox",
       marker_shape = "select", marker_size_pt = "number", marker_number_palette = "select",
       marker_reverse_palette = "checkbox", marker_category_palette = "select",
-      legend = "checkbox", scale_bar = "checkbox", scale_bar_um = "number",
+      legend = "checkbox", legend_title_size_pt = "number", legend_text_size_pt = "number",
+      legend_bar_length_mm = "number", legend_bar_thickness_mm = "number",
+      scale_bar = "checkbox", scale_bar_um = "number",
       scale_bar_position = "select", scale_bar_color = "color", font = "select", font_size_pt = "number"
     ),
     labels = list(

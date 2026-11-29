@@ -88,6 +88,16 @@ text_unit_help <- function() {
   )
 }
 
+#' The legend's sizes (#44)
+#' @noRd
+text_legend_size_help <- function() {
+  paste(
+    "Leave empty for the usual size: the title and text then follow \"Font size (pt)\" under Text.",
+    "The length runs along the color bar, the thickness across it; a category legend's keys are",
+    "squares as wide as the thickness. Both legends, with a second feature, get these sizes."
+  )
+}
+
 text_marker_unit_help <- function() {
   "Optional, for the second feature: shown under its legend title in smaller text, and after its value."
 }
