@@ -293,12 +293,26 @@ text_sample_several_rois <- function(samples) {
   )
 }
 
-text_log2_not_positive <- function(n) {
+#' @param pseudo_count The number added before the log2; with one, the
+#'   values that have no log2 are those of minus it or less.
+#' @noRd
+text_log2_not_positive <- function(n, pseudo_count = 0) {
+  if (pseudo_count > 0) {
+    return(sprintf(
+      "%s %s or less, so with the pseudo count of %s %s no log2 value and %s shown as missing.",
+      if (n == 1) "1 value is" else paste(format_count(n), "values are"), format(-pseudo_count),
+      format(pseudo_count), if (n == 1) "it has" else "they have", if (n == 1) "is" else "are"
+    ))
+  }
   sprintf(
     "%s 0 or less, so %s no log2 value and %s shown as missing.",
     if (n == 1) "1 value is" else paste(format_count(n), "values are"),
     if (n == 1) "it has" else "they have", if (n == 1) "is" else "are"
   )
+}
+
+text_pseudo_count_bad <- function() {
+  "The pseudo count needs to be a number of 0 or more."
 }
 
 # ---- number or category -------------------------------------------------------

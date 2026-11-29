@@ -108,6 +108,22 @@ text_log2_help <- function() {
   )
 }
 
+text_log2_help_spatialdata <- function() {
+  paste(
+    "SpatialData file: the values of the table's matrix are shown as they are. Log2 spreads them",
+    "more evenly over the colors. The table's other columns (e.g. an area) stay as they are. It",
+    "changes only what is shown, not your file."
+  )
+}
+
+text_pseudo_count_label <- function() {
+  "Pseudo count"
+}
+
+text_pseudo_count_help <- function() {
+  "Added to each value before its log2 is taken, so 0 has a value too (the log2 of 1 is 0)."
+}
+
 # ---- the login (when the app has a password) ------------------------------------
 
 text_login_title <- function() {

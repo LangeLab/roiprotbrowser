@@ -310,6 +310,7 @@ If your data is a <a href="https://spatialdata.scverse.org" target="_blank" rel=
 - **Several images?** The first is shown; choose another under **Image in the SpatialData file**.
 - **The image and the ROIs are lined up** by the file's transforms (scale and translation). Rotated images or shapes can't be shown yet.
 - **The pixel size**, for the scale bar, when the coordinate system's unit is a length (e.g. micrometer). Otherwise, type it under **Type the pixel size**.
+- **The values as they are.** Want log2? Tick **Show log2 values**, below your files: the matrix's values become log2(value + pseudo count). The **Pseudo count** is 1 at first, so a 0 becomes 0 rather than missing; set it to suit your data. The table's other columns (e.g. an area) stay as they are. It changes only what is shown, not your file.
 
 **Too large?** The limit is {{spatialdata_mb}} MB. Keep only what the app needs, in Python:
 
@@ -347,7 +348,7 @@ Whole-slide images with very large levels may still be too big: save the image w
 <li>Above the upload fields, choose <strong>SpatialData</strong> and upload the zip.</li>
 <li>Check <strong>What the app found</strong>: the image level shown, the ROIs without a table row, the pixel size.</li>
 <li>No scale bar? Type the pixel size of the full-size image.</li>
-<li>Type a name in <strong>View › Feature</strong> to see it on the map.</li>
+<li>Type a name in <strong>View › Feature</strong> to see it on the map. Tick <strong>Show log2 values</strong> if you want log2, and set the pseudo count.</li>
 </ol>
 </div>
 </aside></div>
@@ -439,7 +440,7 @@ Already log2? Then it's `table$Vim_S72 - table$Vim`.
 **Good to know:**
 
 - **Leave sites that were not detected empty.** Don't fill them in (impute): an empty cell is "no value". Whether a site is detected also depends on how deeply each ROI was measured, so a missing site doesn't mean no phosphorylation.
-- **Proteins and sites on the same scale**, e.g. all log2. **Show log2 values** works only for a Spectronaut report, so in your own table, put in the log2 values yourself. The normalized site is a log2 ratio already.
+- **Proteins and sites on the same scale**, e.g. all log2. **Show log2 values** works only for a Spectronaut report or a SpatialData file, so in your own table, put in the log2 values yourself. The normalized site is a log2 ratio already.
 - **The ROI column has the QuPath ROI names.** The sample names of the two runs often differ from them (e.g. a run ending in `IF-M1` for the ROI `Middle_1`): rename the samples to the ROI names before you join the two tables.
 - **Optional: the number of sites detected per ROI**, as a column of its own (e.g. `n_sites`). Color the ROIs by it to check how deeply each ROI was measured.
 - **In the feature metadata table** (section 6), a `Type` column (protein or phosphosite) and a `Gene` column let you filter, e.g. only the sites, or only one gene.

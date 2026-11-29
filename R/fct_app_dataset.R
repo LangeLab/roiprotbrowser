@@ -7,7 +7,8 @@
 #' `spatialdata_image()`). A choice
 #' made in the app that cannot be used (e.g. a typed downsample factor of
 #' 0) becomes a problem message, and the dataset is built without it:
-#' first without the typed scale values, then without any choice.
+#' first without the typed numbers (scale values and pseudo count), then
+#' without any choice.
 #'
 #' @param parts The readers' results: `image`, `rois`, `project`, `table`
 #'   (each `NULL` if not uploaded or not readable), or `spatialdata`; the
@@ -15,8 +16,8 @@
 #'   `source` ("qupath" or "spatialdata", for the message when a file is
 #'   missing).
 #' @param choices Choices made in the app: `id_source`, `id_column`,
-#'   `feature_names`, `log2`, `quantity`, `image_name`, `metadata_column`, `downscale`, `pixel_size_um`
-#'   (`NULL` if not made), and
+#'   `feature_names`, `log2`, `quantity`, `image_name`, `metadata_column`, `downscale`, `pixel_size_um`,
+#'   `pseudo_count` (`NULL` if not made), and
 #'   `column_types` (features switched between number and category, e.g.
 #'   `list(Score = "category")`; switches for features that are not in
 #'   the data, e.g. after a new table, are left out quietly).
@@ -38,6 +39,7 @@ app_dataset <- function(parts, choices = list(), limits = upload_limits()) {
           build_dataset(
             spatialdata = spatialdata_image(parts$spatialdata, choices$image_name, limits),
             pixel_size_um = choices$pixel_size_um,
+            log2 = isTRUE(choices$log2), pseudo_count = choices$pseudo_count,
             metadata = parts$metadata, metadata_column = choices$metadata_column, limits = limits
           )
         } else {
@@ -60,7 +62,7 @@ app_dataset <- function(parts, choices = list(), limits = upload_limits()) {
   if (!is.character(dataset)) return(list(dataset = dataset, messages = dataset$messages))
 
   problem <- text_choice_not_used(dataset)
-  for (fewer in list(choices[setdiff(names(choices), c("downscale", "pixel_size_um"))], list())) {
+  for (fewer in list(choices[setdiff(names(choices), c("downscale", "pixel_size_um", "pseudo_count"))], list())) {
     dataset <- build(fewer)
     if (!is.character(dataset)) {
       return(list(dataset = dataset, messages = add_message(dataset$messages, "problem", problem)))

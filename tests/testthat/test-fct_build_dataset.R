@@ -464,3 +464,41 @@ test_that("build_dataset() takes a read SpatialData file, and stops on one that 
   expect_error(build_dataset(spatialdata = failed), "could not be opened", class = "roiprot_problem")
   expect_error(build_dataset(), "the image", class = "roiprot_problem")
 })
+
+test_that("build_dataset() shows log2 values of a SpatialData file's matrix, after a pseudo count", {
+  f <- sd_fixture("spatialdata_variants")
+  plain <- build_dataset(spatialdata = f)
+  d <- build_dataset(spatialdata = f, log2 = TRUE)
+  # the matrix's values: log2(value + 1); the obs number Cells as it is
+  for (name in c("Gls", "Gls.1", "Vim", "Actb")) expect_equal(d$features[[name]], log2(plain$features[[name]] + 1))
+  expect_identical(d$features$Cells, plain$features$Cells)
+  expect_identical(d$table[c("log2", "pseudo_count")], list(log2 = TRUE, pseudo_count = 1))
+  expect_identical(plain$table[c("log2", "pseudo_count")], list(log2 = FALSE, pseudo_count = NA_real_))
+  expect_output(print(d), "Table: log2 values of the matrix, pseudo count 1", fixed = TRUE)
+  expect_false(any(grepl("log2", capture.output(print(plain)))))
+  # another pseudo count, 0 too
+  expect_equal(build_dataset(spatialdata = f, log2 = TRUE, pseudo_count = 0.5)$features$Vim, log2(plain$features$Vim + 0.5))
+  expect_equal(build_dataset(spatialdata = f, log2 = TRUE, pseudo_count = 0)$features$Vim, log2(plain$features$Vim))
+  # not a number of 0 or more: a calm problem
+  expect_error(build_dataset(spatialdata = f, log2 = TRUE, pseudo_count = -1), "pseudo count", class = "roiprot_problem")
+  expect_error(build_dataset(spatialdata = f, log2 = TRUE, pseudo_count = NA_real_), "pseudo count", class = "roiprot_problem")
+})
+
+test_that("a value still 0 or less after the pseudo count has no log2: missing, with a note", {
+  table <- list(
+    table = data.frame(id = c("a", "b", "c"), x = c(0, -2, 3), area = c(0, 1, 2)),
+    messages = new_messages(), matrix_columns = "x"
+  )
+  none <- spatialdata_log2(table, TRUE, 0)
+  expect_identical(none$table$x, c(NA, NA, log2(3)))
+  expect_identical(none$table$area, c(0, 1, 2))
+  expect_identical(none$messages$text, "2 values are 0 or less, so they have no log2 value and are shown as missing.")
+  one <- spatialdata_log2(table, TRUE, 1)
+  expect_equal(one$table$x, c(0, NA, 2))
+  expect_identical(
+    one$messages$text,
+    "1 value is -1 or less, so with the pseudo count of 1 it has no log2 value and is shown as missing."
+  )
+  # unticked: the values as they are, whatever the pseudo count
+  expect_identical(spatialdata_log2(table, FALSE, 5)$table, table$table)
+})

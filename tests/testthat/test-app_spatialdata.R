@@ -67,6 +67,11 @@ test_that("Everything saves the SpatialData file, and opens again with it", {
   app$set_inputs(`dataset-image_name` = "overview")
   app$wait_for_js("document.getElementById('figure-messages').innerText.includes('one image pixel is 9 µm')")
   redraw_figure(app, `figure-feature` = "Vim")
+  # the color range's help says the range (open sections are saved too)
+  open_section(app, "Colors")
+  app$set_inputs(`dataset-log2` = TRUE)
+  app$set_inputs(`dataset-pseudo_count` = 0.5)
+  app$wait_for_js("document.getElementById('figure-color_range_help').innerText.includes('1.379 to 2.585')")
 
   app$set_inputs(`save-type` = "everything")
   work <- app$get_download("save-save")
@@ -81,4 +86,37 @@ test_that("Everything saves the SpatialData file, and opens again with it", {
   expect_identical(app$get_value(input = "figure-feature"), "Vim")
   expect_identical(app$get_value(input = "dataset-image_name"), "overview")
   expect_match(app$get_text("#figure-messages"), "one image pixel is 9 µm", fixed = TRUE)
+  # log2 with its pseudo count
+  expect_true(app$get_value(input = "dataset-log2"))
+  expect_equal(app$get_value(input = "dataset-pseudo_count"), 0.5)
+  app$wait_for_js("document.getElementById('figure-color_range_help').innerText.includes('1.379 to 2.585')")
+})
+
+test_that("a SpatialData file's values can be shown as log2, with a pseudo count", {
+  app <- start_app()
+  app$set_inputs(`upload-source` = "spatialdata")
+  app$upload_file(`upload-spatialdata` = sd_fixture("spatialdata_variants"))
+  app$wait_for_js("document.querySelectorAll('#figure-figure svg [data-id]').length > 0")
+  # the box, unticked; the pseudo count only once it is ticked
+  expect_true(is_shown(app, "dataset-log2"))
+  expect_false(app$get_value(input = "dataset-log2"))
+  expect_false(is_shown(app, "dataset-pseudo_count"))
+  expect_false(is_shown(app, "dataset-feature_names"))
+  # the color range's help says the range
+  open_section(app, "Colors")
+  app$wait_for_js("document.getElementById('figure-color_range_help').innerText.includes('8.1 to 15')")
+
+  # Gls 8.1 to 15: log2(value + 1)
+  app$set_inputs(`dataset-log2` = TRUE)
+  expect_true(is_shown(app, "dataset-pseudo_count"))
+  expect_equal(app$get_value(input = "dataset-pseudo_count"), 1)
+  app$wait_for_js("document.getElementById('figure-color_range_help').innerText.includes('3.186 to 4')")
+  # another pseudo count: log2(value + 0.5)
+  app$set_inputs(`dataset-pseudo_count` = 0.5)
+  app$wait_for_js("document.getElementById('figure-color_range_help').innerText.includes('3.104 to 3.954')")
+
+  # unticked: the values as they are again
+  app$set_inputs(`dataset-log2` = FALSE)
+  app$wait_for_js("document.getElementById('figure-color_range_help').innerText.includes('8.1 to 15')")
+  expect_false(is_shown(app, "dataset-pseudo_count"))
 })

@@ -121,3 +121,13 @@ test_that("a feature metadata table is linked, with its ID column chosen by hand
   expect_identical(built$dataset$metadata$by, "name")
   expect_identical(built$dataset$metadata$values["Vim", "p-value"], 0.03)
 })
+
+test_that("log2 and the pseudo count are used for a SpatialData file; a bad pseudo count is left out", {
+  sd <- read_spatialdata(sd_fixture("spatialdata_variants"))
+  built <- app_dataset(list(spatialdata = sd), list(log2 = TRUE, pseudo_count = 0.5))
+  expect_identical(built$dataset$table[c("log2", "pseudo_count")], list(log2 = TRUE, pseudo_count = 0.5))
+  # a negative one: log2 stays, with the usual pseudo count, and a problem
+  built <- app_dataset(list(spatialdata = sd), list(log2 = TRUE, pseudo_count = -1))
+  expect_identical(built$dataset$table[c("log2", "pseudo_count")], list(log2 = TRUE, pseudo_count = 1))
+  expect_true(any(built$messages$level == "problem" & grepl("pseudo count needs to be a number of 0 or more", built$messages$text)))
+})

@@ -17,6 +17,7 @@ build_dataset(
   feature_names = NULL,
   log2 = FALSE,
   quantity = NULL,
+  pseudo_count = NULL,
   column_types = NULL,
   spatialdata = NULL,
   metadata = NULL,
@@ -56,11 +57,18 @@ names come from, "genes" (`PG.Genes`, the default), "groups"
 [spectronaut_feature_names()]. Not used for other tables.}
 
 \item{log2}{For a Spectronaut report: `TRUE` shows the log2 of each
-value (values of 0 or less become missing). Not used for other tables.}
+value (values of 0 or less become missing). For a SpatialData file:
+`TRUE` shows log2(value + `pseudo_count`) for the values from its
+table's matrix (values that are still 0 or less become missing). Not
+used for other tables.}
 
 \item{quantity}{For a Spectronaut report with several quantities: the
 one shown, e.g. "PG.Quantity" (the default, if the report has it) or
 "EG.TotalQuantity (Settings)". Not used for other tables.}
+
+\item{pseudo_count}{For a SpatialData file with `log2`: the number added
+to each value before its log2 is taken, 0 or more; `NULL` for 1, so
+that 0 becomes 0. Not used otherwise.}
 
 \item{column_types}{Column types set by hand, e.g.
 `c(Score = "category")`; see [set_column_types()].}
@@ -98,7 +106,8 @@ A `roiprot_dataset`: a list with
   * `feature_labels`: how each feature is shown in lists, e.g. "Nova2 -
     A0A1W2P872" for a protein (otherwise its name), named by feature;
   * `table`: the table's `format` ("wide", "spectronaut", "spatialdata"
-    or `NA` with no table), and for a Spectronaut report `feature_names`, `log2` and
+    or `NA` with no table), for a SpatialData file `log2` and
+    `pseudo_count` as used, and for a Spectronaut report `feature_names`, `log2` and
     `quantity` as used, `name_choices` (see `spectronaut_name_choices()`)
     and `quantity_choices` (see `spectronaut_quantity_choices()`);
   * `id`: the ROI ID choice: `source`, `column`, `status` ("found",
@@ -177,6 +186,9 @@ ID, matched to the table's instance key, so it is never asked for. The
 scale comes from the file's transforms; the pixel size from its unit,
 or from `pixel_size_um` (which wins, as over the project file).
 `image_name` chooses among the file's images; `downscale` is not used.
+`log2` shows the log2 of the values from the table's matrix (X), after
+adding `pseudo_count`; its other (obs) columns, e.g. an area, are shown
+as they are.
 
 **Feature metadata.** With `metadata`, each feature gets its row of the
 metadata table. Its ID column is the one that matches the most

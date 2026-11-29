@@ -20,8 +20,9 @@ A list with
   * `rois`: as [read_rois()]: `rois` (sf: `name` holds the ROI ID,
     `class` is `NA`), `measurements` (no columns), `not_drawn` and
     `messages`;
-  * `table`: as [read_feature_table()], with `format` "spatialdata" and
-    `id_column` (the instance key);
+  * `table`: as [read_feature_table()], with `format` "spatialdata",
+    `id_column` (the instance key) and `matrix_columns` (the features
+    from the table's matrix X; the others are its obs columns);
   * `scale`: `full_width`, `full_height` (the sharpest level, pixels),
     `factor_x`, `factor_y` (how much smaller the chosen level is),
     `pixel_width_um`, `pixel_height_um` (of the sharpest level; `NA` if

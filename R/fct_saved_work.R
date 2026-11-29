@@ -26,7 +26,9 @@
 #'   added Nov 23, 2026; older files have none); `null` if not uploaded);
 #'   `choices`, made by hand when reading them (`id_source`, `id_column`,
 #'   `feature_names`, `log2` and `quantity` for a Spectronaut report
-#'   (`quantity` added Nov 21, 2026; older files have none), `image_name`,
+#'   (`quantity` added Nov 21, 2026; older files have none), `log2` and
+#'   `pseudo_count` for a SpatialData file (`pseudo_count` added Nov 29,
+#'   2026; older files have none, and empty means 1), `image_name`,
 #'   `downscale`, `pixel_size_um`, `metadata_column` (the metadata table's
 #'   column with the feature names; added Nov 23, 2026); `null` where the
 #'   app chose on its own; `image_name` is also the image of a SpatialData
@@ -498,6 +500,9 @@ choice_specs <- function() {
     image_name = spec_text("image in the QuPath project or SpatialData file", NA_character_),
     downscale = spec_positive("downsample factor"),
     pixel_size_um = spec_positive("pixel size"),
+    pseudo_count = spec_number(
+      "pseudo count", NA_real_, 0, Inf, na_ok = TRUE, rule = "a number of 0 or more, or NA"
+    ),
     metadata_column = spec_text("column of the feature metadata table with the feature names", NA_character_)
   )
 }

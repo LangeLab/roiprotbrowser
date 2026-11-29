@@ -50,3 +50,35 @@ test_that("a demo table that is not a Spectronaut report has no log2 choice", {
     expect_null(session$returned$choices()$log2)
   })
 })
+
+test_that("a SpatialData file offers log2 with a pseudo count; a new file starts without log2", {
+  read_sd <- function(name) {
+    part <- read_spatialdata(sd_fixture(name))
+    part$path <- sd_fixture(name)
+    part
+  }
+  current <- reactiveVal(read_sd("spatialdata_variants"))
+  upload <- list(
+    image = reactive(NULL), rois = reactive(NULL), project = reactive(NULL), table = reactive(NULL),
+    spatialdata = reactive(current()), metadata = reactive(NULL), source = reactive("spatialdata"),
+    files = reactive(list())
+  )
+  testServer(mod_dataset_server, args = list(upload = upload), {
+    session$flushReact()
+    expect_false(session$returned$dataset()$table$log2)
+    session$setInputs(log2 = TRUE)
+    expect_identical(session$returned$dataset()$table[c("log2", "pseudo_count")], list(log2 = TRUE, pseudo_count = 1))
+    session$setInputs(pseudo_count = 0.5)
+    session$elapse(700)
+    expect_identical(session$returned$dataset()$table$pseudo_count, 0.5)
+    expect_identical(session$returned$choices()[c("log2", "pseudo_count")], list(log2 = TRUE, pseudo_count = 0.5))
+    # an empty field: 1
+    session$setInputs(pseudo_count = NA)
+    session$elapse(700)
+    expect_identical(session$returned$dataset()$table$pseudo_count, 1)
+    # another file: its values as they are
+    current(read_sd("spatialdata"))
+    session$flushReact()
+    expect_false(session$returned$dataset()$table$log2)
+  })
+})

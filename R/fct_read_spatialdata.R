@@ -41,8 +41,9 @@
 #'   * `rois`: as [read_rois()]: `rois` (sf: `name` holds the ROI ID,
 #'     `class` is `NA`), `measurements` (no columns), `not_drawn` and
 #'     `messages`;
-#'   * `table`: as [read_feature_table()], with `format` "spatialdata" and
-#'     `id_column` (the instance key);
+#'   * `table`: as [read_feature_table()], with `format` "spatialdata",
+#'     `id_column` (the instance key) and `matrix_columns` (the features
+#'     from the table's matrix X; the others are its obs columns);
 #'   * `scale`: `full_width`, `full_height` (the sharpest level, pixels),
 #'     `factor_x`, `factor_y` (how much smaller the chosen level is),
 #'     `pixel_width_um`, `pixel_height_um` (of the sharpest level; `NA` if
@@ -633,10 +634,12 @@ sd_read_table <- function(dir, info) {
   }
 
   features <- list()
+  n_matrix <- 0L
   if (dir.exists(file.path(dir, "X"))) {
     var_names <- sd_column(file.path(dir, "var", sd_attrs(file.path(dir, "var"))$`_index` %||% "_index"))
     x <- sd_matrix(file.path(dir, "X"), n, length(var_names))
     features <- stats::setNames(lapply(seq_along(var_names), function(j) x[, j]), as.character(var_names))
+    n_matrix <- length(var_names)
   }
   others <- obs[setdiff(names(obs), c(info$instance_key, info$region_key))]
   others <- lapply(others, function(v) if (is.factor(v) || is.logical(v)) as.character(v) else v)
@@ -656,6 +659,9 @@ sd_read_table <- function(dir, info) {
   result <- finish_feature_table(table, messages)
   result$format <- "spatialdata"
   result$id_column <- info$instance_key
+  # the matrix's columns, as named in the table (right after the ID): the
+  # ones "Show log2 values" changes
+  result$matrix_columns <- names(result$table)[1 + seq_len(n_matrix)]
   result
 }
 

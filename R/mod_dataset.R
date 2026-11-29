@@ -10,6 +10,9 @@
 #'   PG.Quantity for proteins and EG.TotalQuantity for precursors), "Feature
 #'   names from" (gene names, protein groups or protein names) and the box
 #'   "Show log2 values" (unticked for a new table, ticked for the demo's);
+#' * for a SpatialData file: "Show log2 values" (unticked for a new file)
+#'   and, while it is ticked, "Pseudo count" (1 at first; an empty field
+#'   is 1 too);
 #' * with a feature metadata table, the column with the feature names (the
 #'   app's choice: the one that matches the most features);
 #' * a picker when the QuPath project file has several images, or the
@@ -44,8 +47,8 @@
 #'   (a reactive with its messages) and
 #'   `choices` (a reactive with the choices made by hand: `id_source`,
 #'   `id_column`, `feature_names`, `log2`, `quantity`, `image_name`,
-#'   `metadata_column`, `downscale`, `pixel_size_um`; `NULL` where the app
-#'   chose).
+#'   `metadata_column`, `downscale`, `pixel_size_um`, `pseudo_count`;
+#'   `NULL` where the app chose).
 #' @noRd
 mod_dataset_ui <- function(id) {
   ns <- NS(id)
@@ -69,9 +72,22 @@ mod_dataset_ui <- function(id) {
         "output.show_quantity", ns = ns,
         selectInput(ns("quantity"), "Quantity", choices = NULL)
       ),
-      selectInput(ns("feature_names"), "Feature names from", choices = spectronaut_name_choices_all()),
+      selectInput(ns("feature_names"), "Feature names from", choices = spectronaut_name_choices_all())
+    ),
+    # one box for a Spectronaut report and a SpatialData file; the pseudo
+    # count only for a SpatialData file, while the box is ticked
+    conditionalPanel(
+      "output.show_log2", ns = ns,
       checkboxInput(ns("log2"), "Show log2 values", value = FALSE),
-      helpText(text_log2_help())
+      conditionalPanel("output.show_spectronaut", ns = ns, helpText(text_log2_help())),
+      conditionalPanel(
+        "!output.show_spectronaut", ns = ns, helpText(text_log2_help_spatialdata()),
+        conditionalPanel(
+          "input.log2", ns = ns,
+          numericInput(ns("pseudo_count"), text_pseudo_count_label(), value = 1, min = 0),
+          helpText(text_pseudo_count_help())
+        )
+      )
     ),
     conditionalPanel(
       "output.show_image_name", ns = ns,
@@ -146,6 +162,9 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     observeEvent(upload$metadata(), choices$metadata_column <- NULL, ignoreNULL = FALSE)
     observeEvent(upload$project(), choices$image_name <- NULL, ignoreNULL = FALSE)
     observeEvent(upload$spatialdata(), choices$image_name <- NULL, ignoreNULL = FALSE)
+    # a new SpatialData file starts with its values as they are (saved work
+    # put back afterwards has its own choice)
+    observeEvent(upload$spatialdata(), choices$log2 <- NULL)
     spatialdata <- reactive(!is.null(upload$spatialdata()))
 
     # a SpatialData file read again for the image chosen; the upload's when
@@ -162,7 +181,8 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
 
     typed <- debounce(reactive(list(
       downscale = typed_number(input$downscale),
-      pixel_size_um = typed_number(input$pixel_size_um)
+      pixel_size_um = typed_number(input$pixel_size_um),
+      pseudo_count = typed_number(input$pseudo_count)
     )), 600)
 
     # saved work: its hand choices, before the other modules put back theirs
@@ -175,6 +195,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       choices$log2 <- if (isTRUE(saved$log2)) TRUE
       updateNumericInput(session, "downscale", value = saved$downscale)
       updateNumericInput(session, "pixel_size_um", value = saved$pixel_size_um)
+      updateNumericInput(session, "pseudo_count", value = saved$pseudo_count %||% NA %|NA|% 1)
       # saved numbers are shown open, so the user sees they are in use
       if (!is.na(saved$downscale %||% NA) || !is.na(saved$pixel_size_um %||% NA)) opened(TRUE)
     }, priority = 20)
@@ -208,8 +229,8 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
           updateSelectInput(session, "quantity", choices = d$table$quantity_choices, selected = d$table$quantity)
         }
         updateSelectInput(session, "feature_names", choices = d$table$name_choices, selected = d$table$feature_names)
-        updateCheckboxInput(session, "log2", value = d$table$log2)
       }
+      if (d$table$format %in% c("spectronaut", "spatialdata")) updateCheckboxInput(session, "log2", value = d$table$log2)
       project <- upload$project()
       if (!is.null(project) && nrow(project$images) > 1) {
         updateSelectInput(
@@ -267,6 +288,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       !is.null(table) && !identical(table$format, "spectronaut")
     })
     output$show_spectronaut <- reactive(identical(dataset()$table$format, "spectronaut"))
+    output$show_log2 <- reactive(isTRUE(dataset()$table$format %in% c("spectronaut", "spatialdata")))
     output$show_quantity <- reactive(length(dataset()$table$quantity_choices) > 1)
     output$show_metadata <- reactive(!is.null(dataset()$metadata))
     output$show_image_name <- reactive({
@@ -296,7 +318,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
     output$show_pixel_size <- reactive(pixel_size_needed() && opened())
     output$show_scale_link <- pixel_size_needed
     for (name in c(
-      "show_id", "show_id_column", "show_spectronaut", "show_quantity", "show_image_name", "show_metadata",
+      "show_id", "show_id_column", "show_spectronaut", "show_log2", "show_quantity", "show_image_name", "show_metadata",
       "show_downscale", "show_pixel_size", "show_scale_link"
     )) {
       outputOptions(output, name, suspendWhenHidden = FALSE)

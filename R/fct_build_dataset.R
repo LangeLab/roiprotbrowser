@@ -43,6 +43,9 @@
 #' scale comes from the file's transforms; the pixel size from its unit,
 #' or from `pixel_size_um` (which wins, as over the project file).
 #' `image_name` chooses among the file's images; `downscale` is not used.
+#' `log2` shows the log2 of the values from the table's matrix (X), after
+#' adding `pseudo_count`; its other (obs) columns, e.g. an area, are shown
+#' as they are.
 #'
 #' **Feature metadata.** With `metadata`, each feature gets its row of the
 #' metadata table. Its ID column is the one that matches the most
@@ -72,7 +75,13 @@
 #'   (`PG.ProteinGroups`) or "names" (`PG.ProteinNames`); see
 #'   [spectronaut_feature_names()]. Not used for other tables.
 #' @param log2 For a Spectronaut report: `TRUE` shows the log2 of each
-#'   value (values of 0 or less become missing). Not used for other tables.
+#'   value (values of 0 or less become missing). For a SpatialData file:
+#'   `TRUE` shows log2(value + `pseudo_count`) for the values from its
+#'   table's matrix (values that are still 0 or less become missing). Not
+#'   used for other tables.
+#' @param pseudo_count For a SpatialData file with `log2`: the number added
+#'   to each value before its log2 is taken, 0 or more; `NULL` for 1, so
+#'   that 0 becomes 0. Not used otherwise.
 #' @param quantity For a Spectronaut report with several quantities: the
 #'   one shown, e.g. "PG.Quantity" (the default, if the report has it) or
 #'   "EG.TotalQuantity (Settings)". Not used for other tables.
@@ -107,7 +116,8 @@
 #'   * `feature_labels`: how each feature is shown in lists, e.g. "Nova2 -
 #'     A0A1W2P872" for a protein (otherwise its name), named by feature;
 #'   * `table`: the table's `format` ("wide", "spectronaut", "spatialdata"
-#'     or `NA` with no table), and for a Spectronaut report `feature_names`, `log2` and
+#'     or `NA` with no table), for a SpatialData file `log2` and
+#'     `pseudo_count` as used, and for a Spectronaut report `feature_names`, `log2` and
 #'     `quantity` as used, `name_choices` (see `spectronaut_name_choices()`)
 #'     and `quantity_choices` (see `spectronaut_quantity_choices()`);
 #'   * `id`: the ROI ID choice: `source`, `column`, `status` ("found",
@@ -151,14 +161,14 @@
 build_dataset <- function(image = NULL, rois = NULL, project = NULL, table = NULL,
                           id_source = NULL, id_column = NULL,
                           image_name = NULL, downscale = NULL, pixel_size_um = NULL,
-                          feature_names = NULL, log2 = FALSE, quantity = NULL,
+                          feature_names = NULL, log2 = FALSE, quantity = NULL, pseudo_count = NULL,
                           column_types = NULL, spatialdata = NULL,
                           metadata = NULL, metadata_column = NULL, limits = upload_limits()) {
   if (!is.null(spatialdata)) {
     sd <- spatialdata_part(spatialdata, image_name, limits)
     image <- sd$image
     rois <- sd$rois
-    table <- sd$table
+    table <- spatialdata_log2(sd$table, log2, pseudo_count)
     match <- "exact"
     id <- spatialdata_roi_id(rois$rois, table)
     scale <- spatialdata_scale(sd, image$width, image$height, pixel_size_um)
@@ -262,18 +272,56 @@ name_spectronaut_features <- function(table, from = NULL, log2 = FALSE, quantity
   new <- spectronaut_feature_names(table$proteins, from)
   names(table$table)[match(features, names(table$table))] <- new
   names(table$column_types)[match(features, names(table$column_types))] <- new
-  if (isTRUE(log2)) {
-    not_positive <- 0L
-    table$table[new] <- lapply(table$table[new], function(v) {
-      bad <- !is.na(v) & v <= 0
-      not_positive <<- not_positive + sum(bad)
-      v[bad] <- NA_real_
-      log2(v)
-    })
-    if (not_positive > 0) table$messages <- add_message(table$messages, "note", text_log2_not_positive(not_positive))
-  }
+  if (isTRUE(log2)) table <- log2_columns(table, new)
   table$feature_names <- from
   table$log2 <- isTRUE(log2)
+  table
+}
+
+#' Log2 values of a SpatialData file's matrix
+#'
+#' @param table The table part of `read_spatialdata()`.
+#' @param log2 `TRUE` for log2 values.
+#' @param pseudo_count The number added first; `NULL` for 1.
+#' @return `table`, with the matrix's columns in log2 when asked, and
+#'   `log2` and `pseudo_count` as used (`pseudo_count` is `NA` without
+#'   log2).
+#' @noRd
+spatialdata_log2 <- function(table, log2 = FALSE, pseudo_count = NULL) {
+  pseudo_count <- pseudo_count %||% 1
+  if (!is.numeric(pseudo_count) || length(pseudo_count) != 1 || !is.finite(pseudo_count) || pseudo_count < 0) {
+    stop_problem(text_pseudo_count_bad())
+  }
+  if (isTRUE(log2)) {
+    columns <- intersect(table$matrix_columns, names(table$table)[vapply(table$table, is.numeric, logical(1))])
+    table <- log2_columns(table, columns, pseudo_count)
+  }
+  table$log2 <- isTRUE(log2)
+  table$pseudo_count <- if (isTRUE(log2)) as.numeric(pseudo_count) else NA_real_
+  table
+}
+
+#' Log2 of some columns of a table, after adding a pseudo count
+#'
+#' Values that are still 0 or less have no log2 and become missing, with a
+#' note saying how many.
+#'
+#' @param table A reader's table part (`table`, `messages`).
+#' @param columns The number columns to change.
+#' @param pseudo_count The number added to each value first.
+#' @noRd
+log2_columns <- function(table, columns, pseudo_count = 0) {
+  not_positive <- 0L
+  table$table[columns] <- lapply(table$table[columns], function(v) {
+    v <- v + pseudo_count
+    bad <- !is.na(v) & v <= 0
+    not_positive <<- not_positive + sum(bad)
+    v[bad] <- NA_real_
+    log2(v)
+  })
+  if (not_positive > 0) {
+    table$messages <- add_message(table$messages, "note", text_log2_not_positive(not_positive, pseudo_count))
+  }
   table
 }
 
@@ -328,6 +376,9 @@ feature_labels <- function(features, table) {
 #' @noRd
 table_info <- function(table) {
   if (is.null(table)) return(list(format = NA_character_))
+  if (identical(table$format, "spatialdata")) {
+    return(list(format = "spatialdata", log2 = isTRUE(table$log2), pseudo_count = table$pseudo_count %||% NA_real_))
+  }
   if (!identical(table$format, "spectronaut")) return(list(format = table$format %||% "wide"))
   list(
     format = "spectronaut", feature_names = table$feature_names, log2 = table$log2,
@@ -484,6 +535,9 @@ print.roiprot_dataset <- function(x, ...) {
         sub("^.*\\((.*)\\)$", "\\1", names(x$table$name_choices)[x$table$name_choices == x$table$feature_names]),
         if (isTRUE(x$table$log2)) "; log2 values" else ""
       )
+    },
+    if (identical(x$table$format, "spatialdata") && isTRUE(x$table$log2)) {
+      sprintf("  Table: log2 values of the matrix, pseudo count %s", format(x$table$pseudo_count))
     },
     if (!is.null(x$metadata)) {
       m <- x$metadata

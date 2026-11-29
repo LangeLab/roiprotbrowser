@@ -85,6 +85,8 @@ test_that("read_spatialdata() reads zarr format 2, a grey image, row numbers as 
 test_that("read_spatialdata() reads the pixel size, a shifted image, channels, circles and obs numbers", {
   res <- read_spatialdata(sd_fixture("spatialdata_variants"))
   texts <- c(res$image$messages$text, res$rois$messages$text)
+  # the matrix's columns (the ones log2 changes), not the obs number Cells
+  expect_identical(res$table$matrix_columns, c("Gls", "Gls.1", "Vim", "Actb"))
 
   # two images: the first is shown, with a note
   expect_identical(res$spatialdata$image_names, c("fluo", "overview"))

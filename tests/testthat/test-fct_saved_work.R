@@ -14,7 +14,7 @@ test_that("settings saved and opened again are the same, with every part", {
   expect_identical(content$input_files$choices, list(
     id_source = "name", id_column = "ROI", feature_names = NA_character_, log2 = FALSE,
     quantity = NA_character_, image_name = NA_character_, downscale = NA_real_, pixel_size_um = NA_real_,
-    metadata_column = NA_character_
+    pseudo_count = NA_real_, metadata_column = NA_character_
   ))
   expect_identical(content$input_files$column_types, list(Actb = "category"))
   expect_identical(content$scale$factor_x, 20)
@@ -44,6 +44,18 @@ test_that("the Spectronaut choices are saved and open again", {
   expect_identical(reopened(content)$input_files$choices, content$input_files$choices)
   bad <- saved_work("settings", figure_settings(), inputs = list(choices = list(feature_names = "descriptions")))
   expect_identical(bad$input_files$choices$feature_names, NA_character_)
+})
+
+test_that("the SpatialData log2 choice and its pseudo count are saved and open again", {
+  content <- saved_work("settings", figure_settings(), inputs = list(choices = list(log2 = TRUE, pseudo_count = 0.5)))
+  expect_true(content$input_files$choices$log2)
+  expect_identical(content$input_files$choices$pseudo_count, 0.5)
+  expect_identical(reopened(content)$input_files$choices, content$input_files$choices)
+  # 0 is a pseudo count; a negative one is not saved
+  zero <- saved_work("settings", figure_settings(), inputs = list(choices = list(pseudo_count = 0)))
+  expect_identical(zero$input_files$choices$pseudo_count, 0)
+  bad <- saved_work("settings", figure_settings(), inputs = list(choices = list(pseudo_count = -1)))
+  expect_identical(bad$input_files$choices$pseudo_count, NA_real_)
 })
 
 test_that("without files, settings are saved with empty file parts", {
