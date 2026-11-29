@@ -229,3 +229,12 @@ test_that("a link to another site on a help page opens in a new tab (no issue)",
   expect_match(help, "<a href=\"https://spatialdata.scverse.org\" target=\"_blank\" rel=\"noopener\">", fixed = TRUE)
   expect_match(help, "usersguide.pdf\" target=\"_blank\" rel=\"noopener\">", fixed = TRUE)
 })
+
+test_that("How to use says where the legend's size is set (#44)", {
+  guide <- as.character(guide_page())
+  style <- regmatches(guide, regexpr("(?s)<h3>Style</h3>.*?</p>", guide, perl = TRUE))
+  expect_match(style, "legend, scale bar, text", fixed = TRUE)
+  expect_match(style, "Under <strong>Legend</strong>, set the color bar's length and thickness in mm", fixed = TRUE)
+  expect_match(style, "title and text sizes apart from the figure's font size", fixed = TRUE)
+  expect_false(grepl("Legend and scale bar", guide, fixed = TRUE))
+})
