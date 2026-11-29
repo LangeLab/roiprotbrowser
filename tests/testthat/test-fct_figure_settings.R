@@ -42,6 +42,30 @@ test_that("the units are a text each, or none (#42)", {
   expect_identical(unit_text(NULL), "")
 })
 
+test_that("the legend's sizes follow the font size and ggplot2 by default, or are set (#44)", {
+  s <- figure_settings()
+  sizes <- c("legend_title_size_pt", "legend_text_size_pt", "legend_bar_length_mm", "legend_bar_thickness_mm")
+  for (name in sizes) expect_identical(s$style[[name]], NA_real_, label = name)
+  set <- figure_settings(style = list(
+    legend_title_size_pt = 10, legend_text_size_pt = 6, legend_bar_length_mm = 40, legend_bar_thickness_mm = 2.5
+  ))
+  expect_identical(unlist(set$style[sizes], use.names = FALSE), c(10, 6, 40, 2.5))
+  # JSON null is NA (follow the font size, ggplot2's size)
+  back <- check_figure_settings(list(style = list(legend_title_size_pt = NULL, legend_bar_length_mm = NULL)))
+  expect_identical(back$style$legend_title_size_pt, NA_real_)
+  expect_identical(back$style$legend_bar_length_mm, NA_real_)
+
+  bad <- function(style, message) expect_error(figure_settings(style = style), message, class = "roiprot_problem")
+  bad(list(legend_title_size_pt = 1), "legend title size \\(style\\$legend_title_size_pt\\) must be a number from 2 to 72, or NA to follow the font size")
+  bad(list(legend_text_size_pt = 100), "legend text size \\(style\\$legend_text_size_pt\\)")
+  bad(list(legend_text_size_pt = "small"), "style\\$legend_text_size_pt")
+  bad(list(legend_bar_length_mm = 0), "legend bar length \\(style\\$legend_bar_length_mm\\) must be a number greater than 0")
+  bad(list(legend_bar_length_mm = -5), "style\\$legend_bar_length_mm")
+  bad(list(legend_bar_length_mm = 2000), "style\\$legend_bar_length_mm")
+  bad(list(legend_bar_thickness_mm = 0), "legend bar thickness \\(style\\$legend_bar_thickness_mm\\) must be a number greater than 0")
+  bad(list(legend_bar_thickness_mm = -1), "style\\$legend_bar_thickness_mm")
+})
+
 test_that("figure_settings() changes only the settings given", {
   s <- figure_settings(
     view = list(feature = "Vim"),

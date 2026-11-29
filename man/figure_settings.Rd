@@ -83,9 +83,17 @@ that names the setting and what it must be.
   \eqn{\mu}m, or `NA` to choose one that fits; `scale_bar_position`
   ("bottom right", "bottom left", "top right", "top left") and
   `scale_bar_color`.
+* The legend (#44): `legend_title_size_pt` (its title's size; the
+  unit under it is 80% of it) and `legend_text_size_pt` (its numbers
+  and category names), in points, or `NA` (default) to follow
+  `font_size_pt`. `legend_bar_length_mm` and `legend_bar_thickness_mm`:
+  the color bar's length (along the bar) and thickness (across it), in
+  mm, or `NA` (default) for ggplot2's size; a category legend's keys
+  are squares the size of the thickness. Both legends (the fill's and
+  the marker's) follow them.
 * `font`: "Liberation Sans" (like Arial) or "Liberation Serif" (like
   Times New Roman); both ship with the app. `font_size_pt`: for the
-  legend and the scale bar, in points.
+  legend (unless its own sizes are set) and the scale bar, in points.
 * `width_mm`, `height_mm`: the figure's print size. Fonts and lines
   are designed for this size.
 * `dpi` (dots per inch, default 300) and `export_format` ("png",

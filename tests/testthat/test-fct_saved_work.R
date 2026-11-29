@@ -152,6 +152,37 @@ test_that("the units are saved with the work, not in a style file (#42)", {
   expect_true(is.na(opened$view$marker_unit))
 })
 
+test_that("the legend's sizes are saved with the work and in a style file; older files open with today's legend (#44)", {
+  s <- changed_settings()
+  s$style$legend_title_size_pt <- 11
+  s$style$legend_text_size_pt <- 6
+  s$style$legend_bar_length_mm <- 35
+  s$style$legend_bar_thickness_mm <- 2
+  s <- check_figure_settings(s)
+  sizes <- c("legend_title_size_pt", "legend_text_size_pt", "legend_bar_length_mm", "legend_bar_thickness_mm")
+
+  file <- withr::local_tempfile(fileext = ".json")
+  write_saved_work(fixture_saved_work("settings", s), file)
+  expect_identical(settings_part(read_saved_work(file)$content), s)
+  # looks, not data: a style file keeps them too
+  write_saved_work(fixture_saved_work("style", s), file)
+  content <- read_saved_work(file)$content
+  expect_identical(unlist(content$style[sizes], use.names = FALSE), c(11, 6, 35, 2))
+
+  # a new size is unsaved work
+  other <- s
+  other$style$legend_bar_length_mm <- 50
+  expect_false(identical(work_state(s), work_state(other)))
+
+  # a settings file and a style file saved before them open with today's legend
+  for (type in c("settings", "style")) {
+    content <- fixture_saved_work(type, s)
+    content$style[sizes] <- NULL
+    opened <- reopened(content)
+    for (name in sizes) expect_identical(opened$style[[name]], NA_real_, label = paste(type, name))
+  }
+})
+
 test_that("a file saved before the marker opens without one, with its look's defaults (#39)", {
   content <- fixture_saved_work()
   content$view$marker_feature <- NULL

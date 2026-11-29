@@ -12,8 +12,10 @@ test_that("every saved style and label setting has a control in the page to put 
   # ratio lock), and the dpi and file format by the export
   by_export <- c("dpi", "export_format")
   # the marker's outline: a box and a color, as the label outline (#39)
+  # the legend's sizes (#44) get their fields with #44's controls
+  legend_sizes <- c("legend_title_size_pt", "legend_text_size_pt", "legend_bar_length_mm", "legend_bar_thickness_mm")
   expect_setequal(
-    c(names(style_controls()$style), "width_mm", "height_mm", by_export, "marker_outline_color"),
+    c(names(style_controls()$style), "width_mm", "height_mm", by_export, "marker_outline_color", legend_sizes),
     names(figure_settings()$style)
   )
   expect_true(has_input("figure-marker_outline"))
