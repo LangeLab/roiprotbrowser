@@ -278,7 +278,7 @@ fill_scale <- function(dataset, settings, values) {
     names(colors) <- levels
     return(ggplot2::scale_fill_manual(
       name = legend_title(settings, feature), values = colors, breaks = levels, na.value = style$missing_color,
-      guide = guide_with_unit(ggplot2::guide_legend(order = 1), settings$view$unit)
+      guide = guide_with_unit(legend_guide("keys", 1, style), settings$view$unit)
     ))
   }
   colors <- number_palettes()[[style$number_palette]]
@@ -288,8 +288,41 @@ fill_scale <- function(dataset, settings, values) {
     name = legend_title(settings, feature), colours = colors,
     limits = if (is.null(range)) NULL else c(range$min, range$max),
     oob = squish, na.value = style$missing_color,
-    guide = guide_with_unit(ggplot2::guide_colourbar(nbin = 300, order = 1), settings$view$unit)
+    guide = guide_with_unit(legend_guide("bar", 1, style), settings$view$unit)
   )
+}
+
+#' A legend's guide, at the legend's size (#44)
+#'
+#' The color bar is `style$legend_bar_length_mm` long and
+#' `style$legend_bar_thickness_mm` thick; a category legend's keys are
+#' squares the size of the thickness. Both legends get the same size. A
+#' size left `NA` is ggplot2's: a key 1.2 lines high and wide, and a color
+#' bar 5 keys long. The sizes are in the guide's own theme, which ggplot2
+#' adds after it makes the bar 5 keys long, so they are drawn as given.
+#' The bar is vertical, so its length is the key's height (#45 will make
+#' it horizontal too).
+#'
+#' @param kind "bar" (a color bar, for numbers) or "keys" (a key per
+#'   category).
+#' @param order 1 for the fill's legend, 2 for the marker's (below it).
+#' @param style The style settings.
+#' @param theme More theme settings for this legend only.
+#' @noRd
+legend_guide <- function(kind, order, style, theme = ggplot2::theme()) {
+  mm <- function(x) if (!is.na(x)) grid::unit(x, "mm")
+  thickness <- mm(style$legend_bar_thickness_mm)
+  sizes <- if (kind == "bar") {
+    list(legend.key.height = mm(style$legend_bar_length_mm), legend.key.width = thickness)
+  } else {
+    list(legend.key.height = thickness, legend.key.width = thickness)
+  }
+  theme <- theme + do.call(ggplot2::theme, Filter(Negate(is.null), sizes))
+  if (kind == "bar") {
+    ggplot2::guide_colourbar(nbin = 300, order = order, theme = theme)
+  } else {
+    ggplot2::guide_legend(order = order, theme = theme)
+  }
 }
 
 #' A legend with the unit under its title (#42)
@@ -464,7 +497,7 @@ marker_scale <- function(dataset, settings, values) {
     colors <- category_colors(style$marker_category_palette, length(levels))
     names(colors) <- levels
     # no key background: it would be the image's background color
-    guide <- ggplot2::guide_legend(order = 2, theme = ggplot2::theme(legend.key = ggplot2::element_blank()))
+    guide <- legend_guide("keys", 2, style, ggplot2::theme(legend.key = ggplot2::element_blank()))
     return(ggplot2::scale_colour_manual(
       name = title, values = colors, breaks = levels, guide = guide_with_unit(guide, unit)
     ))
@@ -482,7 +515,7 @@ marker_scale <- function(dataset, settings, values) {
   if (style$marker_reverse_palette) colors <- rev(colors)
   ggplot2::scale_colour_gradientn(
     name = title, colours = colors, limits = limits, oob = squish,
-    guide = guide_with_unit(ggplot2::guide_colourbar(nbin = 300, order = 2), unit)
+    guide = guide_with_unit(legend_guide("bar", 2, style), unit)
   )
 }
 
@@ -619,11 +652,12 @@ scale_bar_layers <- function(dataset, style, area) {
 #' Fonts, sizes, legend and the background behind the image
 #' @noRd
 figure_theme <- function(style) {
-  text <- ggplot2::element_text(family = style$font, size = style$font_size_pt)
+  text <- function(size) ggplot2::element_text(family = style$font, size = size %|NA|% style$font_size_pt)
   ggplot2::theme_void(base_family = style$font, base_size = style$font_size_pt) +
     ggplot2::theme(
-      legend.text = text,
-      legend.title = text,
+      # the legend's own sizes, or the font size (#44)
+      legend.text = text(style$legend_text_size_pt),
+      legend.title = text(style$legend_title_size_pt),
       legend.position = if (style$legend) "right" else "none",
       panel.background = ggplot2::element_rect(fill = style$background_color, colour = NA),
       plot.background = ggplot2::element_rect(fill = "white", colour = NA),

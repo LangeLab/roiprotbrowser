@@ -736,3 +736,120 @@ test_that("hover shows each value with its legend's unit; 'no value' has none", 
   expect_identical(roi_data(p)$tooltip[1], expected)
   expect_identical(marker_data(p)$tooltip[1], expected)
 })
+
+# ---- the legend's size (#44) ------------------------------------------------------------------
+
+# The size in mm of each legend's color bar, or of its first key, as laid
+# out on ggiraph's SVG device (the screen's): one row per legend, in order.
+legend_sizes <- function(plot, width_mm = 120, height_mm = 100) {
+  file <- withr::local_tempfile(fileext = ".svg")
+  ggiraph::dsvg(file, width = width_mm / 25.4, height = height_mm / 25.4)
+  device <- grDevices::dev.cur()
+  on.exit(grDevices::dev.off(device))
+  layout <- ggplot2::ggplotGrob(plot)
+  box <- layout$grobs[[which(layout$layout$name == "guide-box-right")]]
+  guides <- box$grobs[grepl("^guides", box$layout$name)]
+  rows <- lapply(guides, function(guide) {
+    part <- guide$layout[guide$layout$name %in% c("bar", "key-1-1-bg"), ][1, ]
+    data.frame(
+      part = part$name,
+      width = sum(grid::convertWidth(guide$widths[part$l:part$r], "mm", valueOnly = TRUE)),
+      height = sum(grid::convertHeight(guide$heights[part$t:part$b], "mm", valueOnly = TRUE))
+    )
+  })
+  do.call(rbind, rows)
+}
+
+test_that("by default the legend is as before: ggplot2's size, in the font size", {
+  d <- fixture_dataset()
+  p <- make_figure(d, settings_for("Vim", style = list(font_size_pt = 9)))
+  expect_identical(p$theme$legend.title$size, 9)
+  expect_identical(p$theme$legend.text$size, 9)
+  # a key 1.2 lines wide (lines of the device's 12 pt, whatever the font
+  # size), a bar 5 keys long
+  bar <- legend_sizes(p)
+  expect_equal(bar$height / bar$width, 5)
+  expect_equal(bar$width, 1.2 * 12 * 1.2 * 25.4 / 72)
+})
+
+test_that("the color bar is drawn at the length and thickness given, in mm", {
+  d <- fixture_dataset()
+  sized <- function(...) legend_sizes(make_figure(d, settings_for("Vim", style = list(...))))
+  bar <- sized(legend_bar_length_mm = 40, legend_bar_thickness_mm = 3)
+  expect_identical(bar$part, "bar")
+  expect_equal(c(bar$width, bar$height), c(3, 40))
+  # one set, the other as before
+  default <- sized()
+  expect_equal(unlist(sized(legend_bar_length_mm = 60)[c("width", "height")]), c(width = default$width, height = 60))
+  expect_equal(unlist(sized(legend_bar_thickness_mm = 2)[c("width", "height")]), c(width = 2, height = default$height))
+})
+
+test_that("a category legend's keys are squares the size of the thickness; the length does not change them", {
+  d <- fixture_dataset()
+  keys <- legend_sizes(make_figure(d, settings_for("Grade", style = list(legend_bar_thickness_mm = 4, legend_bar_length_mm = 50))))
+  expect_identical(keys$part, "key-1-1-bg")
+  expect_equal(c(keys$width, keys$height), c(4, 4))
+})
+
+test_that("the legend's title and text get their own sizes; the unit stays at 80% of the title", {
+  d <- fixture_dataset()
+  s <- settings_for("Vim", view = list(unit = "log2 intensity"), style = list(legend_title_size_pt = 12, legend_text_size_pt = 6))
+  p <- make_figure(d, s)
+  expect_identical(p$theme$legend.title$size, 12)
+  expect_identical(p$theme$legend.text$size, 6)
+  texts <- svg_texts(p)
+  title <- texts[texts$text == "Vim", ]
+  unit <- texts[texts$text == "log2 intensity", ]
+  numbers <- texts[grepl("^[0-9.]+$", texts$text), ]
+  expect_equal(numbers$size / title$size, rep(6 / 12, nrow(numbers)))
+  expect_equal(unit$size / title$size, unit_size_ratio())
+  expect_gt(unit$y, title$y) # still right below it
+  expect_lt(unit$y - title$y, 2 * title$size)
+  # the scale bar keeps the font size
+  base <- svg_texts(make_figure(d, settings_for("Vim")))
+  expect_identical(texts$size[grepl("µm", texts$text)], base$size[grepl("µm", base$text)])
+  # only the title set: the numbers follow the font size
+  title_only <- svg_texts(make_figure(d, settings_for("Vim", style = list(legend_title_size_pt = 12))))
+  expect_identical(title_only$size[grepl("^[0-9.]+$", title_only$text)], base$size[grepl("^[0-9.]+$", base$text)])
+})
+
+test_that("both legends get the same size, the fill's and the marker's", {
+  d <- marker_dataset()
+  style <- list(legend_bar_length_mm = 25, legend_bar_thickness_mm = 4, legend_title_size_pt = 11)
+  bars <- legend_sizes(make_figure(d, settings_for("Vim", view = list(marker_feature = "Vim_S72_norm"), style = style)))
+  expect_identical(bars$part, c("bar", "bar"))
+  expect_equal(bars$width, c(4, 4))
+  expect_equal(bars$height, c(25, 25))
+  texts <- svg_texts(make_figure(d, settings_for("Vim", view = list(marker_feature = "Vim_S72_norm"), style = style)))
+  expect_identical(texts$size[texts$text == "Vim_S72_norm"], texts$size[texts$text == "Vim"])
+  # a category marker's keys, under a color bar
+  mixed <- legend_sizes(make_figure(d, settings_for("Vim", view = list(marker_feature = "Grade"), style = style)))
+  expect_identical(mixed$part, c("bar", "key-1-1-bg"))
+  expect_equal(c(mixed$width[2], mixed$height[2]), c(4, 4))
+})
+
+test_that("a long bar makes the legend taller than the image: the fitted height makes room for it", {
+  d <- fixture_dataset() # a square image
+  long <- list(width_mm = 100, legend_bar_length_mm = 150)
+  layout <- figure_layout_mm(d, check_figure_settings(settings_for("Vim", style = long)))
+  expect_gt(layout$legend_height, 150)
+  height <- fit_height_mm(d, settings_for("Vim", style = long))
+  expect_gte(height, round(layout$legend_height + layout$fixed_height))
+  # two legends of that length are stacked: taller still
+  two <- settings_for("Vim", view = list(marker_feature = "Vim_S72_norm"), style = long)
+  expect_gt(fit_height_mm(marker_dataset(), two), height + 150)
+  # a short bar leaves the height to the image, as before
+  short <- list(width_mm = 100, legend_bar_length_mm = 10)
+  expect_identical(fit_height_mm(d, settings_for("Vim", style = short)), fit_height_mm(d, settings_for("Vim", style = list(width_mm = 100, legend_bar_length_mm = 20))))
+})
+
+test_that("a thicker bar takes more of the width: the fitted width and height follow", {
+  d <- fixture_dataset()
+  thin <- fit_width_mm(d, settings_for("Vim", style = list(height_mm = 100, legend_bar_thickness_mm = 2)))
+  thick <- fit_width_mm(d, settings_for("Vim", style = list(height_mm = 100, legend_bar_thickness_mm = 12)))
+  expect_equal(thick - thin, 10, tolerance = 1)
+  # the other way round from fit_height_mm(), as without the setting
+  s <- settings_for("Vim", style = list(height_mm = 100, legend_bar_thickness_mm = 12, legend_bar_length_mm = 40))
+  s$style$width_mm <- fit_width_mm(d, s)
+  expect_lte(abs(fit_height_mm(d, s) - 100), 1)
+})

@@ -122,6 +122,16 @@ svg_number <- function(tag, name) {
   as.numeric(sub("(px|pt)$", "", value))
 }
 
+# The font size of an SVG text tag, in the drawing's units (a point of the
+# figure): ggiraph writes it as an attribute in pt (font-size='6.00pt',
+# 4/3 of the drawing's units, as the browser draws it), svglite in the
+# style in the drawing's units (font-size: 8.00px;)
+svg_font_size <- function(tag) {
+  value <- regmatches(tag, regexpr("(?<=font-size[=:] ?'?)[0-9.]+(pt|px)?", tag, perl = TRUE))
+  number <- as.numeric(sub("(pt|px)$", "", value))
+  if (endsWith(value, "pt")) number * 4 / 3 else number
+}
+
 # The fonts a PDF made on this computer uses for the shipped `fonts` (e.g.
 # "Liberation Sans"), as the PDF names them: the shipped ones, or their
 # look-alikes where cairo cannot read font files (R for Windows, #13).

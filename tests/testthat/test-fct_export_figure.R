@@ -295,6 +295,38 @@ test_that("the screen and the export draw the marker in the same places, sizes a
   expect_match(screen, ">Vim_S72_norm<", fixed = TRUE)
 })
 
+test_that("the screen and the export draw the legend at the same size, with the same text sizes (#44)", {
+  d <- marker_dataset()
+  s <- settings_for(
+    "Vim", view = list(marker_feature = "Vim_S72_norm", unit = "log2 intensity"),
+    style = list(
+      width_mm = 120, height_mm = 100, legend_bar_length_mm = 30, legend_bar_thickness_mm = 3,
+      legend_title_size_pt = 10, legend_text_size_pt = 6
+    )
+  )
+  screen <- screen_figure(d, s, figure_image(d, s, width_px = 100), url = "IMAGE")$x$html
+  file <- withr::local_tempfile(fileext = ".svg")
+  export_figure(d, s, file)
+  export <- paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
+
+  # the image, then the two color bars: 3 mm by 30 mm, in pt
+  boxes <- function(svg) {
+    tags <- regmatches(svg, gregexpr("<image [^>]+>", svg))[[1]]
+    t(vapply(tags, function(tag) vapply(c("x", "y", "width", "height"), function(a) svg_number(tag, a), 0), numeric(4)))
+  }
+  expect_identical(nrow(boxes(export)), 3L)
+  expect_equal(unname(boxes(export)), unname(boxes(screen)), tolerance = 0.01)
+  expect_equal(unname(boxes(export)[2:3, c("width", "height")]), matrix(c(3, 3, 30, 30) / 25.4 * 72, 2), tolerance = 0.01)
+
+  # the texts' sizes: ggiraph and svglite write the same number
+  sizes <- function(svg) {
+    tags <- regmatches(svg, gregexpr("<text [^>]+>[^<]*</text>", svg))[[1]]
+    stats::setNames(vapply(tags, svg_font_size, 0, USE.NAMES = FALSE), sub(".*>([^<]*)</text>", "\\1", tags))
+  }
+  expect_identical(sizes(export), sizes(screen))
+  expect_equal(sizes(export)[c("Vim", "Vim_S72_norm", "log2 intensity", "0")], c(Vim = 10, Vim_S72_norm = 10, "log2 intensity" = 8, "0" = 6))
+})
+
 test_that("each format is written with a marker (#39)", {
   d <- marker_dataset()
   s <- settings_for(
@@ -343,6 +375,33 @@ test_that("several features: every figure gets the unit, and the marker's unit (
     svg <- paste(readLines(file.path(folder, name), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
     expect_match(svg, ">log2 intensity<", fixed = TRUE, label = name)
     expect_match(svg, ">log2 ratio<", fixed = TRUE, label = name)
+  }
+})
+
+test_that("several features: every figure gets the legend's sizes, both legends (#44)", {
+  d <- marker_dataset()
+  s <- settings_for(
+    "Vim",
+    view = list(marker_feature = "Vim_S72_norm"),
+    style = list(
+      width_mm = 80, height_mm = 120, export_format = "svg",
+      legend_bar_length_mm = 30, legend_bar_thickness_mm = 3, legend_title_size_pt = 12
+    ),
+    batch = list(features = c("Vim", "Gls"))
+  )
+  zip_file <- withr::local_tempfile(fileext = ".zip")
+  export_figures(d, s, zip_file)
+  folder <- withr::local_tempdir()
+  zip::unzip(zip_file, exdir = folder)
+  for (name in c("Vim.svg", "Gls.svg")) {
+    svg <- paste(readLines(file.path(folder, name), warn = FALSE, encoding = "UTF-8"), collapse = "
+")
+    bars <- regmatches(svg, gregexpr("<image [^>]+>", svg))[[1]][-1]
+    expect_equal(vapply(bars, svg_number, 0, name = "height", USE.NAMES = FALSE), rep(30 / 25.4 * 72, 2), tolerance = 0.01, label = name)
+    expect_equal(vapply(bars, svg_number, 0, name = "width", USE.NAMES = FALSE), rep(3 / 25.4 * 72, 2), tolerance = 0.01, label = name)
+    feature <- sub(".svg", "", name, fixed = TRUE)
+    title <- regmatches(svg, regexpr(sprintf("<text [^>]+>%s</text>", feature), svg))
+    expect_identical(svg_font_size(title), 12, label = name)
   }
 })
 
