@@ -711,6 +711,56 @@ test_that("a category legend gets the unit too, and the marker's legend its own"
   expect_identical(texts$text[texts$y > at("Vim")$y & texts$y < at("Vim_S72_norm")$y & texts$size < at("Vim")$size], character())
 })
 
+# ---- a legend title in italics (e.g. a gene) ---------------------------------------------------
+
+# Whether each text of the figure is in italics, as ggiraph's SVG device
+# (the screen) draws it.
+svg_italic <- function(plot) {
+  file <- withr::local_tempfile(fileext = ".svg")
+  ggiraph::dsvg(file, width = 120 / 25.4, height = 100 / 25.4)
+  device <- grDevices::dev.cur()
+  print(plot)
+  grDevices::dev.off(device)
+  svg <- paste(readLines(file, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  tags <- regmatches(svg, gregexpr("<text [^>]*>[^<]*</text>", svg))[[1]]
+  stats::setNames(grepl("font-style='italic'", tags, fixed = TRUE), sub("^<text [^>]*>([^<]*)</text>$", "\\1", tags))
+}
+
+test_that("a legend title is in italics for the features listed, its unit and the other legend upright", {
+  d <- marker_dataset()
+  view <- list(marker_feature = "Vim_S72_norm", unit = "log2 intensity", marker_unit = "log2 ratio")
+  upright <- svg_italic(make_figure(d, settings_for("Vim", view = view)))
+  expect_false(any(upright))
+  italic <- svg_italic(make_figure(d, settings_for("Vim", view = view, italic_titles = "Vim")))
+  expect_true(italic[["Vim"]])
+  expect_false(any(italic[names(italic) != "Vim"]))
+  # the marker's title on its own, with an edited title and a category marker
+  s <- settings_for(
+    "Vim", view = list(marker_feature = "Grade"), italic_titles = "Grade", legend_titles = list(Grade = "Tumor grade")
+  )
+  italic <- svg_italic(make_figure(d, s))
+  expect_true(italic[["Tumor grade"]])
+  expect_false(italic[["Vim"]])
+  # a category fill, and the font and size kept
+  s <- settings_for("Grade", italic_titles = "Grade", style = list(font = "Liberation Serif", legend_title_size_pt = 11))
+  title <- make_figure(d, s)$scales$get_scales("fill")$guide$params$theme$legend.title
+  expect_identical(title$face, "italic")
+  expect_true(svg_italic(make_figure(d, s))[["Grade"]])
+  expect_no_error(draw_figure(make_figure(d, s)))
+})
+
+test_that("a legend title in italics takes the room it needs in the layout", {
+  # Liberation Serif's italic letters are narrower than its upright ones
+  # (Liberation Sans's are as wide, as in Arial)
+  d <- fixture_dataset()
+  s <- function(...) {
+    check_figure_settings(settings_for(
+      "Vim", legend_titles = list(Vim = strrep("Vimentin ", 4)), style = list(font = "Liberation Serif"), ...
+    ))
+  }
+  expect_lt(figure_layout_mm(d, s(italic_titles = "Vim"))$fixed_width, figure_layout_mm(d, s())$fixed_width)
+})
+
 test_that("hover shows each value with its legend's unit; 'no value' has none", {
   expect_identical(
     roi_tooltips(c("roi_1", "roi_4"), "Vim", c(21.3, NA), unit = "log2 intensity"),

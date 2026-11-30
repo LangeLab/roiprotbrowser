@@ -278,7 +278,7 @@ fill_scale <- function(dataset, settings, values) {
     names(colors) <- levels
     return(ggplot2::scale_fill_manual(
       name = legend_title(settings, feature), values = colors, breaks = levels, na.value = style$missing_color,
-      guide = guide_with_unit(legend_guide("keys", 1, style), settings$view$unit)
+      guide = guide_with_unit(legend_guide("keys", 1, style, title_theme(settings, feature)), settings$view$unit)
     ))
   }
   colors <- number_palettes()[[style$number_palette]]
@@ -288,7 +288,7 @@ fill_scale <- function(dataset, settings, values) {
     name = legend_title(settings, feature), colours = colors,
     limits = if (is.null(range)) NULL else c(range$min, range$max),
     oob = squish, na.value = style$missing_color,
-    guide = guide_with_unit(legend_guide("bar", 1, style), settings$view$unit)
+    guide = guide_with_unit(legend_guide("bar", 1, style, title_theme(settings, feature)), settings$view$unit)
   )
 }
 
@@ -325,10 +325,22 @@ legend_guide <- function(kind, order, style, theme = ggplot2::theme()) {
   }
 }
 
+#' The legend title in italics, for the features listed in
+#' `settings$italic_titles` (e.g. genes); an empty theme for the others
+#'
+#' For the legend's own theme (see `legend_guide()`): only the title's
+#' face is set, its font and size come from the figure's theme.
+#' @noRd
+title_theme <- function(settings, feature) {
+  if (!italic_title(settings, feature)) return(ggplot2::theme())
+  ggplot2::theme(legend.title = ggplot2::element_text(face = "italic"))
+}
+
 #' A legend with the unit under its title (#42)
 #'
 #' The unit is a subtitle: right below the title, in the title's font and
-#' color, at `unit_size_ratio()` of its size, on screen and in every
+#' color, at `unit_size_ratio()` of its size, upright also under a title
+#' in italics, on screen and in every
 #' export. ggplot2 draws a legend title in one size only, so the guide's
 #' own `build_title()` is replaced by one that stacks the two (ggplot2's
 #' way to extend a guide). The title keeps its margins at the top and
@@ -353,7 +365,7 @@ guide_with_unit <- function(guide, unit) {
       margin_x = TRUE, margin_y = TRUE
     )
     subtitle <- ggplot2::element_grob(
-      element, label = unit, size = element$size * unit_size_ratio(),
+      element, label = unit, size = element$size * unit_size_ratio(), face = "plain",
       margin = ggplot2::margin(0, m[2], m[3], m[4]), margin_x = TRUE, margin_y = TRUE
     )
     width <- function(g) grid::convertWidth(grid::grobWidth(g), "cm", valueOnly = TRUE)
@@ -497,7 +509,9 @@ marker_scale <- function(dataset, settings, values) {
     colors <- category_colors(style$marker_category_palette, length(levels))
     names(colors) <- levels
     # no key background: it would be the image's background color
-    guide <- legend_guide("keys", 2, style, ggplot2::theme(legend.key = ggplot2::element_blank()))
+    guide <- legend_guide(
+      "keys", 2, style, title_theme(settings, marker) + ggplot2::theme(legend.key = ggplot2::element_blank())
+    )
     return(ggplot2::scale_colour_manual(
       name = title, values = colors, breaks = levels, guide = guide_with_unit(guide, unit)
     ))
@@ -515,7 +529,7 @@ marker_scale <- function(dataset, settings, values) {
   if (style$marker_reverse_palette) colors <- rev(colors)
   ggplot2::scale_colour_gradientn(
     name = title, colours = colors, limits = limits, oob = squish,
-    guide = guide_with_unit(legend_guide("bar", 2, style), unit)
+    guide = guide_with_unit(legend_guide("bar", 2, style, title_theme(settings, marker)), unit)
   )
 }
 

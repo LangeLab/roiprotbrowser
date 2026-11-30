@@ -5,8 +5,8 @@ text looks the same on any computer.
 
 | Font | Files | Looks like |
 | --- | --- | --- |
-| Liberation Sans | `LiberationSans-Regular.ttf`, `LiberationSans-Bold.ttf` | Arial (same letter widths) |
-| Liberation Serif | `LiberationSerif-Regular.ttf`, `LiberationSerif-Bold.ttf` | Times New Roman (same letter widths) |
+| Liberation Sans | `LiberationSans-Regular.ttf`, `LiberationSans-Bold.ttf`, `LiberationSans-Italic.ttf` | Arial (same letter widths) |
+| Liberation Serif | `LiberationSerif-Regular.ttf`, `LiberationSerif-Bold.ttf`, `LiberationSerif-Italic.ttf` | Times New Roman (same letter widths) |
 
 **Source:** Liberation Fonts 2.00.1, copied from the R package fontLiberation
 0.1.0 (CRAN). Project: <https://github.com/liberationfonts/liberation-fonts>.

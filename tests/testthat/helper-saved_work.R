@@ -18,6 +18,7 @@ changed_settings <- function() {
     ),
     color_range = list(Vim = list(min = 0, max = 10), Actb = list(min = NA, max = 5)),
     legend_titles = list(Vim = "Vimentin (a.u.)", Actb = "Actin"),
+    italic_titles = "Vim",
     labels = list(
       show = "id", texts = list(roi_1 = "Tumor A", roi_2 = ""), seed = 7, font = "Liberation Serif",
       halo_color = "black"

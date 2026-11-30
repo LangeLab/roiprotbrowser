@@ -207,6 +207,36 @@ test_that("a second feature shows as a marker, with its own palette, range and l
   expect_identical(app$get_value(export = "figure-image_links"), 1L)
 })
 
+test_that("a legend title in italics, kept per feature, with the browser's italic font", {
+  app <- start_app()
+  upload_all_fixtures(app)
+  app$set_inputs(`figure-feature` = "Vim")
+  open_section(app, "Legend")
+  title_italic <- function(text) {
+    sprintf(paste0(
+      "Array.from(document.querySelectorAll('#figure-figure svg text'))",
+      ".some(t => t.textContent === '%s' && getComputedStyle(t).fontStyle === 'italic')"
+    ), text)
+  }
+  app$set_inputs(`figure-legend_italic` = TRUE)
+  wait_for_settings(app, function(s) identical(unlist(s$italic_titles), "Vim"))
+  app$wait_for_js(title_italic("Vim"))
+  # the shipped italic face (fonts.css) is loaded, not one the browser makes up
+  app$wait_for_js(paste0(
+    "Array.from(document.fonts).some(f => f.family.replace(/\"/g, '') === 'Liberation Sans' && ",
+    "f.style === 'italic' && f.status === 'loaded')"
+  ))
+
+  # another feature: its box is unticked; back to Vim: ticked again
+  app$set_inputs(`figure-feature` = "Gls")
+  app$wait_for_js("!document.getElementById('figure-legend_italic').checked")
+  wait_for_figure_text(app, "Gls")
+  expect_false(app$get_js(title_italic("Gls")))
+  app$set_inputs(`figure-feature` = "Vim")
+  app$wait_for_js("document.getElementById('figure-legend_italic').checked")
+  app$wait_for_js(title_italic("Vim"))
+})
+
 test_that("ROIs without a value can be hidden, and the missing-value color is then hidden too", {
   app <- start_app()
   upload_all_fixtures(app)

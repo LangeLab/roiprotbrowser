@@ -58,13 +58,29 @@ test_that("the PDF and SVG files use the shipped fonts (or, in a PDF on Windows,
   # both font files are inside the SVG, as data
   export_figure(d, s, file.path(folder, "a.svg"))
   svg <- paste(readLines(file.path(folder, "a.svg"), encoding = "UTF-8"), collapse = "\n")
-  faces <- regmatches(svg, gregexpr("@font-face \\{ font-family: \"[^\"]+\"; src: url\\(\"data:font/ttf;base64,", svg))[[1]]
-  expect_length(faces, 2)
+  face <- "@font-face \\{ font-family: \"[^\"]+\"; font-style: normal; src: url\\(\"data:font/ttf;base64,"
+  expect_length(regmatches(svg, gregexpr(face, svg))[[1]], 2)
+  # no italic text, so no italic faces
+  expect_no_match(svg, "font-style: italic", fixed = TRUE)
   expect_match(svg, "font-family: \"Liberation Serif\"", fixed = TRUE)
   # the embedded data is the font file itself
   data <- regmatches(svg, regexpr("(?<=base64,)[A-Za-z0-9+/=]+", svg, perl = TRUE))
   font <- system.file("fonts", "LiberationSans-Regular.ttf", package = "roiprotbrowser")
   expect_identical(jsonlite::base64_dec(data), readBin(font, "raw", file.size(font)))
+})
+
+test_that("an SVG with a legend title in italics has the italic face of its font inside", {
+  d <- fixture_dataset()
+  file <- file.path(withr::local_tempdir(), "a.svg")
+  export_figure(d, settings_for("Vim", italic_titles = "Vim"), file)
+  svg <- paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
+  expect_match(svg, ">Vim</text>", fixed = TRUE)
+  italic <- regmatches(svg, regexpr(
+    "(?<=font-family: \"Liberation Sans\"; font-style: italic; src: url\\(\"data:font/ttf;base64,)[A-Za-z0-9+/=]+",
+    svg, perl = TRUE
+  ))
+  font <- system.file("fonts", "LiberationSans-Italic.ttf", package = "roiprotbrowser")
+  expect_identical(jsonlite::base64_dec(italic), readBin(font, "raw", file.size(font)))
 })
 
 test_that("cairo is pointed to the shipped fonts, keeping the usual font settings", {

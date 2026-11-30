@@ -5,7 +5,7 @@
 #' above the max) is left out, the figure uses the default for it, and a
 #' problem message says so. So a typing slip never hides the figure.
 #'
-#' @param view,style,color_range,legend_titles,labels As for
+#' @param view,style,color_range,legend_titles,labels,italic_titles As for
 #'   [figure_settings()]: the settings the controls set. In `style` and
 #'   `labels`, a `NULL` value (a control not in the page yet) keeps its
 #'   default; in `view`, a `NULL` crop means the whole image.
@@ -14,7 +14,7 @@
 #'   `messages` (see `new_messages()`).
 #' @noRd
 app_settings <- function(view = list(), style = list(), color_range = list(), legend_titles = list(),
-                         labels = list()) {
+                         labels = list(), italic_titles = character()) {
   specs <- setting_specs()
   messages <- new_messages()
   given <- list(
@@ -52,8 +52,16 @@ app_settings <- function(view = list(), style = list(), color_range = list(), le
     legend_titles <- titles$default
   }
 
+  italic <- spec_italic_titles()
+  italic_titles <- italic$tidy(italic_titles)
+  if (!italic$ok(italic_titles)) {
+    messages <- add_message(messages, "problem", text_control_not_used(italic$label, italic$rule))
+    italic_titles <- italic$default
+  }
+
   settings <- figure_settings(
-    view = given$view, style = given$style, color_range = range, legend_titles = legend_titles, labels = given$labels
+    view = given$view, style = given$style, color_range = range, legend_titles = legend_titles, labels = given$labels,
+    italic_titles = italic_titles
   )
   list(settings = settings, messages = messages)
 }

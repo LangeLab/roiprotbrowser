@@ -103,6 +103,7 @@ mod_figure_style_ui <- function(id) {
         ),
         textInput(ns("marker_legend_title"), "Legend title"),
         helpText(text_legend_title_help()),
+        checkboxInput(ns("marker_legend_italic"), text_legend_italic_label()),
         textInput(ns("marker_unit"), "Unit", placeholder = text_unit_placeholder()),
         helpText(text_marker_unit_help())
       )
@@ -132,6 +133,7 @@ mod_figure_style_ui <- function(id) {
         "input.legend", ns = ns,
         textInput(ns("legend_title"), "Legend title"),
         helpText(text_legend_title_help()),
+        checkboxInput(ns("legend_italic"), text_legend_italic_label()),
         textInput(ns("unit"), "Unit", placeholder = text_unit_placeholder()),
         helpText(text_unit_help()),
         two(
@@ -304,8 +306,8 @@ crop_view_button <- function(id, figure_id) {
 #' the control's ID and kind ("slider", "color", "checkbox", "number" or
 #' "select"). The label and marker outlines (a box and a color) by
 #' `saved_controls()`; the width and height (with the ratio lock), the
-#' edited label texts and the legend titles are put back by
-#' `mod_figure_server()` itself; the dpi and the file format by
+#' edited label texts and the legend titles (and their italics) are put
+#' back by `mod_figure_server()` itself; the dpi and the file format by
 #' `mod_export_server()`.
 #' @noRd
 style_controls <- function() {

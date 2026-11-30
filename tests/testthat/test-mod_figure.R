@@ -149,6 +149,36 @@ test_that("the marker's range and title fields are its feature's, the same as wh
   })
 })
 
+test_that("the box 'Title in italics' is kept per feature, for the fill's and the marker's legend", {
+  saved <- reactiveVal(NULL)
+  testServer(mod_figure_server, args = figure_server_args(saved), {
+    session$setInputs(feature = "Vim", legend_title = "", legend_italic = FALSE)
+    session$elapse(700)
+    session$setInputs(legend_italic = TRUE)
+    expect_identical(italic_titles(), "Vim")
+    expect_identical(settings()$italic_titles, "Vim")
+
+    # another feature: its box is unticked, a click is its own
+    session$setInputs(feature = "Gls")
+    session$setInputs(legend_italic = FALSE)
+    expect_identical(italic_titles(), "Vim")
+    session$setInputs(legend_italic = TRUE)
+    expect_identical(italic_titles(), c("Vim", "Gls"))
+
+    # Vim as the marker: its box there is Vim's; unticked, Vim is upright
+    session$setInputs(marker_feature = "Vim", marker_legend_title = "", marker_legend_italic = TRUE)
+    session$elapse(700)
+    expect_identical(marker_title_feature(), "Vim")
+    session$setInputs(marker_legend_italic = FALSE)
+    expect_identical(italic_titles(), "Gls")
+
+    # saved work puts its features back
+    saved(list(content = reopened(fixture_saved_work())))
+    session$flushReact()
+    expect_identical(italic_titles(), "Vim")
+  })
+})
+
 test_that("a marker feature renamed with the features waits for its new name; the same name does not wait (#39)", {
   d <- reactiveVal(fixture_dataset())
   parts <- fixture_parts()

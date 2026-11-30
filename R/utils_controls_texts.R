@@ -75,6 +75,13 @@ text_legend_title_help <- function() {
   "Leave empty to use the feature's name; kept for each feature."
 }
 
+#' The box for a legend title in italics, kept for each feature as the
+#' title
+#' @noRd
+text_legend_italic_label <- function() {
+  "Title in italics (e.g. a gene or transcript)"
+}
+
 #' The unit fields (#42)
 #' @noRd
 text_unit_placeholder <- function() {

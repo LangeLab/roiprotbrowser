@@ -40,7 +40,8 @@
 #'   `pixel_height_um`) and `project_images`, what the app read from the
 #'   QuPath project file (`name`, `width`, `height`, `pixel_width_um`,
 #'   `pixel_height_um` per image; no folder paths).
-#' * `view`, `style`, `color_range`, `legend_titles`, `labels`, `batch`: the
+#' * `view`, `style`, `color_range`, `legend_titles`, `italic_titles`
+#'   (added Nov 29, 2026; older files have none), `labels`, `batch`: the
 #'   settings, as in [figure_settings()].
 #' * `filter`: the feature table's filter conditions (#21; added Nov 23,
 #'   2026; older files have none), each `column`, `op` ("below", "above",
@@ -621,7 +622,8 @@ check_project_images_part <- function(rows) {
 #' Compares the files with the saved fingerprints, then keeps only what
 #' still fits the data: a hand choice for a table column or project image
 #' that is not there, a feature, marker feature (#39), color range, legend
-#' title, number or category switch, or batch feature that is not in the
+#' title or legend title in italics, number or category switch, or batch
+#' feature that is not in the
 #' data, an edited
 #' label for an ROI ID that is not there, and a crop that is not inside
 #' the image are left out and listed. With the same files, everything fits.
@@ -696,6 +698,9 @@ fit_saved_work <- function(content, parts, files, limits = upload_limits()) {
   missing <- setdiff(names(content$legend_titles), features)
   if (length(missing) > 0) left_out <- c(left_out, text_left_out_titles(missing))
   content$legend_titles <- content$legend_titles[intersect(names(content$legend_titles), features)]
+  missing <- setdiff(content$italic_titles, features)
+  if (length(missing) > 0) left_out <- c(left_out, text_left_out_italic(missing))
+  content$italic_titles <- intersect(content$italic_titles, features)
   missing <- setdiff(names(content$labels$texts), ids)
   if (length(missing) > 0) left_out <- c(left_out, text_left_out_labels(missing))
   content$labels$texts <- content$labels$texts[intersect(names(content$labels$texts), ids)]

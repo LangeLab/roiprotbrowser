@@ -10,16 +10,21 @@ figure_settings(
   color_range = list(),
   legend_titles = list(),
   labels = list(),
-  batch = list()
+  batch = list(),
+  italic_titles = character()
 )
 }
 \arguments{
 \item{view, style, color_range, legend_titles, labels, batch}{Named lists of
 the settings to change (see the sections below).}
+
+\item{italic_titles}{The features with a legend title in italics (see
+the section below).}
 }
 \value{
 A named list with the groups `view`, `style`, `color_range`,
-  `legend_titles`, `labels` and `batch`, every setting filled in.
+  `legend_titles`, `italic_titles`, `labels` and `batch`, every setting
+  filled in.
 }
 \description{
 All settings that [make_figure()] uses, as plain numbers and text, with
@@ -115,6 +120,14 @@ range of its values.
 Edited legend titles, per feature: `list(Gls = "Gls (log2)")`. A
 feature that is not listed, or has an empty text, gets its own name as
 the title.
+}
+
+\section{`italic_titles`}{
+
+The features whose legend title is in italics (e.g. genes and
+transcripts), a character vector: `c("Gls", "Vim")`; default none. The
+whole title is in italics; the unit under it is not. Kept per feature,
+as the legend titles.
 }
 
 \section{`labels`}{

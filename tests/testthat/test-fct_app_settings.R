@@ -24,6 +24,16 @@ test_that("legend titles that cannot be used are left out, with a problem messag
   expect_match(built$messages$text, "legend titles")
 })
 
+test_that("the legend titles in italics become settings; a bad list is left out, with a problem message", {
+  built <- app_settings(italic_titles = c("Vim", "Gls"))
+  expect_identical(built$messages, new_messages())
+  expect_identical(built$settings$italic_titles, c("Vim", "Gls"))
+  built <- app_settings(italic_titles = c("Vim", "Vim"))
+  expect_identical(built$settings$italic_titles, character())
+  expect_identical(built$messages$level, "problem")
+  expect_match(built$messages$text, "legend titles in italics")
+})
+
 test_that("a control not in the page yet keeps its default", {
   built <- app_settings(style = list(legend = NULL, font_size_pt = 10), labels = list(color = NULL))
   expect_identical(built$messages, new_messages())

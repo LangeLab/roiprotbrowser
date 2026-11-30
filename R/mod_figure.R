@@ -153,6 +153,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
           color_range(rename_features(color_range(), renamed, names_of = TRUE))
           range_feature(rename_features(range_feature(), renamed))
           legend_titles(rename_features(legend_titles(), renamed, names_of = TRUE))
+          italic_titles(rename_features(italic_titles(), renamed))
           title_feature(rename_features(title_feature(), renamed))
           marker_range_fields$feature(rename_features(marker_range_fields$feature(), renamed))
           marker_title_feature(rename_features(marker_title_feature(), renamed))
@@ -342,9 +343,13 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # browser sent it. Also as for the color range, the field is not filled
     # again when the dataset is made again with the same feature (#38)
     # The same for the marker's field (#39): one title per feature.
+    # The box "Title in italics" (e.g. a gene) is kept per feature too, and
+    # shown with the title: a click belongs to the feature the box was set
+    # for, and the box set for a feature is not a click
     legend_titles <- reactiveVal(list())
+    italic_titles <- reactiveVal(character())
     refill_title <- reactiveVal(0)
-    title_field <- function(id, shown) {
+    title_field <- function(id, italic_id, shown) {
       for_feature <- reactiveVal(NA_character_)
       refilled <- 0
       observe({
@@ -355,6 +360,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
         for_feature(f)
         title <- if (is.na(f)) "" else isolate(legend_titles())[[f]] %||% ""
         updateTextInput(session, id, value = title, placeholder = if (is.na(f)) "" else f)
+        updateCheckboxInput(session, italic_id, value = isTRUE(f %in% isolate(italic_titles())))
       }, priority = 200) # before debounce() reads the field, as for the color range
       typed_title <- debounce(reactive(list(text = input[[id]], feature = isolate(for_feature()))), 600)
       observeEvent(typed_title(), {
@@ -365,9 +371,16 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
         titles[[f]] <- if (nzchar(trimws(text))) text else NULL
         legend_titles(titles)
       }, ignoreInit = TRUE)
+      observeEvent(input[[italic_id]], {
+        f <- for_feature()
+        on <- isTRUE(input[[italic_id]])
+        now <- italic_titles()
+        if (is.na(f) || identical(on, f %in% now)) return()
+        italic_titles(if (on) c(now, f) else setdiff(now, f))
+      }, ignoreInit = TRUE)
       for_feature
     }
-    title_feature <- title_field("legend_title", feature)
+    title_feature <- title_field("legend_title", "legend_italic", feature)
 
     # ---- the marker: a second feature (#39) ----
     # its own search over every feature (the feature table's filter does not
@@ -428,7 +441,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     outputOptions(output, "marker_type", suspendWhenHidden = FALSE)
     marker_range_fields <- range_fields("marker_color_min", "marker_color_max", marker_feature)
     output$marker_color_range_help <- range_help(marker_feature)
-    marker_title_feature <- title_field("marker_legend_title", marker_feature)
+    marker_title_feature <- title_field("marker_legend_title", "marker_legend_italic", marker_feature)
 
     # ---- the units (#42): one for the fill's legend, one for the marker's,
     # whichever feature they show (not kept per feature). As for the legend
@@ -577,7 +590,8 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
           marker_shape = input$marker_shape, marker_size_pt = typed()$marker_size_pt
         ), typed()[legend_size_names()], size),
         color_range = ranges[intersect(shown, names(ranges))],
-        legend_titles = titles[intersect(shown, names(titles))]
+        legend_titles = titles[intersect(shown, names(titles))],
+        italic_titles = intersect(italic_titles(), shown)
       )$settings
     }
     fitted_height <- reactive({
@@ -696,6 +710,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
         ),
         color_range = color_range(),
         legend_titles = legend_titles(),
+        italic_titles = italic_titles(),
         labels = list(
           show = input$labels_show, texts = label_edits(), seed = t$label_seed,
           font = input$label_font, font_size_pt = t$label_font_size_pt, color = input$label_color,
@@ -750,6 +765,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       fill_range(feature_now())
       marker_range_fields$fill(marker_now())
       legend_titles(content$legend_titles)
+      italic_titles(content$italic_titles)
       refill_title(refill_title() + 1)
       # the units (#42): work saved before them has none
       saved_units <- list(unit = content$view$unit, marker_unit = content$view$marker_unit)

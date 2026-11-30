@@ -22,10 +22,11 @@ register_fonts <- function() {
     file <- function(face) {
       system.file("fonts", paste0(shipped_fonts()[[name]], "-", face, ".ttf"), package = "roiprotbrowser")
     }
-    regular <- file("Regular")
-    bold <- file("Bold")
-    # there is no italic text in the figure; italic falls back to upright
-    systemfonts::register_font(name, plain = regular, bold = bold, italic = regular, bolditalic = bold)
+    # italic for the legend titles of genes and transcripts; there is
+    # no bold italic text in the figure, so it falls back to bold
+    systemfonts::register_font(
+      name, plain = file("Regular"), bold = file("Bold"), italic = file("Italic"), bolditalic = file("Bold")
+    )
   }
 }
 

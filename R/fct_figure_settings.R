@@ -87,6 +87,12 @@
 #' feature that is not listed, or has an empty text, gets its own name as
 #' the title.
 #'
+#' @section `italic_titles`:
+#' The features whose legend title is in italics (e.g. genes and
+#' transcripts), a character vector: `c("Gls", "Vim")`; default none. The
+#' whole title is in italics; the unit under it is not. Kept per feature,
+#' as the legend titles.
+#'
 #' @section `labels`:
 #' * `show`: "none" (default), "id", "value" or "id and value".
 #' * `texts`: edited label texts that replace the default, per ROI ID:
@@ -105,9 +111,12 @@
 #'
 #' @param view,style,color_range,legend_titles,labels,batch Named lists of
 #'   the settings to change (see the sections below).
+#' @param italic_titles The features with a legend title in italics (see
+#'   the section below).
 #'
 #' @return A named list with the groups `view`, `style`, `color_range`,
-#'   `legend_titles`, `labels` and `batch`, every setting filled in.
+#'   `legend_titles`, `italic_titles`, `labels` and `batch`, every setting
+#'   filled in.
 #' @export
 #' @examples
 #' figure_settings(
@@ -117,15 +126,16 @@
 #'   labels = list(show = "id")
 #' )
 figure_settings <- function(view = list(), style = list(), color_range = list(), legend_titles = list(),
-                            labels = list(), batch = list()) {
+                            labels = list(), batch = list(), italic_titles = character()) {
   check_figure_settings(list(
-    view = view, style = style, color_range = color_range, legend_titles = legend_titles, labels = labels, batch = batch
+    view = view, style = style, color_range = color_range, legend_titles = legend_titles,
+    italic_titles = italic_titles, labels = labels, batch = batch
   ))
 }
 
 #' The groups of the settings, in order
 #' @noRd
-settings_groups <- function() c("view", "style", "color_range", "legend_titles", "labels", "batch")
+settings_groups <- function() c("view", "style", "color_range", "legend_titles", "italic_titles", "labels", "batch")
 
 #' Check settings and fill in the defaults
 #'
@@ -160,6 +170,14 @@ check_figure_settings <- function(settings) {
     value <- titles$default
   }
   out$legend_titles <- value
+
+  italic <- spec_italic_titles()
+  value <- italic$tidy(settings$italic_titles)
+  if (!italic$ok(value)) {
+    problems <- c(problems, text_setting_bad(italic$label, "italic_titles", italic$rule))
+    value <- italic$default
+  }
+  out$italic_titles <- value
   out <- out[settings_groups()]
 
   if (length(problems) > 0) stop_problem(paste(problems, collapse = "\n"))
@@ -382,9 +400,9 @@ spec_crop <- function() {
   )
 }
 
-spec_features <- function() {
+spec_features <- function(label = "features for several figures") {
   list(
-    label = "features for several figures", default = character(),
+    label = label, default = character(),
     rule = "a list of feature names, each once",
     tidy = function(x) {
       if (length(x) == 0) return(character())
@@ -412,6 +430,14 @@ spec_texts <- function(label = "edited label texts",
 spec_legend_titles <- function() {
   spec_texts("legend titles", "a list of texts named by feature, e.g. list(Gls = \"Gls (log2)\")")
 }
+
+#' The features with a legend title in italics
+#' @noRd
+spec_italic_titles <- function() spec_features("legend titles in italics")
+
+#' Whether a feature's legend title is in italics
+#' @noRd
+italic_title <- function(settings, feature) isTRUE(feature %in% settings$italic_titles)
 
 #' The legend title for a feature: the edited one, or the feature's name
 #' @noRd

@@ -290,22 +290,28 @@ write_figure <- function(plot, file, format, settings) {
 #'
 #' The SVG names the fonts (e.g. "Liberation Sans"), which most computers
 #' do not have. This adds each font file to the SVG's style block, so a
-#' browser shows the same font as the screen. The figure has no bold or
-#' italic text, so only the regular faces are added.
+#' browser shows the same font as the screen. The figure has no bold
+#' text, so the regular faces are added, and the italic ones when the SVG
+#' has italic text (a legend title in italics).
 #'
 #' @param file An SVG file written by svglite.
 #' @param fonts The fonts used, names of `shipped_fonts()`.
 #' @noRd
 embed_svg_fonts <- function(file, fonts) {
-  faces <- vapply(fonts, function(font) {
-    path <- system.file("fonts", paste0(shipped_fonts()[[font]], "-Regular.ttf"), package = "roiprotbrowser")
+  svg <- readLines(file, warn = FALSE, encoding = "UTF-8")
+  styles <- c(Regular = "normal", if (any(grepl("font-style: italic", svg, fixed = TRUE))) c(Italic = "italic"))
+  face <- function(font, kind) {
+    path <- system.file("fonts", paste0(shipped_fonts()[[font]], "-", kind, ".ttf"), package = "roiprotbrowser")
     data <- jsonlite::base64_enc(readBin(path, "raw", file.size(path)))
     sprintf(
-      "@font-face { font-family: \"%s\"; src: url(\"data:font/ttf;base64,%s\") format(\"truetype\"); }",
-      font, gsub("\\s", "", data)
+      paste0(
+        "@font-face { font-family: \"%s\"; font-style: %s; ",
+        "src: url(\"data:font/ttf;base64,%s\") format(\"truetype\"); }"
+      ),
+      font, styles[[kind]], gsub("\\s", "", data)
     )
-  }, character(1))
-  svg <- readLines(file, warn = FALSE, encoding = "UTF-8")
+  }
+  faces <- unlist(lapply(fonts, function(font) vapply(names(styles), function(kind) face(font, kind), "")))
   at <- grep("<![CDATA[", svg, fixed = TRUE)[1]
   if (is.na(at)) return(invisible(FALSE))
   svg[at] <- sub("<![CDATA[", paste0("<![CDATA[\n", paste(faces, collapse = "\n")), svg[at], fixed = TRUE)

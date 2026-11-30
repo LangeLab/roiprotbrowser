@@ -106,9 +106,11 @@ test_that("the size kept with the locked ratio is saved, and older files keep th
 test_that("a file saved before legend titles and hiding ROIs without a value opens with their defaults", {
   content <- fixture_saved_work()
   content$legend_titles <- NULL
+  content$italic_titles <- NULL
   content$style$hide_missing <- NULL
   opened <- reopened(content)
   expect_identical(opened$legend_titles, list())
+  expect_identical(opened$italic_titles, character())
   expect_false(opened$style$hide_missing)
   expect_identical(opened$style$number_palette, "magma")
 })
@@ -171,6 +173,22 @@ test_that("the units are saved with the work, not in a style file (#42)", {
   opened <- reopened(content)
   expect_true(is.na(opened$view$unit))
   expect_true(is.na(opened$view$marker_unit))
+})
+
+test_that("the legend titles in italics are saved with the work, not in a style file", {
+  file <- withr::local_tempfile(fileext = ".json")
+  for (italic in list("Vim", c("Vim", "Gls"), character())) {
+    s <- changed_settings()
+    s$italic_titles <- italic
+    write_saved_work(fixture_saved_work("settings", s), file)
+    expect_identical(read_saved_work(file)$content$italic_titles, italic)
+  }
+  write_saved_work(fixture_saved_work("style", changed_settings()), file)
+  expect_false(grepl("italic", paste(readLines(file, encoding = "UTF-8"), collapse = "\n")))
+  # a feature in italics or not is unsaved work
+  other <- changed_settings()
+  other$italic_titles <- character()
+  expect_false(identical(work_state(changed_settings()), work_state(other)))
 })
 
 test_that("the legend's sizes are saved with the work and in a style file; older files open with today's legend (#44)", {
@@ -451,13 +469,15 @@ test_that("a changed table gives a warning, and what does not fit is listed and 
   ))
   expect_identical(fit$messages$text[2], paste(
     "Not put back, because it does not fit the files now: the feature shown (\"Vim\");",
-    "the color range for \"Vim\"; the legend title for \"Vim\"; the label text for ROI \"roi_99\";",
+    "the color range for \"Vim\"; the legend title for \"Vim\"; the legend title in italics for \"Vim\";",
+    "the label text for ROI \"roi_99\";",
     "the features for several figures \"Vim\"."
   ))
   expect_true(is.na(fit$content$view$feature))
   expect_identical(fit$content$view$crop, content$view$crop)
   expect_named(fit$content$color_range, "Actb")
   expect_identical(fit$content$legend_titles, list(Actb = "Actin"))
+  expect_identical(fit$content$italic_titles, character())
   expect_named(fit$content$labels$texts, c("roi_1", "roi_2"))
   expect_identical(fit$content$batch$features, "Grade")
   expect_identical(fit$content$input_files$column_types, list(Actb = "category"))
