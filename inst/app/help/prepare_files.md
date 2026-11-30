@@ -414,14 +414,14 @@ write.csv(results, "limma_results.csv")
 </details>
 
 <details class="roiprot-section">
-<summary><h2>7. Global and phospho from the same ROIs</h2><span class="roiprot-section-gist">Proteins and phosphosites in one table, with each site normalized to its protein, to show a protein and its site on one figure.</span></summary>
+<summary><h2>7. Global and phospho from the same ROIs</h2><span class="roiprot-section-gist">Proteins and phosphosites in one table, with each site on its own or normalized to its protein, to show a protein and its site on one figure.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
 Measured the same ROIs with global proteomics and phosphoproteomics? Put both in **one feature table** (your own table, Option A in section 4): one row per ROI, and **one column each**, with names that tell them apart:
 
 - **the protein**, e.g. `Vim`;
 - **the site**, e.g. `Vim_S72`;
-- **the site normalized to its protein**, e.g. `Vim_S72_norm`: how much the site changes beyond what its protein's amount explains. This is the usual way to put phospho and global data together.
+- **the site normalized to its protein** (optional), e.g. `Vim_S72_norm`: how much the site changes beyond what its protein's amount explains. This is the usual way to put phospho and global data together.
 
 | ROI | Vim | Vim_S72 | Vim_S72_norm |
 | --- | --- | --- | --- |
@@ -437,6 +437,12 @@ table$Vim_S72_norm <- log2(table$Vim_S72) - log2(table$Vim)
 
 Already log2? Then it's `table$Vim_S72 - table$Vim`.
 
+**Optional: center it on 0.** If the site and the protein come from separate runs, 0 has no special meaning, and the values can all be below 0, as above: compare the ROIs with each other. To put the middle ROI at 0, subtract the median:
+
+```r
+table$Vim_S72_norm <- table$Vim_S72_norm - median(table$Vim_S72_norm, na.rm = TRUE)
+```
+
 **Good to know:**
 
 - **Leave sites that were not detected empty.** Don't fill them in (impute): an empty cell is "no value". Whether a site is detected also depends on how deeply each ROI was measured, so a missing site doesn't mean no phosphorylation.
@@ -445,7 +451,7 @@ Already log2? Then it's `table$Vim_S72 - table$Vim`.
 - **Optional: the number of sites detected per ROI**, as a column of its own (e.g. `n_sites`). Color the ROIs by it to check how deeply each ROI was measured.
 - **In the feature metadata table** (section 6), a `Type` column (protein or phosphosite) and a `Gene` column let you filter, e.g. only the sites, or only one gene.
 
-**In the app:** color the ROIs by the protein under **View › Feature**, and show the normalized site inside each ROI as a **second feature**, under **Style › Second feature**. It is colored by its value (by default blue below 0 and red above, with 0 in the middle) and shows only where the site has a value. Hover over or click an ROI for both values. In a batch export, every figure has the same second feature.
+**In the app:** color the ROIs by the protein under **View › Feature**, and show the site inside each ROI as a **second feature**, under **Style › Second feature**: the site itself, to see both levels, or the normalized site, to see what the protein's amount doesn't explain. It is colored by its value and shows only where the site has a value. By default the colors are viridis, or, when the values are on both sides of 0, blue below 0 and red above, with 0 in the middle. Hover over or click an ROI for both values. In a batch export, every figure has the same second feature.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -454,9 +460,9 @@ Already log2? Then it's `table$Vim_S72 - table$Vim`.
 <ol class="roiprot-flow">
 <li>Rename the samples of both tables to the QuPath ROI names.</li>
 <li>Join the two tables by ROI, leaving sites empty where they were not detected.</li>
-<li>Add the normalized column: <code>log2(site) - log2(protein)</code>.</li>
+<li>Optional: add the normalized column: <code>log2(site) - log2(protein)</code>.</li>
 <li>Upload the table as the feature table.</li>
-<li>Pick the protein under <strong>View › Feature</strong>, and the normalized site under <strong>Style › Second feature</strong>.</li>
+<li>Pick the protein under <strong>View › Feature</strong>, and the site, or the normalized site, under <strong>Style › Second feature</strong>.</li>
 </ol>
 </div>
 </aside></div>

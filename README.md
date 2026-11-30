@@ -36,7 +36,8 @@ precursor reports), and what a SpatialData file needs.
 
 ## If you want to test with the demo data
 
-Lab testers can ask for the demo data (a zip). Unzip it and then, in the app:
+The demo data (the test data set of the paper) is on Zenodo: [Zenodo DOI].
+Download it (unzip it if it is a zip) and then, in the app:
 
 - **To start from scratch:** upload the image, the ROI file, the QuPath
   project file and one of the two feature tables (the Spectronaut report
@@ -45,8 +46,7 @@ Lab testers can ask for the demo data (a zip). Unzip it and then, in the app:
   "Continue saved work". It puts back a figure that has already been
   customized (feature, colors, labels, legend titles, export settings).
 
-The `README.txt` in the zip says what is real and what is made up. The
-demo data is for the lab only: please don't share it.
+The `README.txt` with the data says what is real and what is made up.
 
 ## Run the app with a "Try it with demo data" button
 
@@ -65,12 +65,14 @@ image: demo_image_downsample4.png
 rois: demo_rois.geojson
 project: project.qpproj
 table: demo_spectronaut_protein_report.tsv
+metadata: demo_feature_metadata.csv
 saved: roiprot-work-example.zip
 note: The image and ROIs are real; the protein values are made up.
 ```
 
-`saved` (saved work with everything, for a "See a finished figure" link)
-and `note` (shown under the button and next to the figure) are optional.
+`metadata` (a feature metadata table), `saved` (saved work with everything,
+for a "See a finished figure" link) and `note` (shown under the button and
+next to the figure) are optional.
 The app checks the folder when it starts, and never changes or deletes
 its files. See `?run_app`.
 
