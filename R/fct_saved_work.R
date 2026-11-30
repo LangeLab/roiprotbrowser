@@ -748,7 +748,8 @@ saved_project_part <- function(content) {
 #' comes from the files), the screen image size and the open sections (how
 #' the screen looks, not the figure), and a height that follows the image
 #' (it comes from the other settings). Colors are compared by their code,
-#' so "white" and "#FFFFFF" (from a color picker) are the same.
+#' so "white" and "#FFFFFF" (from a color picker) are the same. A pseudo
+#' count of 1 is the default, the same as none: its field starts at 1.
 #'
 #' @param settings Complete settings, as from [figure_settings()].
 #' @param app The app's own settings, as in `saved_work()`.
@@ -763,6 +764,7 @@ work_state <- function(settings, app = list(), choices = list(), column_types = 
   content <- content[c("input_files", settings_groups(), "filter", "app")]
   content$input_files$files <- NULL
   content$app <- content$app[style_app_names()]
+  if (isTRUE(content$input_files$choices$pseudo_count == 1)) content$input_files$choices$pseudo_count <- NA_real_
   # with the ratio locked, the size that follows comes from the other one
   if (content$app$height_follows_image) {
     content$style[[if (content$app$size_kept == "height") "width_mm" else "height_mm"]] <- NULL

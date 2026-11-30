@@ -58,6 +58,15 @@ test_that("the SpatialData log2 choice and its pseudo count are saved and open a
   expect_identical(bad$input_files$choices$pseudo_count, NA_real_)
 })
 
+test_that("a pseudo count of 1, as its field starts, is not unsaved work; another one is", {
+  untouched <- work_state(figure_settings())
+  expect_identical(work_state(figure_settings(), choices = list(pseudo_count = 1)), untouched)
+  expect_false(identical(work_state(figure_settings(), choices = list(pseudo_count = 0.5)), untouched))
+  # a file saved with 1 matches the app with the field at 1
+  saved <- saved_work("settings", figure_settings(), inputs = list(choices = list(pseudo_count = 1)))
+  expect_identical(saved_work_state(saved), untouched)
+})
+
 test_that("without files, settings are saved with empty file parts", {
   content <- reopened(saved_work("settings", figure_settings()))
   expect_identical(content$input_files$files, list(image = NULL, rois = NULL, project = NULL, table = NULL, spatialdata = NULL, metadata = NULL))
