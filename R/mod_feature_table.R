@@ -1,5 +1,8 @@
 #' The feature table, in a sidebar on the right of the figure (#21)
 #'
+#' The app calls it "Filter features"; "Feature table" is the user's data
+#' file.
+#'
 #' One row per feature with its metadata (see `feature_table()`), sortable
 #' and searchable (DT, searched and sorted on the server, so thousands of
 #' precursors stay quick). A click on a row shows that feature on the map,

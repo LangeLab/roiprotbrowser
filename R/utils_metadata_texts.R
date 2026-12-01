@@ -28,7 +28,7 @@ text_metadata_column_label <- function() {
 }
 
 text_feature_table_title <- function() {
-  "Feature table"
+  "Filter features"
 }
 
 text_feature_table_empty <- function() {

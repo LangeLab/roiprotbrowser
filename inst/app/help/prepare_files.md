@@ -385,7 +385,7 @@ write.csv(results, "limma_results.csv")
 - **The same IDs** as your feature table: e.g. protein groups or genes as the row names of the data you gave limma.
 - **Several comparisons?** Put them side by side in one table (e.g. `logFC_tumor`, `adj.P.Val_tumor`, `logFC_stroma`): one metadata table is used at a time.
 
-**In the app:** the **Feature table** opens on the right of the figure, with one row per feature and your columns. Sort it, search it, and click a row to see that feature on the map. Under **Filter by**, keep the features below or above a value, or **further from 0 than** a value (e.g. a fold change further from 0 than 1: up and down at once), or with some values of a text column. **Add the filtered features to the batch export** makes one figure each in the zip, and **Download table** gives the rows as shown. The table and the filter are saved with your work.
+**In the app:** **Filter features** opens on the right of the figure, with a table: one row per feature and your columns. Sort it, search it, and click a row to see that feature on the map. Under **Filter by**, keep the features below or above a value, or **further from 0 than** a value (e.g. a fold change further from 0 than 1: up and down at once), or with some values of a text column. **Add the filtered features to the batch export** makes one figure each in the zip, and **Download table** gives the rows as shown. The table and the filter are saved with your work.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -395,7 +395,7 @@ write.csv(results, "limma_results.csv")
 <li>In R: <code>topTable(fit, coef = 2, number = Inf)</code>, then <code>write.csv()</code>.</li>
 <li>Upload it under <strong>Feature metadata</strong>, with your other files.</li>
 <li>Check <strong>What the app found</strong>: the column it matched, and how many features.</li>
-<li>In the <strong>Feature table</strong>, filter: <code>adj.P.Val</code> below 0.05, and <code>logFC</code> further from 0 than 1.</li>
+<li>Under <strong>Filter features</strong>, keep <code>adj.P.Val</code> below 0.05, and <code>logFC</code> further from 0 than 1.</li>
 <li><strong>Add the filtered features to the batch list</strong>, then <strong>Export › Download as zip</strong>.</li>
 </ol>
 </div>

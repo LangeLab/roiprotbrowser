@@ -31,7 +31,7 @@
 <h1>How to use the app in 2 min</h1>
 
 <p class="roiprot-guide-lead">
-Once your files are ready, follow the steps below to get to a figure. Step 2 is optional, for your own results. Almost everything happens in the sidebar on the left; your results open in the feature table on the right.
+Once your files are ready, follow the steps below to get to a figure. Step 2 is optional, for your own results. Almost everything happens in the sidebar on the left; your results open on the right, under Filter features.
 </p>
 
 <!-- a little drawing of the app: the sidebar with its five parts, and the figure -->
@@ -70,9 +70,9 @@ Once your files are ready, follow the steps below to get to a figure. Step 2 is 
     </div>
     <div class="roiprot-guide-mock-card roiprot-guide-mock-found">What the app found</div>
   </div>
-  <!-- the feature table, on the right of the figure (optional) -->
+  <!-- "Filter features", on the right of the figure (optional) -->
   <div class="roiprot-guide-mock-panel">
-    <div><span class="roiprot-guide-num">2</span>Feature table</div>
+    <div><span class="roiprot-guide-num">2</span>Filter features</div>
     <div class="roiprot-guide-mock-rows"><span></span><span></span><span></span><span></span><span></span></div>
     <div class="roiprot-guide-mock-found">optional</div>
   </div>
@@ -86,8 +86,8 @@ Once your files are ready, follow the steps below to get to a figure. Step 2 is 
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">2</span>
-    <h3>Your results <span class="roiprot-guide-optional">(optional)</span></h3>
-    <p>Have results of your own analysis, e.g. p-values or fold changes per protein? Upload them under <a href="#" data-roiprot-upload="metadata" title="Go to its upload field"><strong>Feature metadata</strong></a>, and the <strong>Feature table</strong> opens on the right of the figure. Sort and search it, filter it (e.g. adjusted p-value below 0.05, fold change further from 0 than 1), and click a row to see that feature on the map. The app computes nothing: it shows your numbers. How to make the table, also from limma: <a href="#" data-roiprot-tab="help">How to prepare your files</a>, section 6.</p>
+    <h3>Filter features <span class="roiprot-guide-optional">(optional)</span></h3>
+    <p>Have results of your own analysis, e.g. p-values or fold changes per protein? Upload them under <a href="#" data-roiprot-upload="metadata" title="Go to its upload field"><strong>Feature metadata</strong></a>, and <strong>Filter features</strong> opens on the right of the figure, with a table of them. Sort and search it, filter it (e.g. adjusted p-value below 0.05, fold change further from 0 than 1), and click a row to see that feature on the map. The app computes nothing: it shows your numbers. How to make the table, also from limma: <a href="#" data-roiprot-tab="help">How to prepare your files</a>, section 6.</p>
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">3</span>
@@ -102,7 +102,7 @@ Once your files are ready, follow the steps below to get to a figure. Step 2 is 
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">5</span>
     <h3>Export</h3>
-    <p>Set the size in mm and the dpi, choose PNG, TIFF, PDF or SVG, and download. Need the same figure for many features? Pick them all in <strong>Batch Export</strong>, or add the filtered ones from the feature table, and get one zip.</p>
+    <p>Set the size in mm and the dpi, choose PNG, TIFF, PDF or SVG, and download. Need the same figure for many features? Pick them all in <strong>Batch Export</strong>, or add the filtered ones from <strong>Filter features</strong>, and get one zip.</p>
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">6</span>
@@ -152,7 +152,7 @@ Once your files are ready, follow the steps below to get to a figure. Step 2 is 
     <h4>Only the significant proteins</h4>
     <ol class="roiprot-flow">
       <li>Upload your own results (e.g. limma's <code>topTable()</code>) under <a href="#" data-roiprot-upload="metadata" title="Go to its upload field"><strong>Feature metadata</strong></a>.</li>
-      <li>In the <strong>Feature table</strong> on the right, filter, e.g. adjusted p-value below 0.05 and fold change further from 0 than 1.</li>
+      <li>Under <strong>Filter features</strong> on the right, keep e.g. adjusted p-value below 0.05 and fold change further from 0 than 1.</li>
       <li>Click a row to see that protein on the map.</li>
       <li><strong>Add the filtered features to the batch export</strong>, then download one zip.</li>
     </ol>

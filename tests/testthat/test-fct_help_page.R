@@ -209,10 +209,11 @@ test_that("the help pages explain the feature metadata table, with limma, and gi
   need <- regmatches(guide, regexpr("(?s)<ul class=\"roiprot-check\">.*?</ul>", guide, perl = TRUE))
   expect_length(need, 1)
   expect_match(need, "data-roiprot-upload=\"metadata\" title=\"Go to its upload field\">Optional: your own results", fixed = TRUE)
-  # step 2 of 6 is the feature table, in the steps and in the drawing
+  # step 2 of 6 is "Filter features", in the steps, in the drawing and in the app
   steps <- regmatches(guide, gregexpr("(?<=<h3>)[^<]+", guide, perl = TRUE))[[1]][1:6]
-  expect_identical(trimws(steps), c("Your files", "Your results", "View", "Style", "Export", "Save your work"))
-  expect_match(guide, "<span class=\"roiprot-guide-num\">2</span>Feature table", fixed = TRUE)
+  expect_identical(trimws(steps), c("Your files", "Filter features", "View", "Style", "Export", "Save your work"))
+  expect_match(guide, "<span class=\"roiprot-guide-num\">2</span>Filter features", fixed = TRUE)
+  expect_identical(text_feature_table_title(), "Filter features")
 })
 
 test_that("a link to another site on a help page opens in a new tab (no issue)", {
