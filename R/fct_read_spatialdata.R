@@ -2,7 +2,7 @@
 #'
 #' Reads a SpatialData `.zarr` folder, uploaded as one `.zip`, into the same
 #' parts as the other readers: the image (as [read_image()]), the ROI shapes
-#' (as [read_rois()]) and the feature table (as [read_feature_table()]), plus
+#' (as [read_rois()]) and the feature data (as [read_feature_table()]), plus
 #' the image scale. Made for ROI data: an image, a few to a few hundred ROI
 #' shapes, and a table with one row per ROI. All three are needed.
 #'

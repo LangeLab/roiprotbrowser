@@ -1,8 +1,8 @@
-# A feature metadata table (#21), in a headless browser with the made-up
+# Feature metadata (#21), in a headless browser with the made-up
 # files. No screenshots or recorded values are kept: each test checks what
 # the page shows.
 
-test_that("a feature metadata table is uploaded, its ID column shown and changeable", {
+test_that("feature metadata is uploaded, its ID column shown and changeable", {
   app <- start_app()
   upload_fixtures(
     app, image = "image.png", rois = "rois.geojson", project = "project.qpproj", table = "spectronaut_report.tsv"
@@ -29,7 +29,7 @@ test_that("a feature metadata table is uploaded, its ID column shown and changea
   expect_identical(figure_roi_count(app), 6L)
 })
 
-# The feature table's rows as shown: the first cell of each
+# The Filter features table's rows as shown: the first cell of each
 feature_table_rows <- function(app) {
   app$get_js("Array.from(document.querySelectorAll('#features-table tbody tr td:first-child')).map(td => td.innerText)")
 }
@@ -51,15 +51,15 @@ feature_table_js <- function(app, call) {
   app$run_js(sprintf("$('#features-table table.dataTable').DataTable()%s.draw()", call))
 }
 
-test_that("the feature table opens with the metadata; a row click shows its feature, with the way back", {
+test_that("the Filter features table opens with the metadata; a row click shows its feature, with the way back", {
   app <- start_app()
   upload_fixtures(
     app, image = "image.png", rois = "rois.geojson", project = "project.qpproj", table = "spectronaut_report.tsv"
   )
   wait_for_figure_text(app, "Gls (P00001;P00001-2)")
-  # closed at first, with a line on how to add a metadata table
+  # closed at first, with a line on how to add feature metadata
   expect_false(feature_panel_open(app))
-  expect_match(app$get_js("document.querySelector('.roiprot-feature-table-empty').textContent"), "upload a feature metadata table", fixed = TRUE)
+  expect_match(app$get_js("document.querySelector('.roiprot-feature-table-empty').textContent"), "upload feature metadata", fixed = TRUE)
 
   upload_fixtures(app, metadata = "feature_metadata.csv")
   app$wait_for_js("document.querySelectorAll('#features-table tbody tr').length === 5", timeout = 30000)
@@ -84,7 +84,7 @@ test_that("the feature table opens with the metadata; a row click shows its feat
   app$wait_for_js("document.querySelector('#features-table tbody tr.selected td').innerText === 'Actb'")
 })
 
-test_that("the feature table sorts, searches and shows the columns picked", {
+test_that("the Filter features table sorts, searches and shows the columns picked", {
   app <- start_app()
   upload_fixtures(
     app, image = "image.png", rois = "rois.geojson", project = "project.qpproj", table = "spectronaut_report.tsv",
@@ -105,12 +105,12 @@ test_that("the feature table sorts, searches and shows the columns picked", {
   feature_table_js(app, ".search('')")
 
   # columns: Pathway and Gene hidden, the ID column shown
-  app$set_inputs(`features-columns` = c("Protein group (your table)", "p-value", "Protein group"))
+  app$set_inputs(`features-columns` = c("Protein group (feature metadata)", "p-value", "Protein group"))
   app$wait_for_js("Array.from(document.querySelectorAll('#features-table thead th')).length === 4")
-  expect_identical(feature_table_headers(app), c("Feature", "Protein group (your table)", "p-value", "Protein group"))
+  expect_identical(feature_table_headers(app), c("Feature", "Protein group (feature metadata)", "p-value", "Protein group"))
 })
 
-# Adds a filter condition in the feature table's sidebar
+# Adds a filter condition in the Filter features table's sidebar
 add_condition <- function(app, column, op = NULL, value = NULL, values = NULL) {
   app$set_inputs(`features-filter_column` = column)
   if (!is.null(values)) {
@@ -137,7 +137,7 @@ feature_search_options <- function(app) {
   sort(unlist(app$get_js("Object.keys($('#figure-feature')[0].selectize.options)")))
 }
 
-test_that("the filter narrows the feature table and the feature search, not the map (#21)", {
+test_that("the filter narrows the Filter features table and the feature search, not the map (#21)", {
   app <- start_app()
   upload_fixtures(
     app, image = "image.png", rois = "rois.geojson", project = "project.qpproj", table = "spectronaut_report.tsv",
@@ -265,11 +265,11 @@ test_that("Download table gives the rows as shown: filtered, searched and sorted
   # all columns, also those hidden
   expect_identical(
     names(back),
-    c("Feature", "Protein group (your table)", "Gene (your table)", "log2 fold change", "p-value", "Pathway", "Gene", "Protein group")
+    c("Feature", "Protein group (feature metadata)", "Gene (feature metadata)", "log2 fold change", "p-value", "Pathway", "Gene", "Protein group")
   )
 })
 
-test_that("the metadata table, its ID column and the filter come back with saved work (#21)", {
+test_that("the feature metadata, its ID column and the filter come back with saved work (#21)", {
   app <- start_app()
   upload_fixtures(
     app, image = "image.png", rois = "rois.geojson", project = "project.qpproj", table = "spectronaut_report.tsv",

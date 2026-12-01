@@ -162,7 +162,7 @@ test_that("a changed table gives a warning, and what does not fit is listed", {
   app$upload_file(`upload-table` = file.path(folder, "features.csv"))
   app$wait_for_js("document.getElementById('figure-messages').innerText.includes('Not put back')")
   messages <- app$get_text("#figure-messages")
-  expect_match(messages, "the table \"features.csv\" has changed", fixed = TRUE)
+  expect_match(messages, "the feature data \"features.csv\" has changed", fixed = TRUE)
   expect_match(messages, "the feature shown (\"Vim\")", fixed = TRUE)
   expect_identical(app$get_value(input = "figure-feature"), "Gls")
 })

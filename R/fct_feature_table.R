@@ -1,15 +1,15 @@
-#' The feature table: one row per feature, with its metadata
+#' The Filter features table: one row per feature, with its metadata
 #'
-#' What the feature table in the app's right sidebar shows (#21): one row
+#' What the Filter features table in the app's right sidebar shows (#21): one row
 #' per feature, with its name ("Feature"), the columns of the feature
-#' metadata table, as uploaded, and for a Spectronaut report its gene and
+#' metadata, as uploaded, and for a Spectronaut report its gene and
 #' protein group as in the report (last, so the uploaded results are seen
 #' first in the narrow sidebar). QuPath measurements are left out, unless
 #' all features are measurements. Nothing is computed.
 #'
 #' An uploaded column with the name of one of the table's own columns
-#' (e.g. "Gene") gets " (your table)" added. Shown at first: every column
-#' but the metadata table's ID column and those renamed, since they repeat
+#' (e.g. "Gene") gets " (feature metadata)" added. Shown at first: every column
+#' but the feature metadata's ID column and those renamed, since they repeat
 #' what the table's own columns show.
 #'
 #' @param dataset A dataset from [build_dataset()].
@@ -34,7 +34,7 @@ feature_table <- function(dataset) {
   values <- m$values[rows, , drop = FALSE]
   uploaded <- names(values)
   clash <- uploaded %in% names(own)
-  names(values)[clash] <- paste(uploaded[clash], "(your table)")
+  names(values)[clash] <- paste(uploaded[clash], "(feature metadata)")
   table <- cbind(own["Feature"], values, own[setdiff(names(own), "Feature")])
   rownames(table) <- NULL
 
@@ -49,7 +49,7 @@ feature_table <- function(dataset) {
   )
 }
 
-#' The feature table's rows that pass the filter
+#' The Filter features table's rows that pass the filter
 #'
 #' @param ft From `feature_table()`, or `NULL`.
 #' @param pass From `filter_features()` (named by feature), or `NULL` for
@@ -76,7 +76,7 @@ feature_table_columns <- function(ft, picked = NULL) {
   names(ft$table)[names(ft$table) %in% c("Feature", picked)]
 }
 
-#' Write the feature table as a CSV file (#21, "Download table")
+#' Write the Filter features table as a CSV file (#21, "Download table")
 #'
 #' All columns, also those not shown, for the rows given, in that order
 #' (the rows as shown on screen: filtered, searched and sorted). UTF-8 with
@@ -95,7 +95,7 @@ write_feature_table <- function(ft, rows, file) {
   invisible(file)
 }
 
-#' The downloaded feature table's name, e.g. "roiprot-features-2026-11-23.csv"
+#' The downloaded Filter features table's name, e.g. "roiprot-features-2026-11-23.csv"
 #' @noRd
 feature_table_file_name <- function(date = Sys.Date()) {
   sprintf("roiprot-features-%s.csv", format(date, "%Y-%m-%d"))
@@ -110,7 +110,7 @@ filter_ops <- function() {
 
 #' A filter condition on a metadata column
 #'
-#' @param column An uploaded column of the feature metadata table.
+#' @param column An uploaded column of the feature metadata.
 #' @param op "below", "above" or "further" (a number column), or "is" (a
 #'   text column).
 #' @param value A number, or for "is" the values to keep.
@@ -119,7 +119,7 @@ filter_condition <- function(column, op, value) {
   list(column = column, op = op, value = value)
 }
 
-#' The conditions that can be used with this metadata table
+#' The conditions that can be used with this feature metadata
 #'
 #' A condition is used when its column is in the table, its kind fits the
 #' column (a number for "below", "above" and "further"; text for "is") and
@@ -147,7 +147,7 @@ usable_conditions <- function(metadata, conditions) {
 #' Every condition must hold. "below" and "above" are strict (< and >);
 #' "further from 0 than" keeps both directions, e.g. a fold change above 1
 #' or below -1. A feature without a value in a condition's column, and so a
-#' feature without a row in the metadata table, does not pass. Conditions
+#' feature without a row in the feature metadata, does not pass. Conditions
 #' that cannot be used (see `usable_conditions()`) are left out. Nothing is
 #' computed but these comparisons.
 #'

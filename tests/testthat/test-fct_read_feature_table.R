@@ -66,7 +66,7 @@ test_that("read_feature_table() stops calmly on large, wrong or empty tables", {
   lim$table_mb <- 0.0001
   expect_error(
     read_feature_table(test_path("fixtures", "features.csv"), limits = lim),
-    "This table is 1 MB; the limit is 0.0001 MB", class = "roiprot_problem"
+    "This feature data file is 1 MB; the limit is 0.0001 MB", class = "roiprot_problem"
   )
   expect_error(
     read_feature_table(test_path("fixtures", "image.png")),

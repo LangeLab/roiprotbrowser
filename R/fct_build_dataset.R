@@ -1,7 +1,7 @@
 #' Build the standard dataset
 #'
 #' Joins the four input files into one dataset: each ROI is linked to its
-#' row in the feature table by the ROI ID, and the ROI shapes are lined up
+#' row in the feature data by the ROI ID, and the ROI shapes are lined up
 #' with the image. What was chosen and anything that did not match is
 #' explained in calm, plain messages.
 #'
@@ -48,7 +48,7 @@
 #' as they are.
 #'
 #' **Feature metadata.** With `metadata`, each feature gets its row of the
-#' metadata table. Its ID column is the one that matches the most
+#' metadata. Its ID column is the one that matches the most
 #' features, by the feature's name, or for a Spectronaut report also by
 #' gene, protein group or protein name (so a peptide or precursor gets its
 #' protein group's row). Spaces at the start or end, and upper and lower
@@ -60,7 +60,7 @@
 #'   `spatialdata`.
 #' @param project QuPath project file, the result of
 #'   [read_qupath_project()], or `NULL`.
-#' @param table Feature table file, the result of [read_feature_table()],
+#' @param table Feature data file, the result of [read_feature_table()],
 #'   or `NULL` (possible when the GeoJSON has QuPath measurements).
 #' @param id_source Where the ROI ID is: "name" or "class". `NULL` finds it.
 #' @param id_column Table column with the ROI IDs. `NULL` finds it.
@@ -89,10 +89,10 @@
 #'   `c(Score = "category")`; see [set_column_types()].
 #' @param spatialdata A SpatialData file (a `.zarr` folder, zipped), or the
 #'   result of [read_spatialdata()]; `NULL` for the QuPath files.
-#' @param metadata A feature metadata table (one row per feature, e.g. the
+#' @param metadata Feature metadata (one row per feature, e.g. the
 #'   p-values of the user's own analysis), the result of
 #'   [read_feature_metadata()], or `NULL`.
-#' @param metadata_column The metadata table's column with the feature
+#' @param metadata_column The feature metadata's column with the feature
 #'   IDs. `NULL` finds it.
 #' @inheritParams read_image
 #'
@@ -136,7 +136,7 @@
 #'   * `spatialdata`: with a SpatialData file, what was used (see
 #'     [read_spatialdata()]: `image_name`, `image_names`, `level`,
 #'     `channels`, `shapes`, `table`); otherwise `NULL`;
-#'   * `metadata`: with a feature metadata table, `values` (one row per
+#'   * `metadata`: with feature metadata, `values` (one row per
 #'     feature, in the order of `features`; empty for a feature without a
 #'     row), `column_types` ("number" or "text"), `id_column`, `by` (what
 #'     the features were matched by: "name", "genes", "groups" or "names"),
@@ -505,7 +505,7 @@ print.roiprot_dataset <- function(x, ...) {
   } else if (identical(x$table$format, "spectronaut")) {
     sprintf("from %s, found in the sample names", id_source_label(x$id$source))
   } else {
-    sprintf("from %s, table column \"%s\"", id_source_label(x$id$source), x$id$column)
+    sprintf("from %s, feature data column \"%s\"", id_source_label(x$id$source), x$id$column)
   }
   scale <- if (x$scale$status != "ok") {
     "not known yet"

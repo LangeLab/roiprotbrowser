@@ -2,7 +2,7 @@
 % Please edit documentation in R/fct_read_feature_table.R
 \name{read_feature_table}
 \alias{read_feature_table}
-\title{Read the feature table}
+\title{Read the feature data}
 \usage{
 read_feature_table(
   path,

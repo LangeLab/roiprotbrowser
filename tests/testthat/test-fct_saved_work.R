@@ -428,7 +428,7 @@ test_that("a broken or wrong file gives a calm problem, not a crash", {
     "a zip without settings" = list(zip_of(c("image.png", "rois.geojson"), folder), "zip file is not saved work"),
     "a zip with a settings-only file" = list(zip_of("settings.json", settings_folder), "zip file is not saved work"),
     "a zip without the table" = list(
-      zip_of(c("settings.json", "image.png", "rois.geojson"), folder), "should hold the table"
+      zip_of(c("settings.json", "image.png", "rois.geojson"), folder), "should hold the feature data"
     )
   )
   for (name in names(cases)) {
@@ -464,7 +464,7 @@ test_that("a changed table gives a warning, and what does not fit is listed and 
   fit <- fit_saved_work(content, parts, files)
   expect_identical(fit$messages$level, c("warning", "warning"))
   expect_identical(fit$messages$text[1], paste(
-    "Some files are not the same as when the work was saved: the table \"features.csv\" has changed.",
+    "Some files are not the same as when the work was saved: the feature data \"features.csv\" has changed.",
     "Everything that still fits them was put back."
   ))
   expect_identical(fit$messages$text[2], paste(
@@ -497,7 +497,7 @@ test_that("missing, new and renamed files are named in the warning", {
 
   saved <- reopened(saved_work("settings", figure_settings(), inputs = list(files = fixture_files()[c("image", "rois")])))
   fit <- fit_saved_work(saved, fixture_parts(), fixture_files())
-  expect_match(fit$messages$text, "the table \"features.csv\" was not used when saving", fixed = TRUE)
+  expect_match(fit$messages$text, "the feature data \"features.csv\" was not used when saving", fixed = TRUE)
 })
 
 test_that("hand choices, switches and a crop that do not fit are left out", {
@@ -512,7 +512,7 @@ test_that("hand choices, switches and a crop that do not fit are left out", {
   # the files are the same (only the parts changed here), so one warning
   expect_identical(fit$messages$level, "warning")
   left <- fit$messages$text
-  expect_match(left, "the table column for the ROI ID (\"ROI\")", fixed = TRUE)
+  expect_match(left, "the feature data column for the ROI ID (\"ROI\")", fixed = TRUE)
   expect_match(left, "the image in the QuPath project (\"another slide\")", fixed = TRUE)
   expect_match(left, "number or category for \"Lost\"", fixed = TRUE)
   expect_match(left, "the crop (it does not fit inside the image)", fixed = TRUE)
@@ -607,7 +607,7 @@ test_that("work_state() compares colors by their code", {
 
 # ---- feature metadata and its filter (#21) ----
 
-# The made-up files with a Spectronaut report and a feature metadata table
+# The made-up files with a Spectronaut report and feature metadata
 metadata_parts <- function() {
   p <- fixture_parts()
   p$table <- read_feature_table(test_path("fixtures", "spectronaut_report.tsv"))
@@ -638,7 +638,7 @@ metadata_saved_work <- function(type = "settings", filter = saved_filter()) {
   )
 }
 
-test_that("the metadata table, its ID column and the filter are saved and read back (#21)", {
+test_that("the feature metadata, its ID column and the filter are saved and read back (#21)", {
   content <- reopened(metadata_saved_work())
   expect_identical(content$input_files$files$metadata, metadata_files()$metadata)
   expect_identical(content$input_files$choices$metadata_column, "Protein group")
@@ -672,7 +672,7 @@ test_that("filter conditions that cannot be read are a calm problem", {
   }
 })
 
-test_that("Everything keeps the metadata table in the zip, and brings it back", {
+test_that("Everything keeps the feature metadata in the zip, and brings it back", {
   file <- withr::local_tempfile(fileext = ".zip")
   data_files <- list(
     image = test_path("fixtures", "image.png"), rois = test_path("fixtures", "rois.geojson"),
@@ -687,7 +687,7 @@ test_that("Everything keeps the metadata table in the zip, and brings it back", 
   expect_identical(opened$content$filter, saved_filter())
 })
 
-test_that("filter conditions and an ID column that do not fit the metadata table now are left out", {
+test_that("filter conditions and an ID column that do not fit the feature metadata now are left out", {
   content <- reopened(metadata_saved_work(filter = c(saved_filter(), list(filter_condition("q-value", "below", 0.1)))))
   content$input_files$choices$metadata_column <- "Nope"
   fit <- fit_saved_work(content, metadata_parts(), metadata_files())
@@ -697,14 +697,14 @@ test_that("filter conditions and an ID column that do not fit the metadata table
   expect_match(left, "the filter conditions \"q-value below 0.1\"", fixed = TRUE)
   expect_match(left, "the feature metadata column with the feature names (\"Nope\")", fixed = TRUE)
 
-  # without the metadata table now: no condition fits, and the file is missed
+  # without the feature metadata now: no condition fits, and the file is missed
   p <- metadata_parts()
   p$metadata <- NULL
   files <- metadata_files()
   files$metadata <- NULL
   fit <- fit_saved_work(reopened(metadata_saved_work()), p, files)
   expect_identical(fit$content$filter, list())
-  expect_match(fit$messages$text[1], "no feature metadata table now", fixed = TRUE)
+  expect_match(fit$messages$text[1], "no feature metadata now", fixed = TRUE)
 })
 
 test_that("a changed filter is unsaved work", {

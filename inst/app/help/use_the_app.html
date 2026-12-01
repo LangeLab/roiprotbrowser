@@ -82,12 +82,12 @@ Once your files are ready, follow the steps below to get to a figure. Step 2 is 
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">1</span>
     <h3>Your files</h3>
-    <p>Upload the image and the ROI file (GeoJSON), plus the QuPath project file (optional; if not, provide the downsample factor and pixel size) and a table with your data. Then check <strong>What the app found</strong> under the figure. If there is something odd (e.g., ROI ID mismatch), this is where warnings will appear. Your data is a SpatialData object? Choose <strong>SpatialData</strong> above the upload fields and upload the <code>.zarr</code> folder, zipped, instead.</p>
+    <p>Upload the image and the ROI file (GeoJSON), plus the QuPath project file (optional; if not, provide the downsample factor and pixel size) and your feature data. Then check <strong>What the app found</strong> under the figure. If there is something odd (e.g., ROI ID mismatch), this is where warnings will appear. Your data is a SpatialData object? Choose <strong>SpatialData</strong> above the upload fields and upload the <code>.zarr</code> folder, zipped, instead.</p>
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">2</span>
     <h3>Filter features <span class="roiprot-guide-optional">(optional)</span></h3>
-    <p>Have results of your own analysis, e.g. p-values or fold changes per protein? Upload them under <a href="#" data-roiprot-upload="metadata" title="Go to its upload field"><strong>Feature metadata</strong></a>, and <strong>Filter features</strong> opens on the right of the figure, with a table of them. Sort and search it, filter it (e.g. adjusted p-value below 0.05, fold change further from 0 than 1), and click a row to see that feature on the map. The app computes nothing: it shows your numbers. How to make the table, also from limma: <a href="#" data-roiprot-tab="help">How to prepare your files</a>, section 6.</p>
+    <p>Have results of your own analysis, e.g. p-values or fold changes per protein? Upload them under <a href="#" data-roiprot-upload="metadata" title="Go to its upload field"><strong>Feature metadata</strong></a>, and <strong>Filter features</strong> opens on the right of the figure, with a table of your feature metadata. Sort and search it, filter it (e.g. adjusted p-value below 0.05, fold change further from 0 than 1), and click a row to see that feature on the map. The app computes nothing: it shows your numbers. How to make the feature metadata, also from limma: <a href="#" data-roiprot-tab="help">How to prepare your files</a>, section 6.</p>
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">3</span>
@@ -97,7 +97,7 @@ Once your files are ready, follow the steps below to get to a figure. Step 2 is 
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">4</span>
     <h3>Style</h3>
-    <p>Colors, ROIs, image, legend, scale bar, text, labels and crop. Change whatever you like. A figure for a narrow column? Under <strong>Legend</strong>, set the color bar's length and thickness in mm, and the title and text sizes apart from the figure's font size. A second feature on the same figure, e.g. a phosphosite next to its protein? Show it inside each ROI, colored by its value, under <strong>Second feature</strong> (how to make the table: <a href="#" data-roiprot-tab="help">How to prepare your files</a>, section 7).</p>
+    <p>Colors, ROIs, image, legend, scale bar, text, labels and crop. Change whatever you like. A figure for a narrow column? Under <strong>Legend</strong>, set the color bar's length and thickness in mm, and the title and text sizes apart from the figure's font size. A second feature on the same figure, e.g. a phosphosite next to its protein? Show it inside each ROI, colored by its value, under <strong>Second feature</strong> (how to make the feature data: <a href="#" data-roiprot-tab="help">How to prepare your files</a>, section 7).</p>
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">5</span>
@@ -120,9 +120,9 @@ Once your files are ready, follow the steps below to get to a figure. Step 2 is 
       <li><a href="#" data-roiprot-upload="image" title="Go to its upload field">The image, exported from QuPath</a></li>
       <li><a href="#" data-roiprot-upload="rois" title="Go to its upload field">The ROI file (GeoJSON)</a></li>
       <li><a href="#" data-roiprot-upload="project" title="Go to its upload field">The QuPath project file (recommended)</a></li>
-      <li><a href="#" data-roiprot-upload="table" title="Go to its upload field">Your feature table, or a Spectronaut report</a></li>
+      <li><a href="#" data-roiprot-upload="table" title="Go to its upload field">Your feature data, or a Spectronaut report</a></li>
       <li><a href="#" data-roiprot-upload="spatialdata" title="Go to its upload field">Instead: one SpatialData file (a .zarr folder, zipped)</a></li>
-      <li><a href="#" data-roiprot-upload="metadata" title="Go to its upload field">Optional: your own results per feature (e.g. p-values)</a></li>
+      <li><a href="#" data-roiprot-upload="metadata" title="Go to its upload field">Optional: feature metadata, your own results per feature (e.g. p-values)</a></li>
     </ul>
     <p class="roiprot-box-note">Not exported yet? <a href="#" data-roiprot-tab="help">How to prepare your files</a></p>
   </div>
@@ -223,7 +223,7 @@ Once your files are ready, follow the steps below to get to a figure. Step 2 is 
   </div>
   <div class="roiprot-guide-save">
     <h3>Everything</h3>
-    <p>One zip with your files inside (up to {{saved_mb}} MB), your feature metadata table too. Drop it in <a href="#" data-roiprot-upload="saved" title="Go to its upload field"><strong>Continue saved work</strong></a> and that's it, no need to upload anything else.</p>
+    <p>One zip with your files inside (up to {{saved_mb}} MB), your feature metadata too. Drop it in <a href="#" data-roiprot-upload="saved" title="Go to its upload field"><strong>Continue saved work</strong></a> and that's it, no need to upload anything else.</p>
     <p class="roiprot-guide-save-link"><a href="#" data-roiprot-upload="save" data-roiprot-save-type="everything">Save this way&nbsp;&rarr;</a></p>
   </div>
   <div class="roiprot-guide-save">

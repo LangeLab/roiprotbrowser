@@ -70,8 +70,8 @@ text_saved_settings_large <- function() {
 #' @noRd
 saved_file_words <- function() {
   c(
-    image = "the image", rois = "the ROI file", project = "the QuPath project file", table = "the table",
-    spatialdata = "the SpatialData file", metadata = "the feature metadata table"
+    image = "the image", rois = "the ROI file", project = "the QuPath project file", table = "the feature data",
+    spatialdata = "the SpatialData file", metadata = "the feature metadata"
   )
 }
 
@@ -146,7 +146,7 @@ text_left_out_batch <- function(features) {
 }
 
 text_left_out_id_column <- function(column) {
-  sprintf("the table column for the ROI ID (\"%s\")", column)
+  sprintf("the feature data column for the ROI ID (\"%s\")", column)
 }
 
 text_left_out_metadata_column <- function(column) {

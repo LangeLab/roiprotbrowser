@@ -7,7 +7,7 @@ metadata_dataset <- function(table = "spectronaut_report.tsv", metadata = "featu
   )
 }
 
-# A metadata table written to a temporary CSV file
+# Feature metadata written to a temporary CSV file
 metadata_file <- function(lines, env = parent.frame()) {
   path <- withr::local_tempfile(fileext = ".csv", .local_envir = env)
   writeLines(lines, path)
@@ -47,12 +47,12 @@ test_that("read_feature_metadata() stops with a calm problem for a table it cann
   expect_error(read_feature_metadata(metadata_file("Gene,p-value")), "no rows", class = "roiprot_problem")
   expect_error(
     read_feature_metadata(metadata_file(c("Gene,p-value", "Vim,0.03")), limits = utils::modifyList(upload_limits(), list(metadata_mb = 1e-6))),
-    "This feature metadata table is", class = "roiprot_problem"
+    "This feature metadata file is", class = "roiprot_problem"
   )
   expect_identical(upload_kinds()$metadata$limit, "metadata_mb")
 })
 
-test_that("build_dataset() links a metadata table to a report's proteins by protein group", {
+test_that("build_dataset() links feature metadata to a report's proteins by protein group", {
   d <- metadata_dataset()
   m <- d$metadata
   features <- names(d$features)
@@ -79,7 +79,7 @@ test_that("build_dataset() links a metadata table to a report's proteins by prot
     "by protein group (PG.ProteinGroups)."
   )))
   expect_true(any(texts == "1 feature metadata row matches no feature (P99999). It is left out."))
-  expect_true(any(texts == "1 of 5 features has no row in the feature metadata table, so its metadata is empty."))
+  expect_true(any(texts == "1 of 5 features has no row in the feature metadata, so its metadata is empty."))
   expect_true(all(d$messages$level[grepl("metadata", texts)] == "note"))
 })
 
@@ -97,7 +97,7 @@ test_that("the metadata stays with its protein when the names or the quantity ch
   expect_true(any(grepl("Each precursor gets the row of its protein group.", d$messages$text, fixed = TRUE)))
 })
 
-test_that("a metadata table keyed by gene matches the first gene, whatever the names", {
+test_that("feature metadata keyed by gene matches the first gene, whatever the names", {
   path <- metadata_file(c("Gene,p-value", "vim ,0.03", "Actb,0.5", "Notaprot,0.1"))
   d <- metadata_dataset(metadata = path, feature_names = "groups")
   m <- d$metadata
@@ -108,7 +108,7 @@ test_that("a metadata table keyed by gene matches the first gene, whatever the n
   expect_identical(m$values["P00005", "p-value"], 0.5)
   expect_identical(m$case_ignored, "P00004")
   expect_true(any(d$messages$text ==
-    "1 feature matches the feature metadata table only when upper and lower case are ignored (e.g. vim and Vim)."))
+    "1 feature matches the feature metadata only when upper and lower case are ignored (e.g. vim and Vim)."))
   expect_identical(m$rows_without_feature, "Notaprot")
 })
 
@@ -120,10 +120,10 @@ test_that("a gene in the table more than once: the first row is used, with a not
   expect_identical(m$duplicate_ids, "Gls")
   # the second Gls row is a repeat, not a row without a feature
   expect_identical(m$rows_without_feature, character())
-  expect_true(any(d$messages$text == "1 ID is in the feature metadata table more than once (Gls). The first row is used."))
+  expect_true(any(d$messages$text == "1 ID is in the feature metadata more than once (Gls). The first row is used."))
 })
 
-test_that("a metadata table for a wide table is matched by the feature names", {
+test_that("feature metadata for a wide table is matched by the feature names", {
   path <- metadata_file(c("Feature,Direction,p-value", "gls,up,0.01", "Vim,down,0.2", "Grade,,0.5"))
   f <- function(name) test_path("fixtures", name)
   d <- build_dataset(f("image.png"), f("rois.geojson"), f("project.qpproj"), f("features.csv"), metadata = path)
@@ -146,11 +146,11 @@ test_that("the ID column can be chosen by hand", {
   expect_error(metadata_dataset(metadata_column = "Nope"), "no column \"Nope\"", class = "roiprot_problem")
 })
 
-test_that("a metadata table that matches nothing, or has no text column, warns calmly", {
+test_that("feature metadata that matches nothing, or has no text column, warns calmly", {
   none <- metadata_dataset(metadata = metadata_file(c("Gene,p-value", "Notaprot,0.1")))
   expect_identical(none$metadata$id_column, "Gene")
   expect_true(all(is.na(none$metadata$values$`p-value`)))
-  expect_true(any(none$messages$level == "warning" & grepl("None of the feature metadata table's rows", none$messages$text)))
+  expect_true(any(none$messages$level == "warning" & grepl("None of the rows of the feature metadata", none$messages$text)))
 
   numbers <- metadata_dataset(metadata = metadata_file(c("ID,p-value", "1,0.1")))
   expect_identical(numbers$metadata$status, "no column")
@@ -159,7 +159,7 @@ test_that("a metadata table that matches nothing, or has no text column, warns c
   expect_true(any(numbers$messages$level == "warning" & grepl("no text column", numbers$messages$text)))
 })
 
-test_that("build_dataset() takes a metadata table already read, and prints it", {
+test_that("build_dataset() takes feature metadata already read, and prints it", {
   read <- read_feature_metadata(test_path("fixtures", "feature_metadata.csv"))
   d <- metadata_dataset(metadata = read)
   expect_identical(d$metadata$values, metadata_dataset()$metadata$values)

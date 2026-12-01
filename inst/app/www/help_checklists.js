@@ -77,7 +77,7 @@
       frames++;
       if (!layout || frames > 90) return done();
       if (layout.offsetParent === null) return requestAnimationFrame(check);
-      // its own button, not the feature table's (a sidebar inside it)
+      // its own button, not the Filter features table's (a sidebar inside it)
       var toggle = layout.querySelector(":scope > .collapse-toggle");
       if (layout.classList.contains("sidebar-collapsed") && toggle) toggle.click();
       done();

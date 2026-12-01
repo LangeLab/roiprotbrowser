@@ -173,7 +173,7 @@ test_that("a file over its limit is stopped in the browser, with a message sayin
   app$wait_for_js("document.getElementById('upload-table_status').innerText.includes('limit')")
   expect_match(
     app$get_text("#upload-table_status"),
-    "This table is 1 MB; the limit is 0.0001 MB. Please remove the columns you do not need",
+    "This feature data file is 1 MB; the limit is 0.0001 MB. Please remove the columns you do not need",
     fixed = TRUE
   )
   # nothing reached the server
@@ -188,7 +188,7 @@ test_that("a file over its limit is stopped in the browser, with a message sayin
     zone.dispatchEvent(new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: data}));
   ")
   app$wait_for_js("document.getElementById('upload-table_status').innerText.includes('3 MB')")
-  expect_match(app$get_text("#upload-table_status"), "This table is 3 MB; the limit is 0.0001 MB", fixed = TRUE)
+  expect_match(app$get_text("#upload-table_status"), "This feature data file is 3 MB; the limit is 0.0001 MB", fixed = TRUE)
   expect_null(app$get_value(input = "upload-table"))
 })
 
@@ -382,7 +382,7 @@ test_that("the You'll need lines are ticked once each file is in, and each one g
 
   # a closed sidebar is opened
   app$set_inputs(page = "guide")
-  # the left sidebar's own button (the feature table's sidebar is inside it)
+  # the left sidebar's own button (the Filter features table's sidebar is inside it)
   app$run_js("document.querySelector('.bslib-sidebar-layout').querySelector(':scope > .collapse-toggle').click()")
   app$wait_for_js("document.querySelector('.bslib-sidebar-layout').classList.contains('sidebar-collapsed')")
   app$run_js("document.querySelector('.roiprot-guide [data-roiprot-upload=\"table\"]').click()")

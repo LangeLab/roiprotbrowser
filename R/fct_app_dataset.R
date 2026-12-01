@@ -12,7 +12,7 @@
 #'
 #' @param parts The readers' results: `image`, `rois`, `project`, `table`
 #'   (each `NULL` if not uploaded or not readable), or `spatialdata`; the
-#'   optional `metadata` (a feature metadata table); and
+#'   optional `metadata` (feature metadata); and
 #'   `source` ("qupath" or "spatialdata", for the message when a file is
 #'   missing).
 #' @param choices Choices made in the app: `id_source`, `id_column`,

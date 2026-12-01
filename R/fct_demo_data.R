@@ -17,7 +17,7 @@
 #' ```
 #'
 #' `image`, `rois`, `project` and `table` are needed. `metadata` (a
-#' feature metadata table, loaded with the other files; #21), `saved`
+#' feature metadata, loaded with the other files; #21), `saved`
 #' (saved work with everything, for "See a finished figure") and `note` (a
 #' line shown under the button and next to the figure while the demo image
 #' is in use) can be left out. Empty lines and lines starting with `#` are skipped.

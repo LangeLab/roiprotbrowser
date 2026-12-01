@@ -96,7 +96,7 @@ test_that("app_dataset() passes the quantity on", {
   expect_true("Vim \u00b7 LLEGEESR/2+" %in% names(d$features))
 })
 
-test_that("a feature metadata table is linked, with its ID column chosen by hand or by the app (#21)", {
+test_that("feature metadata is linked, with its ID column chosen by hand or by the app (#21)", {
   p <- fixture_parts()
   p$table <- read_feature_table(test_path("fixtures", "spectronaut_report.tsv"))
   p$metadata <- read_feature_metadata(test_path("fixtures", "feature_metadata.csv"))

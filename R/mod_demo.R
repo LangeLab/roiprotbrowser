@@ -39,7 +39,7 @@ mod_demo_server <- function(id, demo, upload, open_saved) {
       kind <- input$open
       if (!(length(kind) == 1 && kind %in% c("files", "saved"))) return()
       if (kind == "saved" && is.null(demo$saved)) return()
-      # (a feature metadata table alone does not need asking)
+      # (feature metadata alone does not need asking)
       if (!any(files_in(upload$files())[setdiff(names(files_in(list())), "metadata")])) return(load_demo(kind))
       asked(kind)
       showModal(modalDialog(

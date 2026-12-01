@@ -31,7 +31,7 @@ app_server <- function(input, output, session) {
 		fields <- sidebar_field_ids()
 		if (!(length(kind) == 1 && kind %in% names(fields))) return()
 		# a field of the other kind of files: turn the switch first
-		# (the metadata table goes with either kind)
+		# (the feature metadata goes with either kind)
 		if (kind %in% setdiff(names(files_in(list())), "metadata")) {
 			upload$set_source(if (kind == "spatialdata") "spatialdata" else "qupath")
 		}
@@ -52,7 +52,7 @@ app_server <- function(input, output, session) {
 	found <- mod_dataset_server("dataset", upload, column_types, limits, restore, app_demo_data())
 	# the dataset's messages, those about saved work put back, and the demo's note
 	messages <- reactive(rbind(found$messages(), saved$messages(), demo_messages()))
-	# a row clicked in the feature table: the map shows its feature; its
+	# a row clicked in the Filter features table: the map shows its feature; its
 	# filter narrows the feature search (#21)
 	table_pick <- reactiveVal(NULL)
 	table_filter <- reactiveVal(NULL)

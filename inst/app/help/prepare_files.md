@@ -81,16 +81,16 @@
 
 # Prepare your files
 
-You need three or four files. Export them once per image, and you're set. Or, if your data is already a SpatialData object, one file instead: see section 5. Have results of your own analysis, e.g. p-values? Add them as a feature metadata table: see section 6. Global and phospho data from the same ROIs? One table for both: see section 7.
+You need three or four files. Export them once per image, and you're set. Or, if your data is already a SpatialData object, one file instead: see section 5. Have results of your own analysis, e.g. p-values? Add them as feature metadata: see section 6. Global and phospho data from the same ROIs? One feature data file for both: see section 7.
 
 | File | What it is | Needed? |
 | --- | --- | --- |
 | Image | A smaller copy of the whole image, from QuPath (PNG is best) | Yes |
 | ROI file | The ROI shapes, as GeoJSON, from QuPath | Yes |
 | QuPath project file | `project.qpproj`, from your QuPath project folder | Recommended: it gives the app the image scale. Without it, you type the downsample factor yourself |
-| Feature table | Your own table, or a Spectronaut report (protein, peptide, precursor or PTM site) | Yes, unless the ROI file has QuPath measurements |
+| Feature data | Your own table, or a Spectronaut report (protein, peptide, precursor or PTM site) | Yes, unless the ROI file has QuPath measurements |
 | *Or:* SpatialData file | A `.zarr` folder, zipped, with the image, the ROI shapes and the table in one | Instead of the four files above |
-| Feature metadata table | Results of your own analysis, one row per feature (e.g. p-values) | Optional, with either |
+| Feature metadata | Results of your own analysis, one row per feature (e.g. p-values) | Optional, with either |
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -101,13 +101,13 @@ You need three or four files. Export them once per image, and you're set. Or, if
 <div class="roiprot-file"><span>ROI file</span><code>.geojson</code></div>
 <div class="roiprot-file roiprot-file-optional"><span>Project file</span><code>project.qpproj</code></div>
 <div class="roiprot-sources-head">From your analysis</div>
-<div class="roiprot-file"><span>Feature table</span><code>.csv / .tsv</code></div>
+<div class="roiprot-file"><span>Feature data</span><code>.csv / .tsv</code></div>
 <div class="roiprot-file roiprot-file-optional"><span>Feature metadata</span><code>.csv / .tsv</code></div>
 <div class="roiprot-sources-or">or</div>
 <div class="roiprot-sources-head">From SpatialData</div>
 <div class="roiprot-file roiprot-file-bundle">
 <div class="roiprot-file-bundle-head"><span>One file</span><code>.zarr, zipped</code></div>
-<ul class="roiprot-file-parts"><li>Image</li><li>ROI shapes</li><li>Feature table</li></ul>
+<ul class="roiprot-file-parts"><li>Image</li><li>ROI shapes</li><li>Feature data</li></ul>
 </div>
 <div class="roiprot-sources-arrow" aria-hidden="true">&darr;</div>
 <div class="roiprot-sources-app">ROI Protein Browser</div>
@@ -154,7 +154,7 @@ In QuPath, open your project and the image with your ROIs, then:
 </details>
 
 <details class="roiprot-section">
-<summary><h2>2. The ROI file (GeoJSON)</h2><span class="roiprot-section-gist">Export the ROIs from QuPath as GeoJSON. Their names (or classes) must match the ROI IDs in your table.</span></summary>
+<summary><h2>2. The ROI file (GeoJSON)</h2><span class="roiprot-section-gist">Export the ROIs from QuPath as GeoJSON. Their names (or classes) must match the ROI IDs in your feature data.</span></summary>
 <div class="roiprot-row roiprot-row-beside"><div class="roiprot-main">
 
 1. **Only some ROIs?** Select them first: in the **Annotations** tab, Ctrl+click each one (Cmd+click on a Mac). Exporting all of them? Skip this step.
@@ -171,7 +171,7 @@ In QuPath, open your project and the image with your ROIs, then:
 <div class="roiprot-box-label">Visual example</div>
 <h4>How an ROI finds its row</h4>
 <div class="roiprot-link-ids">
-<div class="roiprot-link-ids-head">Name in QuPath</div><div></div><div class="roiprot-link-ids-head">ROI column of the table</div>
+<div class="roiprot-link-ids-head">Name in QuPath</div><div></div><div class="roiprot-link-ids-head">ROI column of the feature data</div>
 <code>tumor_1</code><span class="roiprot-link-ids-arrow" aria-hidden="true">&rarr;</span><code>tumor_1</code>
 <code>tumor_2</code><span class="roiprot-link-ids-arrow" aria-hidden="true">&rarr;</span><code>tumor_2</code>
 <code>stroma_1</code><span class="roiprot-link-ids-arrow" aria-hidden="true">&rarr;</span><code>stroma_1</code>
@@ -186,7 +186,7 @@ In QuPath, open your project and the image with your ROIs, then:
 
 </div><div class="roiprot-main">
 
-**The ROI ID:** each ROI's **name** or **class** in QuPath must match the ROI IDs in your feature table. The app works out whether to use the name or the class, and which table column has the IDs. If it picks wrong, change it under **Your files**: **ROI ID from** and **Table column with the ROI ID**. Annotations without an ID (e.g. a tissue outline) can be hidden: untick **Show annotations without an ROI ID** under **Style › ROIs**.
+**The ROI ID:** each ROI's **name** or **class** in QuPath must match the ROI IDs in your feature data. The app works out whether to use the name or the class, and which feature data column has the IDs. If it picks wrong, change it under **Your files**: **ROI ID from** and **Feature data column with the ROI ID**. Annotations without an ID (e.g. a tissue outline) can be hidden: untick **Show annotations without an ROI ID** under **Style › ROIs**.
 
 </div></div>
 </details>
@@ -220,7 +220,7 @@ Upload `project.qpproj` from your QuPath project folder, as it is. The app only 
 </details>
 
 <details class="roiprot-section">
-<summary><h2>4. The feature table</h2><span class="roiprot-section-gist">Your own CSV or TSV table, one row per ROI, or a Spectronaut report as it is.</span></summary>
+<summary><h2>4. The feature data</h2><span class="roiprot-section-gist">Your own CSV or TSV table, one row per ROI, or a Spectronaut report as it is.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
 Two options: your own table, or a Spectronaut report straight out of Spectronaut.
@@ -282,7 +282,7 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 <h4>From Spectronaut to a figure</h4>
 <ol class="roiprot-flow">
 <li>In Spectronaut, choose cross-run normalization if you want normalized values, then export the protein report as a <code>.tsv</code>.</li>
-<li>Upload it as the feature table, as it is, with your other files.</li>
+<li>Upload it under <strong>Feature data</strong>, as it is, with your other files.</li>
 <li>Check <strong>What the app found</strong>: samples that match no ROI, or two, are listed there.</li>
 <li>Gene names are used at first. Prefer protein groups or protein names? Switch under <strong>Feature names from</strong>.</li>
 <li>Type a name in <strong>View › Feature</strong> to see it on the map. Tick <strong>Show log2 values</strong> if you want log2.</li>
@@ -355,15 +355,15 @@ Whole-slide images with very large levels may still be too big: save the image w
 </details>
 
 <details class="roiprot-section">
-<summary><h2>6. Optional: a feature metadata table</h2><span class="roiprot-section-gist">Results of your own analysis, one row per feature (e.g. p-values), to filter the features and export the significant ones.</span></summary>
+<summary><h2>6. Optional: feature metadata</h2><span class="roiprot-section-gist">Results of your own analysis, one row per feature (e.g. p-values), to filter the features and export the significant ones.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
-A feature metadata table holds **the results of your own analysis**, one row per feature: e.g. a p-value, an adjusted p-value, a fold change or a pathway for each protein. Upload it under **Feature metadata**, below the feature table. The app computes nothing: it shows your values, and lets you sort and filter the features by them.
+The feature metadata holds **the results of your own analysis**, one row per feature: e.g. a p-value, an adjusted p-value, a fold change or a pathway for each protein. Upload it under **Feature metadata**, below **Feature data**. The app computes nothing: it shows your values, and lets you sort and filter the features by them.
 
 **The format:**
 
 - **CSV or TSV**, **one row per feature**, any columns (numbers or text).
-- **One column with the feature names**, the same as in your feature table. For a Spectronaut report, genes, protein groups or protein names all work, whatever **Feature names from** shows. The app finds this column itself and says which one under **What the app found**; change it with **Metadata column with the feature names**.
+- **One column with the feature names**, the same as in your feature data. For a Spectronaut report, genes, protein groups or protein names all work, whatever **Feature names from** shows. The app finds this column itself and says which one under **What the app found**; change it with **Feature metadata column with the feature names**.
 - Upper and lower case and extra spaces don't matter. Rows that match no feature are listed, so you can check them.
 - **A peptide or precursor report?** One row per protein group is enough: each peptide or precursor gets the row of its protein group.
 
@@ -382,8 +382,8 @@ write.csv(results, "limma_results.csv")
 - **`coef = 2`** is the comparison: the second column of the design matrix, which for two groups (`~ group`) is the difference between them. **Another design?** With more groups, a paired or interaction design, or a contrast of your own (`makeContrasts()`, then `contrasts.fit()`), the coefficients are numbered differently: give the `coef` of the comparison you want, and see the <a href="https://bioconductor.org/packages/release/bioc/vignettes/limma/inst/doc/usersguide.pdf" target="_blank" rel="noopener">limma User&rsquo;s Guide</a> (PDF) for the design that matches yours.
 - **`number = Inf`**: otherwise `topTable()` gives only the top 10 rows.
 - **`write.csv()`** keeps the row names (your protein IDs) as the first column, and the app finds it. With `write.table()`, add `col.names = NA`: otherwise the column names shift by one.
-- **The same IDs** as your feature table: e.g. protein groups or genes as the row names of the data you gave limma.
-- **Several comparisons?** Put them side by side in one table (e.g. `logFC_tumor`, `adj.P.Val_tumor`, `logFC_stroma`): one metadata table is used at a time.
+- **The same IDs** as your feature data: e.g. protein groups or genes as the row names of the data you gave limma.
+- **Several comparisons?** Put them side by side in one file (e.g. `logFC_tumor`, `adj.P.Val_tumor`, `logFC_stroma`): one feature metadata file is used at a time.
 
 **In the app:** **Filter features** opens on the right of the figure, with a table: one row per feature and your columns. Sort it, search it, and click a row to see that feature on the map. Under **Filter by**, keep the features below or above a value, or **further from 0 than** a value (e.g. a fold change further from 0 than 1: up and down at once), or with some values of a text column. **Add the filtered features to the batch export** makes one figure each in the zip, and **Download table** gives the rows as shown. The table and the filter are saved with your work.
 
@@ -403,7 +403,7 @@ write.csv(results, "limma_results.csv")
 <div class="roiprot-box-label">Visual example</div>
 <h4>How a row finds its feature</h4>
 <div class="roiprot-link-ids">
-<div class="roiprot-link-ids-head">Your table</div><div></div><div class="roiprot-link-ids-head">Feature</div>
+<div class="roiprot-link-ids-head">Feature metadata</div><div></div><div class="roiprot-link-ids-head">Feature</div>
 <code>P20152</code><span class="roiprot-link-ids-arrow" aria-hidden="true">&rarr;</span><code>Vim</code>
 <code>vim</code><span class="roiprot-link-ids-arrow" aria-hidden="true">&rarr;</span><code>Vim</code>
 <code>Notaprotein</code><span aria-hidden="true"></span><span class="roiprot-link-ids-none">no feature: listed for you</span>
@@ -414,10 +414,10 @@ write.csv(results, "limma_results.csv")
 </details>
 
 <details class="roiprot-section">
-<summary><h2>7. Global and phospho from the same ROIs</h2><span class="roiprot-section-gist">Proteins and phosphosites in one table, with each site on its own or normalized to its protein, to show a protein and its site on one figure.</span></summary>
+<summary><h2>7. Global and phospho from the same ROIs</h2><span class="roiprot-section-gist">Proteins and phosphosites in one feature data file, with each site on its own or normalized to its protein, to show a protein and its site on one figure.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
-Measured the same ROIs with global proteomics and phosphoproteomics? Put both in **one feature table** (your own table, Option A in section 4): one row per ROI, and **one column each**, with names that tell them apart:
+Measured the same ROIs with global proteomics and phosphoproteomics? Put both in **one feature data file** (your own table, Option A in section 4): one row per ROI, and **one column each**, with names that tell them apart:
 
 - **the protein**, e.g. `Vim`;
 - **the site**, e.g. `Vim_S72`;
@@ -449,7 +449,7 @@ table$Vim_S72_norm <- table$Vim_S72_norm - median(table$Vim_S72_norm, na.rm = TR
 - **Proteins and sites on the same scale**, e.g. all log2. **Show log2 values** works only for a Spectronaut report or a SpatialData file, so in your own table, put in the log2 values yourself. The normalized site is a log2 ratio already.
 - **The ROI column has the QuPath ROI names.** The sample names of the two runs often differ from them (e.g. a run ending in `IF-M1` for the ROI `Middle_1`): rename the samples to the ROI names before you join the two tables.
 - **Optional: the number of sites detected per ROI**, as a column of its own (e.g. `n_sites`). Color the ROIs by it to check how deeply each ROI was measured.
-- **In the feature metadata table** (section 6), a `Type` column (protein or phosphosite) and a `Gene` column let you filter, e.g. only the sites, or only one gene.
+- **In the feature metadata** (section 6), a `Type` column (protein or phosphosite) and a `Gene` column let you filter, e.g. only the sites, or only one gene.
 
 **In the app:** color the ROIs by the protein under **View › Feature**, and show the site inside each ROI as a **second feature**, under **Style › Second feature**: the site itself, to see both levels, or the normalized site, to see what the protein's amount doesn't explain. It is colored by its value and shows only where the site has a value. By default the colors are viridis, or, when the values are on both sides of 0, blue below 0 and red above, with 0 in the middle. Hover over or click an ROI for both values. In a batch export, every figure has the same second feature.
 
@@ -461,7 +461,7 @@ table$Vim_S72_norm <- table$Vim_S72_norm - median(table$Vim_S72_norm, na.rm = TR
 <li>Rename the samples of both tables to the QuPath ROI names.</li>
 <li>Join the two tables by ROI, leaving sites empty where they were not detected.</li>
 <li>Optional: add the normalized column: <code>log2(site) - log2(protein)</code>.</li>
-<li>Upload the table as the feature table.</li>
+<li>Upload the joined table under <strong>Feature data</strong>.</li>
 <li>Pick the protein under <strong>View › Feature</strong>, and the site, or the normalized site, under <strong>Style › Second feature</strong>.</li>
 </ol>
 </div>
@@ -476,12 +476,12 @@ After you upload, **What the app found** (under the figure) tells you what it no
 
 - **The image doesn't fit the QuPath project:** it was probably cropped, only a selected region was exported, or it belongs to another image in the project. The ROIs are then not drawn, so they're never shown in the wrong place.
 - **ROIs reach past the edge of the image:** the downsample factor may be wrong.
-- **ROI IDs that match the table poorly, or only when upper and lower case are ignored.** If the name and the class match equally well, the app asks you to choose.
-- **ROIs without a table row, rows without an ROI, or IDs used twice.** In a Spectronaut report, also samples that match two ROIs.
+- **ROI IDs that match the feature data poorly, or only when upper and lower case are ignored.** If the name and the class match equally well, the app asks you to choose.
+- **ROIs without a row in the feature data, rows without an ROI, or IDs used twice.** In a Spectronaut report, also samples that match two ROIs.
 - **No pixel size in the project file:** no scale bar until you type it.
 - **Files the app can't use** (e.g. a GeoJSON with only detections, or a table that isn't a Spectronaut report): the message says what to export instead.
 - **A SpatialData file without an image, ROI shapes or a table linked to them**, or with transforms the app can't read: the message says what is missing.
-- **A feature metadata table:** the column it matched to your features, how many matched, and rows that match no feature.
+- **Feature metadata:** the column it matched to your features, how many matched, and rows that match no feature.
 - **Files that are too large** are stopped before they're sent.
 
 </div><aside class="roiprot-aside">
@@ -490,7 +490,7 @@ After you upload, **What the app found** (under the figure) tells you what it no
 <h4>Something looks off?</h4>
 <div class="roiprot-symptom"><strong>The ROIs are not drawn</strong>Export the image again with nothing selected, and nothing cropped.</div>
 <div class="roiprot-symptom"><strong>The ROIs are too big, too small or shifted</strong>Check the downsample factor: it must be the one used in the export.</div>
-<div class="roiprot-symptom"><strong>Many ROIs have no value</strong>Their IDs don't match the table. Check the ROI ID choice, and the names in QuPath.</div>
+<div class="roiprot-symptom"><strong>Many ROIs have no value</strong>Their IDs don't match the feature data. Check the ROI ID choice, and the names in QuPath.</div>
 <div class="roiprot-symptom"><strong>No scale bar</strong>Upload the project file, or type the pixel size of the full-size image.</div>
 </div>
 </aside></div>
@@ -504,8 +504,8 @@ After you upload, **What the app found** (under the figure) tells you what it no
 | Image | {{image_pixels_million}} million pixels and {{image_mb}} MB |
 | ROI file (GeoJSON) | {{geojson_mb}} MB |
 | QuPath project file | {{qpproj_mb}} MB |
-| Feature table | {{table_mb}} MB |
-| Feature metadata table | {{metadata_mb}} MB |
+| Feature data | {{table_mb}} MB |
+| Feature metadata | {{metadata_mb}} MB |
 | SpatialData file (zip) | {{spatialdata_mb}} MB |
 | Saved work with your files (zip) | {{saved_mb}} MB |
 | Saved settings or style | {{settings_mb}} MB |
@@ -519,7 +519,7 @@ After you upload, **What the app found** (under the figure) tells you what it no
 <li><label><input type="checkbox" autocomplete="off">Nothing selected when exporting the image</label></li>
 <li><label><input type="checkbox" autocomplete="off"><code>project.qpproj</code> at hand, or the downsample factor written down</label></li>
 <li><label><input type="checkbox" autocomplete="off">GeoJSON: all or selected annotations, as a FeatureCollection</label></li>
-<li><label><input type="checkbox" autocomplete="off">ROI names (or classes) match the IDs in the table</label></li>
+<li><label><input type="checkbox" autocomplete="off">ROI names (or classes) match the IDs in the feature data</label></li>
 </ul>
 <p class="roiprot-box-note">Ready? <a href="#" data-roiprot-upload="image">Go to upload</a> · SpatialData? See its checklist in section 5</p>
 </div>

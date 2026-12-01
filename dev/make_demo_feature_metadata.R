@@ -1,5 +1,5 @@
 # =============================================================================
-# Makes the MADE-UP feature metadata table of the demo data (#21):
+# Makes the MADE-UP feature metadata of the demo data (#21):
 # local-data/demo_data/demo_feature_metadata.csv, one row per protein.
 # A hot vs cold comparison (the ROIs split at the median T cell density in the
 # demo GeoJSON: hot above it, cold below) on the demo Spectronaut report's

@@ -11,7 +11,7 @@
 #'   in one zip (`settings.json`, `image.png` or `.jpg` or `.tif`,
 #'   `rois.geojson`, `table.csv` or `.tsv` or `.txt`); or the settings plus
 #'   the SpatialData file as it was uploaded (`spatialdata.zarr.zip`); with
-#'   a feature metadata table, it too (`metadata.csv` or `.tsv` or `.txt`;
+#'   feature metadata, it too (`metadata.csv` or `.tsv` or `.txt`;
 #'   added Nov 23, 2026, #21). The
 #'   QuPath project file is not in it, because it holds folder paths; the
 #'   sizes the app read from it are in the settings.
@@ -22,14 +22,14 @@
 #'   `save_type`.
 #' * `input_files`: `files`, the `name` and `md5` checksum of each file
 #'   (`image`, `rois`, `project`, `table`, `spatialdata` (added Nov 22,
-#'   2026; older files have none), `metadata` (the feature metadata table,
+#'   2026; older files have none), `metadata` (the feature metadata,
 #'   added Nov 23, 2026; older files have none); `null` if not uploaded);
 #'   `choices`, made by hand when reading them (`id_source`, `id_column`,
 #'   `feature_names`, `log2` and `quantity` for a Spectronaut report
 #'   (`quantity` added Nov 21, 2026; older files have none), `log2` and
 #'   `pseudo_count` for a SpatialData file (`pseudo_count` added Nov 29,
 #'   2026; older files have none, and empty means 1), `image_name`,
-#'   `downscale`, `pixel_size_um`, `metadata_column` (the metadata table's
+#'   `downscale`, `pixel_size_um`, `metadata_column` (the feature metadata's
 #'   column with the feature names; added Nov 23, 2026); `null` where the
 #'   app chose on its own; `image_name` is also the image of a SpatialData
 #'   file);
@@ -43,7 +43,7 @@
 #' * `view`, `style`, `color_range`, `legend_titles`, `italic_titles`
 #'   (added Nov 29, 2026; older files have none), `labels`, `batch`: the
 #'   settings, as in [figure_settings()].
-#' * `filter`: the feature table's filter conditions (#21; added Nov 23,
+#' * `filter`: the Filter features table's filter conditions (#21; added Nov 23,
 #'   2026; older files have none), each `column`, `op` ("below", "above",
 #'   "further" or "is") and `value` (a number, or for "is" the values kept);
 #'   see `filter_features()`.
@@ -108,7 +108,7 @@ file_fingerprint <- function(path, name = basename(path)) {
 #'   `NULL`), `choices` (made by hand; `NULL` or `NA` where the app chose),
 #'   `column_types` (e.g. `list(Score = "category")`), `project_images`
 #'   (the `images` of [read_qupath_project()], or `NULL`) and `filter` (the
-#'   feature table's conditions, see `filter_condition()`).
+#'   Filter features table's conditions, see `filter_condition()`).
 #' @param dataset The dataset, or `NULL`; for the scale in use.
 #' @param saved The time of saving.
 #'
@@ -146,7 +146,7 @@ saved_work <- function(type, settings, app = list(), inputs = list(), dataset = 
   )
 }
 
-#' The feature table's filter conditions as saved: the values kept by an
+#' The Filter features table's filter conditions as saved: the values kept by an
 #' "is" condition stay a list in the JSON, also when there is one
 #' @noRd
 filter_part <- function(conditions) {
@@ -492,7 +492,7 @@ app_setting_specs <- function() {
 choice_specs <- function() {
   list(
     id_source = spec_choice("source of the ROI ID", NA_character_, c("name", "class"), na_ok = TRUE),
-    id_column = spec_text("table column with the ROI ID", NA_character_),
+    id_column = spec_text("feature data column with the ROI ID", NA_character_),
     feature_names = spec_choice(
       "column the protein names come from", NA_character_, names(spectronaut_name_columns), na_ok = TRUE
     ),
@@ -504,7 +504,7 @@ choice_specs <- function() {
     pseudo_count = spec_number(
       "pseudo count", NA_real_, 0, Inf, na_ok = TRUE, rule = "a number of 0 or more, or NA"
     ),
-    metadata_column = spec_text("column of the feature metadata table with the feature names", NA_character_)
+    metadata_column = spec_text("column of the feature metadata with the feature names", NA_character_)
   )
 }
 
@@ -552,7 +552,7 @@ check_files_part <- function(files) {
   list(value = value, problems = problems)
 }
 
-#' The feature table's filter conditions read back (see `filter_part()`)
+#' The Filter features table's filter conditions read back (see `filter_part()`)
 #' @noRd
 check_filter_part <- function(rows) {
   if (length(rows) == 0) return(list(value = list(), problems = character()))
@@ -707,7 +707,7 @@ fit_saved_work <- function(content, parts, files, limits = upload_limits()) {
   missing <- setdiff(content$batch$features, features)
   if (length(missing) > 0) left_out <- c(left_out, text_left_out_batch(missing))
   content$batch$features <- intersect(content$batch$features, features)
-  # filter conditions the metadata table now cannot use (#21)
+  # filter conditions the feature metadata now cannot use (#21)
   usable <- usable_conditions(d$metadata, content$filter)
   if (length(usable) < length(content$filter)) {
     left_out <- c(left_out, text_left_out_filter(setdiff(content$filter, usable)))

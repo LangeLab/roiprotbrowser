@@ -26,7 +26,7 @@ roi_summary(
 \value{
 `NULL` if no ROI has this ID; otherwise a list with
   * `id`: the ROI ID;
-  * `in_table`: `FALSE` if the ROI has no row in the feature table;
+  * `in_table`: `FALSE` if the ROI has no row in the feature data;
   * `n_features`, `n_values`, `n_missing`: the number of features, and
     of those with and without a value in this ROI;
   * `n_measurements`: the number of QuPath measurements left out;

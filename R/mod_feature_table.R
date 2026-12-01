@@ -1,6 +1,6 @@
-#' The feature table, in a sidebar on the right of the figure (#21)
+#' The Filter features table, in a sidebar on the right of the figure (#21)
 #'
-#' The app calls it "Filter features"; "Feature table" is the user's data
+#' The app calls it "Filter features"; "Feature data" is the user's data
 #' file.
 #'
 #' One row per feature with its metadata (see `feature_table()`), sortable
@@ -25,8 +25,8 @@
 #' `write_feature_table()`).
 #'
 #' The sidebar opens and closes like the left one. It starts closed, with
-#' a short line on how to add a metadata table, so the figure keeps the
-#' full width; it opens on its own when a metadata table is linked.
+#' a short line on how to add feature metadata, so the figure keeps the
+#' full width; it opens on its own when feature metadata is linked.
 #'
 #' @param id Module ID.
 #' @param main The page's main part (the figure), next to the sidebar.
@@ -153,7 +153,7 @@ mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_
       if (!is.null(batch_note())) p(class = "roiprot-filter-note", batch_note())
     })
 
-    # a new metadata table: the conditions it cannot use are left out
+    # new feature metadata: the conditions it cannot use are left out
     observeEvent(metadata(), {
       kept <- usable_conditions(metadata(), conditions())
       if (length(kept) != length(conditions())) conditions(kept)
@@ -238,7 +238,7 @@ mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_
     output$has_table <- reactive(!is.null(all_rows()))
     outputOptions(output, "has_table", suspendWhenHidden = FALSE)
 
-    # opens on its own when a metadata table is linked
+    # opens on its own when feature metadata is linked
     had_table <- FALSE
     observe({
       has <- !is.null(all_rows())
@@ -329,7 +329,7 @@ mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_
   })
 }
 
-#' The feature table as DT shows it
+#' The Filter features table as DT shows it
 #'
 #' @param ft From `feature_table()`.
 #' @param columns The columns to show.

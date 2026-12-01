@@ -27,7 +27,7 @@
 #'   `mod_save_server()`): the file format, the dpi and the features for
 #'   several figures.
 #' @param add_features A reactive with features to add to the batch list,
-#'   as `list(features, n)`: those of the feature table's filter (#21, see
+#'   as `list(features, n)`: those of the Filter features table's filter (#21, see
 #'   `mod_feature_table_server()`). Features already in it stay, first.
 #'
 #' @return The server returns a reactive with the settings, including the
@@ -90,7 +90,7 @@ mod_export_server <- function(id, dataset, settings, limits = upload_limits(), r
       updateSelectizeInput(session, "batch_features", choices = feature_choices(d), selected = chosen, server = TRUE)
     }, priority = -5)
 
-    # the features that pass the feature table's filter (#21), added
+    # the features that pass the Filter features table's filter (#21), added
     observeEvent(add_features(), {
       d <- dataset()
       if (is.null(d)) return()

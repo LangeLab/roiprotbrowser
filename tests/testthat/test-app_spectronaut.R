@@ -1,4 +1,4 @@
-# A Spectronaut protein report as the feature table (#18), in a headless
+# A Spectronaut protein report as the feature data (#18), in a headless
 # browser with the made-up files. No screenshots or recorded values are
 # kept: each test checks what the page shows.
 

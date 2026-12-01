@@ -36,7 +36,7 @@
 #' @param restore A `reactiveVal` that gets the saved work to put back,
 #'   as `list(content, n)` (`n` counts, so the same work can be put back
 #'   twice); the other modules watch it.
-#' @param filter A reactive with the feature table's filter conditions
+#' @param filter A reactive with the Filter features table's filter conditions
 #'   (see `mod_feature_table_server()`), saved with the work.
 #' @param opening A `reactiveVal` set to `TRUE` while saved work (settings
 #'   or everything) is being opened: from the click until the work is all

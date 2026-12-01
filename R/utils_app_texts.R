@@ -37,8 +37,8 @@ text_source_label <- function() "Your files are"
 text_reading <- function(kind) {
   c(
     image = "Reading the image", rois = "Reading the ROI file",
-    project = "Reading the QuPath project file", table = "Reading the table",
-    spatialdata = "Reading the SpatialData file", metadata = "Reading the feature metadata table"
+    project = "Reading the QuPath project file", table = "Reading the feature data",
+    spatialdata = "Reading the SpatialData file", metadata = "Reading the feature metadata"
   )[[kind]]
 }
 

@@ -45,7 +45,7 @@ expression in order for the match to be considered successful.}
     (and the sidebar a link) that loads its files with no upload. The
     folder holds a file `demo.txt` that names each file, one per line:
     `image: ...`, `rois: ...`, `project: ...` and `table: ...`, and
-    optionally `metadata: ...` (a feature metadata table, loaded with
+    optionally `metadata: ...` (feature metadata, loaded with
     them), `saved: ...` (saved work with everything, for a "See a
     finished figure" link) and `note: ...` (a line shown with the demo,
     e.g. that its values are made up). The folder is checked when the

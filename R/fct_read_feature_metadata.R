@@ -1,4 +1,4 @@
-#' Read a feature metadata table
+#' Read feature metadata
 #'
 #' Reads a table of results from the user's own analysis, one row per
 #' feature (e.g. a protein's p-value, fold change or pathway), to filter
@@ -57,7 +57,7 @@ read_feature_metadata <- function(path, limits = upload_limits()) {
 #' @noRd
 metadata_match_kinds <- c("name", "groups", "genes", "names")
 
-#' Link a feature metadata table to the features
+#' Link feature metadata to the features
 #'
 #' The table's ID column is found on its own: the column, and what it is
 #' matched by, that matches the most different rows (then the most
@@ -72,10 +72,10 @@ metadata_match_kinds <- c("name", "groups", "genes", "names")
 #'
 #' @param metadata The result of [read_feature_metadata()].
 #' @param features The dataset's feature names.
-#' @param table The feature table part (after
+#' @param table The feature data part (after
 #'   `name_spectronaut_features()`), or `NULL`.
 #' @param measurements The features that are QuPath measurements.
-#' @param id_column The metadata table's ID column, chosen by hand; `NULL`
+#' @param id_column The feature metadata's ID column, chosen by hand; `NULL`
 #'   finds it.
 #'
 #' @return A list with
@@ -249,7 +249,7 @@ metadata_rows <- function(table_ids, alternatives) {
   list(row = row, text = text)
 }
 
-#' The metadata table's rows, one per feature (empty for none)
+#' The feature metadata's rows, one per feature (empty for none)
 #' @noRd
 metadata_values <- function(tab, row, features) {
   values <- tab[row, , drop = FALSE]

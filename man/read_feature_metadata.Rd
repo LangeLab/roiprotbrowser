@@ -2,7 +2,7 @@
 % Please edit documentation in R/fct_read_feature_metadata.R
 \name{read_feature_metadata}
 \alias{read_feature_metadata}
-\title{Read a feature metadata table}
+\title{Read feature metadata}
 \usage{
 read_feature_metadata(path, limits = upload_limits())
 }

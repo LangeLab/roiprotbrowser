@@ -192,7 +192,7 @@ test_that("print() gives a short summary of the dataset", {
   out <- capture.output(print(d))
   expect_identical(out[1], "ROI dataset")
   expect_match(out, "Image: 200 \u00d7 200 px (png)", fixed = TRUE, all = FALSE)
-  expect_match(out, "ROIs: 6; ROI ID from annotation name, table column \"ROI\"", fixed = TRUE, all = FALSE)
+  expect_match(out, "ROIs: 6; ROI ID from annotation name, feature data column \"ROI\"", fixed = TRUE, all = FALSE)
   expect_match(out, "Features: 6 number, 1 category", fixed = TRUE, all = FALSE)
   expect_match(out, "20\u00d7 smaller than full size; 4.5 \u00b5m per image pixel", fixed = TRUE, all = FALSE)
   expect_false(any(grepl("Still needed", out)))

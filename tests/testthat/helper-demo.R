@@ -4,7 +4,7 @@
 # the four made-up files, an "Everything" zip of them (unless `saved` is
 # FALSE) and a demo.txt naming them, with `note` (none when NULL).
 # `lines` replaces demo.txt's text.
-# `metadata = TRUE` adds a feature metadata table (made up from the
+# `metadata = TRUE` adds feature metadata (made up from the
 # Spectronaut report's proteins, with features.csv's names).
 local_demo_folder <- function(saved = TRUE, note = "The values are made up.", lines = NULL, metadata = FALSE,
                               env = parent.frame()) {

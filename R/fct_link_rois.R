@@ -1,6 +1,6 @@
 #' Find the ROI ID
 #'
-#' The ROI ID links each ROI to its row in the feature table. In QuPath it
+#' The ROI ID links each ROI to its row in the feature data. In QuPath it
 #' can be the annotation name or the annotation class. This function tries
 #' both, finds the table column that matches each one best, and takes the
 #' option that matches the most different IDs. Spaces at the start or end
@@ -18,7 +18,7 @@
 #' never asks again for what was answered.
 #'
 #' @param rois ROI shapes from `read_rois()` (columns `name` and `class`).
-#' @param table Feature table from `read_feature_table()`, or `NULL`.
+#' @param table Feature data from `read_feature_table()`, or `NULL`.
 #' @param id_source,id_column Choices made by hand: "name" or "class", and
 #'   the table column with the ROI IDs. `NULL` lets the function find them.
 #' @param match How table IDs match ROI IDs: "exact" (the same ID) or
@@ -123,7 +123,7 @@ roi_id_choice <- function(source, column, status, options, messages) {
 #'
 #' @param source "name" or "class".
 #' @param ids The IDs from that source, one per ROI.
-#' @param table Feature table.
+#' @param table Feature data.
 #' @param id_column Column set by hand, or `NULL` to try all columns.
 #' @param match "exact" or "piece" (see `table_id_match()`).
 #' @return A one-row data frame: `source`, `column` (the best one, `NA` if

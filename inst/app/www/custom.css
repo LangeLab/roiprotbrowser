@@ -940,7 +940,7 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
   font-size: 0.85rem;
   color: var(--bs-secondary-color);
 }
-/* the feature table on the right of the drawing (step 2, optional),
+/* the Filter features table on the right of the drawing (step 2, optional),
    dashed like the optional files on "Prepare your files" */
 .roiprot-guide-mock-panel {
   flex: 0 0 8.5rem;
@@ -1369,7 +1369,7 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
   }
 }
 
-/* The feature table (#21), in the sidebar on the right of the figure: one
+/* The Filter features table (#21), in the sidebar on the right of the figure: one
    line per row, so a long protein group does not make a row tall; the
    table is in a box of its own that scrolls both ways, so its scrollbar
    across is in view, with the column names kept at the top (DT's own
@@ -1403,7 +1403,7 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
   color: var(--bs-secondary-color);
 }
 
-/* The feature table's filter (#21): a condition's kind and value side by
+/* The Filter features table's filter (#21): a condition's kind and value side by
    side; the conditions listed in words, each with a cross to remove it */
 .roiprot-filter-number {
   display: grid;
@@ -1455,7 +1455,7 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
   margin-top: 0.5rem;
 }
 
-/* The feature table sidebar's open and close button: bslib puts it at the
+/* The Filter features table sidebar's open and close button: bslib puts it at the
    sidebar's top left, over the title, so the title moves right; a filled
    background makes it easy to see, also when the sidebar is closed (it is
    then at the right edge of the figure) */

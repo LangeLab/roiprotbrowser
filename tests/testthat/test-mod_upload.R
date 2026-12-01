@@ -42,7 +42,7 @@ test_that("a file stopped in the browser gets the size message, and the last goo
     session$setInputs(table_too_large = list(size = 450 * 1024^2))
     expect_match(
       as.character(output$table_status$html),
-      "This table is 450 MB; the limit is 200 MB. Please remove the columns you do not need", fixed = TRUE
+      "This feature data file is 450 MB; the limit is 200 MB. Please remove the columns you do not need", fixed = TRUE
     )
     expect_false(is.null(session$returned$table()))
   })
@@ -129,7 +129,7 @@ test_that("files from saved work are read like uploads, with a note next to thei
   })
 })
 
-test_that("a feature metadata table is read with the files of either choice (#21)", {
+test_that("feature metadata is read with the files of either choice (#21)", {
   testServer(mod_upload_server, {
     session$setInputs(metadata = fake_upload("feature_metadata.csv"))
     expect_identical(names(session$returned$metadata()$table)[1], "Protein group")
@@ -143,7 +143,7 @@ test_that("a feature metadata table is read with the files of either choice (#21
     expect_match(as.character(output$metadata_status$html), "roiprot-problem", fixed = TRUE)
     session$setInputs(metadata_too_large = list(size = 60 * 1024^2))
     expect_match(
-      as.character(output$metadata_status$html), "This feature metadata table is 60 MB; the limit is 50 MB.", fixed = TRUE
+      as.character(output$metadata_status$html), "This feature metadata file is 60 MB; the limit is 50 MB.", fixed = TRUE
     )
   })
 })
@@ -157,7 +157,7 @@ test_that("the metadata field is shown for both choices", {
   expect_match(ui, "data-max-mb=\"50\"", fixed = TRUE)
 })
 
-test_that("the demo's feature metadata table is read with its files, and none clears an uploaded one (#21)", {
+test_that("the demo's feature metadata is read with its files, and none clears an uploaded one (#21)", {
   with_metadata <- read_demo_folder(local_demo_folder(saved = FALSE, metadata = TRUE))
   without <- read_demo_folder(local_demo_folder(saved = FALSE))
   testServer(mod_upload_server, {

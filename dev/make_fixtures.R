@@ -136,7 +136,7 @@ jsonlite::write_json(
   auto_unbox = TRUE, pretty = TRUE, digits = NA
 )
 
-# ---- feature table -----------------------------------------------------------
+# ---- feature data -----------------------------------------------------------
 # ROIs as rows. roi_6 is missing; roi_7 has no shape. Gls and Gls.1 look like
 # a repeated column name. Some values are missing (empty or NA).
 table_rows <- list(
@@ -261,7 +261,7 @@ writeBin(
   file.path(out_dir, "spectronaut_precursor_report.tsv")
 )
 
-# ---- feature metadata table (CSV) --------------------------------------------
+# ---- feature metadata (CSV) --------------------------------------------
 # Results of a made-up analysis, one row per protein of the Spectronaut
 # reports (#21). P00003 has no row; P99999 matches no protein. Two rows
 # share the gene Gls, so the protein group matches more rows than the gene.

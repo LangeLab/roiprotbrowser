@@ -5,7 +5,7 @@
 #' `home_page()`). "Browse and make figures" (value "figure"): the files and choices in the
 #' sidebar, the figure and its messages in the main area. "How to use": the
 #' steps in the sidebar, at a glance (see `guide_page()`). "Prepare your
-#' files": how to export the files from QuPath and which feature tables work
+#' files": how to export the files from QuPath and which feature data works
 #' (see `help_page()`). Links at the top of the sidebar open the two help
 #' tabs; with demo data (`run_app(demo_data = ...)`), a third loads it.
 #'
@@ -69,7 +69,7 @@ app_ui <- function(request) {
 						# one block, outlined after "Save your work" on "How to use"
 						div(class = "roiprot-save", h5("Save your work"), mod_save_ui("save", limits))
 					),
-					# the feature table, in a sidebar on the right of the figure (#21)
+					# the Filter features table, in a sidebar on the right of the figure (#21)
 					mod_feature_table_ui("features", mod_figure_ui("figure"))
 				)
 			),

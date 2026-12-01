@@ -1,7 +1,7 @@
 test_that("the help page has the QuPath export steps, the downsample rule and the checks", {
   page <- as.character(help_page())
   for (heading in c("Prepare your files", "1. The image", "Which downsample factor?", "2. The ROI file (GeoJSON)",
-                    "3. The QuPath project file", "4. The feature table", "Option A: your own table",
+                    "3. The QuPath project file", "4. The feature data", "Option A: your own table",
                     "Option B: a Spectronaut report", "What the app found", "Size limits")) {
     expect_match(page, sprintf(">%s</h", heading), fixed = TRUE, label = heading)
   }
@@ -10,7 +10,7 @@ test_that("the help page has the QuPath export steps, the downsample rule and th
                  "Selected objects", "FeatureCollection",
                  "JPEG also works", "fit the QuPath project:",
                  # where things are in the app
-                 "Ctrl+click each one", "Feature</strong>, with", "Table column with the ROI ID",
+                 "Ctrl+click each one", "Feature</strong>, with", "Feature data column with the ROI ID",
                  "Image in the QuPath project", "only changes the scale; it does not normalize",
                  # the Spectronaut report: the columns it needs, and how samples find their ROI
                  "PG.ProteinGroups", "one <code>PG.Quantity</code> column per sample", "tab-separated",
@@ -29,8 +29,8 @@ test_that("the seven numbered sections open and close, start closed, and say in 
   sections <- regmatches(page, gregexpr("<details class=\"roiprot-section\">\\s*<summary>.*?</summary>", page, perl = TRUE))[[1]]
   expect_length(sections, 7)
   headings <- sub(".*<h2[^>]*>(.*?)</h2>.*", "\\1", sections)
-  expect_identical(headings, c("1. The image", "2. The ROI file (GeoJSON)", "3. The QuPath project file", "4. The feature table", "5. Or: a SpatialData file",
-    "6. Optional: a feature metadata table", "7. Global and phospho from the same ROIs"))
+  expect_identical(headings, c("1. The image", "2. The ROI file (GeoJSON)", "3. The QuPath project file", "4. The feature data", "5. Or: a SpatialData file",
+    "6. Optional: feature metadata", "7. Global and phospho from the same ROIs"))
   expect_true(all(grepl("<span class=\"roiprot-section-gist\">[^<]+", sections)))
   # none starts open; every section is closed again before the next one
   expect_no_match(page, "<details[^>]* open", perl = TRUE)
@@ -163,7 +163,7 @@ test_that("with demo data, Home has the demo button, its note and See a finished
   expect_no_match(page, "roiprot-home-demo", fixed = TRUE)
 })
 
-test_that("the help pages explain global and phospho in one table, and the marker (#39)", {
+test_that("the help pages explain global and phospho in one feature data file, and the marker (#39)", {
   help <- as.character(help_page())
   section <- regmatches(help, regexpr("(?s)<h2[^>]*>7\\. Global and phospho.*?</details>", help, perl = TRUE))
   expect_length(section, 1)
@@ -179,7 +179,7 @@ test_that("the help pages explain global and phospho in one table, and the marke
   )) {
     expect_match(section, text, fixed = TRUE, label = text)
   }
-  expect_match(help, "Global and phospho data from the same ROIs? One table for both: see section 7.", fixed = TRUE)
+  expect_match(help, "Global and phospho data from the same ROIs? One feature data file for both: see section 7.", fixed = TRUE)
   # How to use: the marker, in one line under Style, with the link to section 7
   guide <- as.character(guide_page())
   style <- regmatches(guide, regexpr("(?s)<h3>Style</h3>.*?</p>", guide, perl = TRUE))
@@ -188,7 +188,7 @@ test_that("the help pages explain global and phospho in one table, and the marke
   expect_match(style, "section 7", fixed = TRUE)
 })
 
-test_that("the help pages explain the feature metadata table, with limma, and give its limit (#21)", {
+test_that("the help pages explain the feature metadata, with limma, and give its limit (#21)", {
   help <- as.character(help_page())
   expect_match(help, "number = Inf", fixed = TRUE)
   expect_match(help, "col.names = NA", fixed = TRUE)
@@ -199,7 +199,7 @@ test_that("the help pages explain the feature metadata table, with limma, and gi
   expect_match(help, "topTable(fit, coef = 2, number = Inf)", fixed = TRUE)
   expect_match(help, "<strong>Another design?</strong>", fixed = TRUE)
   expect_match(help, "vignettes/limma/inst/doc/usersguide.pdf", fixed = TRUE)
-  expect_match(help, sprintf("Feature metadata table</td>
+  expect_match(help, sprintf("Feature metadata</td>
 <td>%s MB", upload_limits()$metadata_mb), fixed = TRUE)
   expect_no_match(help, "{{", fixed = TRUE)
   guide <- as.character(guide_page())
@@ -208,7 +208,7 @@ test_that("the help pages explain the feature metadata table, with limma, and gi
   # "You'll need" has an optional line for it, the last
   need <- regmatches(guide, regexpr("(?s)<ul class=\"roiprot-check\">.*?</ul>", guide, perl = TRUE))
   expect_length(need, 1)
-  expect_match(need, "data-roiprot-upload=\"metadata\" title=\"Go to its upload field\">Optional: your own results", fixed = TRUE)
+  expect_match(need, "data-roiprot-upload=\"metadata\" title=\"Go to its upload field\">Optional: feature metadata", fixed = TRUE)
   # step 2 of 6 is "Filter features", in the steps, in the drawing and in the app
   steps <- regmatches(guide, gregexpr("(?<=<h3>)[^<]+", guide, perl = TRUE))[[1]][1:6]
   expect_identical(trimws(steps), c("Your files", "Filter features", "View", "Style", "Export", "Save your work"))

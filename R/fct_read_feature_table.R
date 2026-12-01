@@ -1,4 +1,4 @@
-#' Read the feature table
+#' Read the feature data
 #'
 #' Reads a table of per-ROI values ("features"). Two formats are read:
 #'
@@ -103,7 +103,7 @@ read_wide_table <- function(path) {
     ),
     error = function(e) {
       stop_problem(paste(
-        "This table could not be read. Please save it as CSV or as a",
+        "The feature data could not be read. Please save it as CSV or as a",
         "tab-separated text file, with one row per ROI."
       ))
     }
@@ -497,11 +497,11 @@ fread_warning_text <- function(text) {
   line <- regmatches(text, regexpr("(?<=Stopped early on line )[0-9]+", text, perl = TRUE))
   if (length(line) == 1) {
     return(sprintf(paste(
-      "The table was read only up to line %s, because that line has a different",
+      "The file was read only up to line %s, because that line has a different",
       "number of cells than the first line. Please check line %s of the file."
     ), line, line))
   }
-  paste("Part of the table may not have been read correctly. (Details:", text, ")")
+  paste("Part of the file may not have been read correctly. (Details:", text, ")")
 }
 
 #' Checks and column types shared by all table formats
@@ -512,12 +512,12 @@ fread_warning_text <- function(text) {
 finish_feature_table <- function(table, messages) {
   if (ncol(table) < 2) {
     stop_problem(paste(
-      "The table needs one column with the ROI IDs and at least one feature column.",
+      "The feature data needs one column with the ROI IDs and at least one feature column.",
       "Please check that it is a CSV or tab-separated file with one row per ROI."
     ))
   }
   if (nrow(table) == 0) {
-    stop_problem("The table has column names but no rows. Please check that it has one row per ROI.")
+    stop_problem("The feature data has column names but no rows. Please check that it has one row per ROI.")
   }
 
   # Columns with no name: fread calls them V1, V2, ... by position.

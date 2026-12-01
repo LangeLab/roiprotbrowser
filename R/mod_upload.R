@@ -11,7 +11,7 @@
 #' warnings are shown with the dataset's messages, next to the figure.
 #'
 #' Under them, for either choice, an optional field for a feature metadata
-#' table (one row per feature, e.g. the p-values of the user's own
+#' file (one row per feature, e.g. the p-values of the user's own
 #' analysis; see `read_feature_metadata()`), used with the files of either
 #' choice.
 #'
@@ -45,7 +45,7 @@
 #'   or `NULL`, and the note next to each field (a function of the file's
 #'   name), and turns the switch to their kind; and
 #'   `use_demo(files)`, which takes the four demo files (`files` of
-#'   `read_demo_folder()`), and its feature metadata table if it has one:
+#'   `read_demo_folder()`), and its feature metadata if it has any:
 #'   read the same way, from the demo folder, which is never deleted.
 #' @noRd
 mod_upload_ui <- function(id, limits = upload_limits(), after_project = NULL) {
@@ -55,7 +55,7 @@ mod_upload_ui <- function(id, limits = upload_limits(), after_project = NULL) {
     image = list("Image (PNG, JPEG or TIFF)", c(".png", ".jpg", ".jpeg", ".tif", ".tiff")),
     rois = list("ROI shapes (GeoJSON from QuPath)", c(".geojson", ".json")),
     project = list("QuPath project file (recommended)", ".qpproj"),
-    table = list("Feature table (CSV or TSV, or a Spectronaut report)", c(".csv", ".tsv", ".txt")),
+    table = list("Feature data (CSV or TSV, or a Spectronaut report)", c(".csv", ".tsv", ".txt")),
     metadata = list(text_metadata_label(), c(".csv", ".tsv", ".txt"))
   )
   kinds <- upload_kinds()
@@ -164,7 +164,7 @@ mod_upload_server <- function(id, limits = upload_limits()) {
     }
 
     # the four demo files, read as if uploaded, from their own folder, and
-    # its feature metadata table if it has one (#21; otherwise none)
+    # its feature metadata if it has any (#21; otherwise none)
     use_demo <- function(demo_files) {
       set_source("qupath")
       for (kind in source_kinds("qupath")) {
@@ -201,7 +201,7 @@ mod_upload_server <- function(id, limits = upload_limits()) {
 #'
 #' @param files The list given by `files()` of `mod_upload_server()`.
 #' @return A named logical vector: `image`, `rois`, `project`, `table`,
-#'   `spatialdata`, `metadata` (the optional feature metadata table, #21).
+#'   `spatialdata`, `metadata` (the optional feature metadata, #21).
 #' @noRd
 files_in <- function(files) {
   kinds <- c("image", "rois", "project", "table", "spatialdata", "metadata")

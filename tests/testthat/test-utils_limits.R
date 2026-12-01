@@ -48,7 +48,7 @@ test_that("each kind of upload has its limit, name and advice", {
   }
   expect_error(
     check_upload_size(test_path("fixtures", "features.csv"), "table", list(table_mb = 0.0001)),
-    "This table is 1 MB; the limit is 0.0001 MB. Please remove the columns", class = "roiprot_problem"
+    "This feature data file is 1 MB; the limit is 0.0001 MB. Please remove the columns", class = "roiprot_problem"
   )
   expect_identical(
     text_too_large("This image", 400.2, 300, "Do this."),

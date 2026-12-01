@@ -9,7 +9,7 @@
 
 ROI Protein Browser is an R Shiny app that shows per-ROI data on a tissue
 image. You draw ROIs in QuPath, measure them anywhere you like, then upload
-the image, the ROI shapes and a feature table (or one SpatialData `.zarr`
+the image, the ROI shapes and the feature data (or one SpatialData `.zarr`
 folder, zipped, with all three), and color the ROIs by any feature. It exports publication-quality figures that match the screen, with
 no coding or instalation needed.
 
@@ -31,7 +31,7 @@ run_app()
 
 The app opens in your browser. The "How to use" tab gives the steps at a
 glance, and "Prepare your files" shows how to export the files from QuPath
-(and which feature tables work, including Spectronaut protein, peptide and
+(and which feature data works, including Spectronaut protein, peptide and
 precursor reports), and what a SpatialData file needs.
 
 ## If you want to test with the demo data
@@ -40,7 +40,7 @@ The demo data (the test data set of the paper) is on Zenodo: [Zenodo DOI].
 Download it (unzip it if it is a zip) and then, in the app:
 
 - **To start from scratch:** upload the image, the ROI file, the QuPath
-  project file and one of the two feature tables (the Spectronaut report
+  project file and one of the two feature data files (the Spectronaut report
   or the log2 normalized CSV).
 - **To continue saved work:** open `roiprot-work-example.zip` in
   "Continue saved work". It puts back a figure that has already been
@@ -70,7 +70,7 @@ saved: roiprot-work-example.zip
 note: The image and ROIs are real; the protein values are made up.
 ```
 
-`metadata` (a feature metadata table), `saved` (saved work with everything,
+`metadata` (the feature metadata), `saved` (saved work with everything,
 for a "See a finished figure" link) and `note` (shown under the button and
 next to the figure) are optional.
 The app checks the folder when it starts, and never changes or deletes

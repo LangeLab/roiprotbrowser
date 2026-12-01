@@ -3,7 +3,7 @@
 #' All upload limits, in one place. Sizes are in MB (1 MB = 1024 x 1024
 #' bytes); the image also has a pixel limit, because pixels decide memory use.
 #' `export_pixels` limits the pixels of an exported PNG or TIFF file, for
-#' the same reason. `metadata_mb` is for a feature metadata table (one row
+#' the same reason. `metadata_mb` is for feature metadata (one row
 #' per feature, see `read_feature_metadata()`). `spatialdata_mb` is for a SpatialData `.zarr` folder,
 #' zipped (only the parts needed are unzipped); `saved_mb` leaves room for
 #' it in saved work. `saved_mb` is for saved work ("Everything", a zip with
@@ -35,7 +35,7 @@ upload_limits <- function() {
 #' the same texts.
 #'
 #' @return A named list: `image`, `rois`, `project`, `table` (the four
-#'   files), `metadata` (a feature metadata table, see
+#'   files), `metadata` (feature metadata, see
 #'   `read_feature_metadata()`), `spatialdata` (a SpatialData file, see `read_spatialdata()`)
 #'   and `saved` (saved work, see `read_saved_work()`).
 #' @noRd
@@ -54,11 +54,11 @@ upload_kinds <- function() {
       advice = "Please check that it is project.qpproj from the QuPath project folder."
     ),
     table = list(
-      limit = "table_mb", what = "This table",
+      limit = "table_mb", what = "This feature data file",
       advice = "Please remove the columns you do not need and try again."
     ),
     metadata = list(
-      limit = "metadata_mb", what = "This feature metadata table",
+      limit = "metadata_mb", what = "This feature metadata file",
       advice = "Please remove the columns you do not need and try again."
     ),
     spatialdata = list(

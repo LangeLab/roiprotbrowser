@@ -11,7 +11,7 @@ test_that("find_roi_id() takes the name when name and class are the same", {
     id$messages$text,
     paste(
       "ROI ID taken from annotation name (the class is the same):",
-      "5 of 6 ROIs matched the table column \"ROI\"."
+      "5 of 6 ROIs matched the feature data column \"ROI\"."
     )
   )
 })
@@ -66,7 +66,7 @@ test_that("find_roi_id() asks when name and class match equally well", {
   expect_identical(id$source, NA_character_)
   expect_identical(id$column, NA_character_)
   expect_identical(id$messages$level, "warning")
-  expect_match(id$messages$text, "both match the table equally well (5 of 6 ROIs)", fixed = TRUE)
+  expect_match(id$messages$text, "both match the feature data equally well (5 of 6 ROIs)", fixed = TRUE)
 })
 
 test_that("find_roi_id() asks when neither name nor class matches well", {
@@ -87,7 +87,7 @@ test_that("find_roi_id() takes the name with no table if names are unique, else 
   expect_identical(id$status, "no table")
   expect_identical(
     id$messages$text,
-    "ROI ID taken from annotation name (there is no table to match it with)."
+    "ROI ID taken from annotation name (there is no feature data to match it with)."
   )
 
   rois$name <- c("a", "a", "b", "c", "d", "e")
@@ -112,7 +112,7 @@ test_that("find_roi_id() takes choices made by hand", {
   expect_identical(id$column, "Grade")
   expect_identical(id$status, "set by hand")
   expect_identical(id$messages$level, c("note", "warning"))
-  expect_match(id$messages$text[2], "None of the ROI IDs match the table column \"Grade\"")
+  expect_match(id$messages$text[2], "None of the ROI IDs match the feature data column \"Grade\"")
 
   # the ROI ID choice from a tie, made by hand
   rois$class <- paste0("sample_", 1:6)
@@ -140,10 +140,10 @@ test_that("find_roi_id() keeps a column set by hand that matches few ROIs", {
     c(
       paste(
         "ROI ID set by hand: taken from annotation name (the class is the same):",
-        "2 of 6 ROIs matched the table column \"Region\"."
+        "2 of 6 ROIs matched the feature data column \"Region\"."
       ),
       paste(
-        "Only 2 of 6 ROIs have a row in the table column \"Region\". Please check the column,",
+        "Only 2 of 6 ROIs have a row in the feature data column \"Region\". Please check the column,",
         "and whether the ROI ID is the annotation name or the annotation class."
       )
     )
@@ -168,7 +168,7 @@ test_that("find_roi_id() stops calmly on choices that cannot work", {
   )
   expect_error(
     find_roi_id(p$rois$rois, p$table$table, id_column = "Not there"),
-    "The table has no column \"Not there\"", fixed = TRUE
+    "The feature data has no column \"Not there\"", fixed = TRUE
   )
   expect_error(find_roi_id(p$rois$rois, id_column = "ROI"), class = "roiprot_problem")
 })

@@ -125,7 +125,7 @@ test_that("smoke: real QuPath project files are read, with no folder paths kept"
   }
 })
 
-test_that("smoke: real feature tables are read", {
+test_that("smoke: real feature data is read", {
   skip_if_not(dir.exists(local_data), "local-data/ is missing")
   files <- real_files("\\.(csv|tsv|txt)$")
   skip_if(length(files) == 0, "no real tables")

@@ -13,7 +13,7 @@
 #' * for a SpatialData file: "Show log2 values" (unticked for a new file)
 #'   and, while it is ticked, "Pseudo count" (1 at first; an empty field
 #'   is 1 too);
-#' * with a feature metadata table, the column with the feature names (the
+#' * with feature metadata, the column with the feature names (the
 #'   app's choice: the one that matches the most features);
 #' * a picker when the QuPath project file has several images, or the
 #'   SpatialData file (then the ROI ID is not shown: it comes from the
@@ -60,7 +60,7 @@ mod_dataset_ui <- function(id) {
         "output.show_id_column", ns = ns,
         # a table can have thousands of columns: searched on the server
         selectizeInput(
-          ns("id_column"), "Table column with the ROI ID", choices = NULL,
+          ns("id_column"), "Feature data column with the ROI ID", choices = NULL,
           options = list(placeholder = "Choose")
         )
       )
@@ -158,7 +158,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       choices$log2 <- if (demo_report) TRUE
       choices$quantity <- NULL
     })
-    # a new metadata table: the app finds its ID column again
+    # new feature metadata: the app finds its ID column again
     observeEvent(upload$metadata(), choices$metadata_column <- NULL, ignoreNULL = FALSE)
     observeEvent(upload$project(), choices$image_name <- NULL, ignoreNULL = FALSE)
     observeEvent(upload$spatialdata(), choices$image_name <- NULL, ignoreNULL = FALSE)
@@ -240,7 +240,7 @@ mod_dataset_server <- function(id, upload, column_types = reactive(list()), limi
       }
       metadata <- upload$metadata()
       if (!is.null(metadata) && !is.null(d$metadata)) {
-        # sent only when it changes, and as it is (a metadata table has few
+        # sent only when it changes, and as it is (feature metadata has few
         # columns): the dataset is built several times while saved work is
         # put back, and a list loaded from the server (server = TRUE) that
         # is sent again while the last one is still loading leaves the

@@ -12,7 +12,7 @@ test_that("feature_table() has one row per feature: the name, the uploaded colum
   ft <- feature_table(metadata_fixture_dataset())
   expect_identical(
     names(ft$table),
-    c("Feature", "Protein group (your table)", "Gene (your table)", "log2 fold change", "p-value", "Pathway", "Gene", "Protein group")
+    c("Feature", "Protein group (feature metadata)", "Gene (feature metadata)", "log2 fold change", "p-value", "Pathway", "Gene", "Protein group")
   )
   # the QuPath measurements are left out
   expect_identical(ft$features, c("Gls (P00001;P00001-2)", "Gls (P00002)", "P00003", "Vim", "Actb"))
@@ -28,7 +28,7 @@ test_that("feature_table() has one row per feature: the name, the uploaded colum
   expect_identical(ft$shown, c("Feature", "log2 fold change", "p-value", "Pathway", "Gene", "Protein group"))
 })
 
-test_that("for a wide table the feature table has the name and the uploaded columns, the ID column hidden", {
+test_that("for a wide table the Filter features table has the name and the uploaded columns, the ID column hidden", {
   path <- withr::local_tempfile(fileext = ".csv")
   writeLines(c("Name,p-value", "Vim,0.2", "Gls,0.01"), path)
   f <- function(name) test_path("fixtures", name)
@@ -45,7 +45,7 @@ test_that("feature_table_columns() keeps the table's order, with the feature nam
   expect_identical(feature_table_columns(ft, character()), "Feature")
 })
 
-test_that("the feature table follows a precursor quantity", {
+test_that("the Filter features table follows a precursor quantity", {
   ft <- feature_table(metadata_fixture_dataset("spectronaut_precursor_report.tsv", quantity = "EG.TotalQuantity (Settings)"))
   expect_identical(ft$table$`p-value`[ft$features == "Vim \u00b7 LLEGEESR/3+"], 0.03)
   expect_identical(ft$table$Gene[ft$features == "Vim \u00b7 LLEGEESR/3+"], "Vim;Vim2")

@@ -19,7 +19,7 @@ id_source_label <- function(source) {
 
 text_id_chosen <- function(source, column, n_matched, n_rois, by_hand, class_same) {
   sprintf(
-    "ROI ID %s from %s%s: %s of %s matched the table column \"%s\".",
+    "ROI ID %s from %s%s: %s of %s matched the feature data column \"%s\".",
     if (by_hand) "set by hand: taken" else "taken",
     id_source_label(source),
     if (class_same) " (the class is the same)" else "",
@@ -46,8 +46,8 @@ text_id_spatialdata_none <- function(key) {
 
 text_id_none_matched <- function(column) {
   sprintf(paste(
-    "None of the ROI IDs match the table column \"%s\". Please check the choice,",
-    "or that the table belongs to this ROI file."
+    "None of the ROI IDs match the feature data column \"%s\". Please check the choice,",
+    "or that the feature data belongs to this ROI file."
   ), column)
 }
 
@@ -57,7 +57,7 @@ text_id_none_matched <- function(column) {
 #' @noRd
 text_id_few_matched <- function(column, n_matched, n_rois) {
   sprintf(paste(
-    "Only %s of %s have a row in the table column \"%s\". Please check the column,",
+    "Only %s of %s have a row in the feature data column \"%s\". Please check the column,",
     "and whether the ROI ID is the annotation name or the annotation class."
   ), format_count(n_matched), count_text(n_rois, "ROI"), column)
 }
@@ -91,7 +91,7 @@ text_id_few_in_samples <- function(source, n_matched, n_rois) {
 
 text_id_no_table <- function(source, by_hand) {
   sprintf(
-    "ROI ID %s from %s (there is no table to match it with).",
+    "ROI ID %s from %s (there is no feature data to match it with).",
     if (by_hand) "set by hand: taken" else "taken", id_source_label(source)
   )
 }
@@ -99,15 +99,15 @@ text_id_no_table <- function(source, by_hand) {
 text_id_tie <- function(n_matched, n_rois) {
   sprintf(paste(
     "The ROI ID could be the annotation name or the annotation class: both match",
-    "the table equally well (%s of %s). Please choose which one to use."
+    "the feature data equally well (%s of %s). Please choose which one to use."
   ), format_count(n_matched), count_text(n_rois, "ROI"))
 }
 
 text_id_poor <- function(n_matched, n_rois) {
   sprintf(paste(
-    "The ROI IDs do not match the table well: at best %s of %s have a row in it.",
-    "Please choose where the ROI ID is, or check that the table belongs to this",
-    "ROI file."
+    "The ROI IDs do not match the feature data well: at best %s of %s have a row in it.",
+    "Please choose where the ROI ID is, or check that the feature data belongs to",
+    "this ROI file."
   ), format_count(n_matched), count_text(n_rois, "ROI"))
 }
 
@@ -116,7 +116,7 @@ text_id_bad_source <- function() {
 }
 
 text_id_bad_column <- function(column) {
-  sprintf("The table has no column \"%s\". Please choose another column for the ROI ID.", column)
+  sprintf("The feature data has no column \"%s\". Please choose another column for the ROI ID.", column)
 }
 
 # ---- matching ROIs and table rows ---------------------------------------------
@@ -175,7 +175,7 @@ text_duplicate_table_ids <- function(ids) {
 
 text_measurements_renamed <- function(old, new) {
   sprintf(paste(
-    "A table column has the same name as a QuPath measurement (%s), so a number",
+    "A feature data column has the same name as a QuPath measurement (%s), so a number",
     "was added to the measurement's name (e.g. %s)."
   ), format_examples(old), new[1])
 }
@@ -183,14 +183,14 @@ text_measurements_renamed <- function(old, new) {
 text_part_missing <- function(field) {
   what <- c(
     image = "the image", rois = "the ROI file", images = "the QuPath project file",
-    table = "the feature table", spatialdata = "the SpatialData file"
+    table = "the feature data", spatialdata = "the SpatialData file"
   )[[field]]
   sprintf("Something went wrong with %s. Please upload it again.", what)
 }
 
 text_no_features <- function() {
   paste(
-    "There are no features to show yet. Please add a feature table, or export",
+    "There are no features to show yet. Please add feature data, or export",
     "the ROIs from QuPath with their measurements."
   )
 }

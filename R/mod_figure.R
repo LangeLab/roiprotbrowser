@@ -31,8 +31,8 @@
 #' A click on an ROI opens a popup with its details (see [roi_summary()]);
 #' a name in its lists shows that feature, and the Figure card's header,
 #' which names the feature shown, gets a link one step back (#27). A row
-#' clicked in the feature table (#21, `show_feature`) does the same. With
-#' a filter on the feature table (`filtered`), the feature search lists
+#' clicked in the Filter features table (#21, `show_feature`) does the same. With
+#' a filter on the Filter features table (`filtered`), the feature search lists
 #' only the features that pass, and the feature shown.
 #'
 #' @param id Module ID.
@@ -54,7 +54,7 @@
 #'   `zoom_image_only()`); the figure carries it (`zoom_image`) for the
 #'   browser.
 #' @param show_feature A reactive with a feature to show, picked elsewhere
-#'   (a row of the feature table, `mod_feature_table_server()`), as
+#'   (a row of the Filter features table, `mod_feature_table_server()`), as
 #'   `list(feature, n)` (`n` counts the picks, so the same feature picked
 #'   again counts too); or `NULL`.
 #' @param filtered A reactive with the features that pass the feature
@@ -383,7 +383,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     title_feature <- title_field("legend_title", "legend_italic", feature)
 
     # ---- the marker: a second feature (#39) ----
-    # its own search over every feature (the feature table's filter does not
+    # its own search over every feature (the Filter features table's filter does not
     # narrow it), with no marker as long as it is empty. The list is sent
     # again only when the features change; the feature picked stays (also
     # renamed, as for the feature). While the list is on its way with a
@@ -814,7 +814,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     drawn <- character() # the feature of each drawing, NA for none (for the tests)
     # what the figure is drawn from; it is drawn again only when one of
     # them changes. Sending the feature list again with the same feature
-    # (e.g. for the feature table's filter, #21) empties the feature field
+    # (e.g. for the Filter features table's filter, #21) empties the feature field
     # for a moment and then gives back the same settings: no new drawing.
     # While a feature is on its way (see feature()), they cannot be had, so
     # nothing is drawn in between (#35)
@@ -882,7 +882,7 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       removeModal()
       jump_to(input$details_feature)
     })
-    # a row clicked in the feature table (#21): the same, with the same way back
+    # a row clicked in the Filter features table (#21): the same, with the same way back
     observeEvent(show_feature(), jump_to(show_feature()$feature))
     # (the list is sent again with the clicked name, and may be empty for a
     # moment on the way: that is not another pick)
