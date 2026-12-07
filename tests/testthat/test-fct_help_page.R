@@ -14,7 +14,7 @@ test_that("the help page has the QuPath export steps, the downsample rule and th
                  "Image in the QuPath project", "only changes the scale; it does not normalize",
                  # the Spectronaut report: the columns it needs, and how samples find their ROI
                  "PG.ProteinGroups", "one <code>PG.Quantity</code> column per sample", "tab-separated",
-                 "must contain its QuPath ROI name", "Feature names from", "Show log2 values",
+                 "must include its ROI name (or class)", "Feature names from", "Show log2 values",
                  # a precursor report, and the choice of quantity (#33)
                  "one row per precursor and run", "<code>R.FileName</code>", "<strong>Quantity</strong>",
                  sprintf("the limit is %s MB", upload_limits()$table_mb),
@@ -168,14 +168,14 @@ test_that("the help pages explain global and phospho in one feature data file, a
   section <- regmatches(help, regexpr("(?s)<h2[^>]*>7\\. Global and phospho.*?</details>", help, perl = TRUE))
   expect_length(section, 1)
   for (text in c(
-    # the three columns, and the one line of R for the normalized one
+    # the three columns, and how the normalized one is made
     "<code>Vim</code>", "<code>Vim_S72</code>", "<code>Vim_S72_norm</code>",
-    "log2(table$Vim_S72) - log2(table$Vim)",
-    # not detected: empty, not imputed; one scale; the ROI names; depth
-    "Leave sites that were not detected empty", "impute", "same scale", "works only for a Spectronaut report",
-    "rename the samples to the ROI names", "number of sites detected per ROI",
-    # the feature metadata's Type and Gene, and the marker in the app
-    "<code>Type</code>", "<code>Gene</code>", "Second feature</strong>"
+    "log2(site) - log2(protein)",
+    # not detected: empty, not imputed; one scale; the ROI names
+    "Leave sites that were not detected empty", "impute", "same scale",
+    "Rename the samples of both tables to the QuPath ROI names",
+    # the marker in the app
+    "Second feature</strong>"
   )) {
     expect_match(section, text, fixed = TRUE, label = text)
   }
@@ -206,7 +206,7 @@ test_that("Prepare your files links its own sections 4 to 7 where it names them,
   # on the page itself: "section N", with no tab
   links <- regmatches(help, gregexpr("<a href=\"#\" data-roiprot-section=\"[a-z-]+\">section [0-9]</a>", help))[[1]]
   expect_identical(sub(".*\">(section [0-9])</a>$", "\\1", links),
-                   c("section 5", "section 6", "section 7", "section 4", "section 6", "section 5"))
+                   c("section 5", "section 6", "section 7", "section 4", "section 5"))
   expect_no_match(help, "data-roiprot-tab=\"help\"", fixed = TRUE)
   # no "section N" left as plain text, outside a link
   expect_no_match(gsub("<a [^>]*>section [0-9]</a>", "", help), "section [0-9]")
@@ -215,7 +215,7 @@ test_that("Prepare your files links its own sections 4 to 7 where it names them,
   numbers <- stats::setNames(sub(".*>([0-9])$", "\\1", ids), sub(".*id=\"([a-z-]+)\".*", "\\1", ids))
   expect_identical(numbers, c("feature-data" = "4", spatialdata = "5", "feature-metadata" = "6", "second-feature" = "7"))
   every <- regmatches(paste(help, guide), gregexpr("data-roiprot-section=\"[a-z-]+\"[^>]*>[^<]*section [0-9]", paste(help, guide)))[[1]]
-  expect_length(every, 8)
+  expect_length(every, 7)
   expect_identical(unname(numbers[sub(".*section=\"([a-z-]+)\".*", "\\1", every)]), sub(".*section ([0-9])$", "\\1", every))
 })
 
@@ -274,15 +274,16 @@ test_that("the help pages use the app's words, and say exactly how a sample find
   help <- as.character(help_page())
   # how a Spectronaut sample finds its ROI: the rule of table_id_match(), and
   # its box beside Option B (not beside Option A, where IDs match exactly)
-  for (text in c("no letter or digit just before or after it", "<strong>Upper and lower case don",
-                 "A name inside a longer one found doesn", "the sample goes with neither",
-                 "<code>[1] run_tumor_1_slot3.d.PG.Quantity</code> gives <code>run_tumor_1_slot3</code>")) {
+  for (text in c("with <code>_</code>, <code>-</code>, <code>.</code> or a space on each side", "upper and lower case don",
+                 "Use one ROI name per sample", "Samples that match no ROI are listed",
+                 "<code>[1] run_tumor_1_slot3.d.PG.Quantity</code> → <code>run_tumor_1_slot3</code>",
+                 "no separator before it", "two ROI names: matches neither")) {
     expect_match(help, text, fixed = TRUE, label = text)
   }
   option_a <- regmatches(help, regexpr("(?s)>Option A: your own table</h3>.*?</div>", help, perl = TRUE))
   expect_no_match(option_a, "roiprot-aside", fixed = TRUE)
   option_b <- regmatches(help, regexpr("(?s)>Option B: a Spectronaut report</h3>.*?</aside>", help, perl = TRUE))
-  expect_match(option_b, "Which sample goes with ROI <code>tumor_1</code>?", fixed = TRUE)
+  expect_match(option_b, "ROI <code>tumor_1</code>: which samples match?", fixed = TRUE)
   # the QuPath checklist is beside "What the app found", not "Size limits"
   found <- regmatches(help, regexpr("(?s)>What the app found</h2>.*?</aside>", help, perl = TRUE))
   expect_match(found, ">Before you upload QuPath files</h4>", fixed = TRUE)

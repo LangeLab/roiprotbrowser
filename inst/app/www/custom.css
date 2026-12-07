@@ -538,6 +538,13 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
   font-size: 0.82rem;
   color: var(--bs-secondary-color);
 }
+/* the ROI name inside a sample's name */
+.roiprot-match code mark {
+  padding: 0 0.1em;
+  border-radius: 3px;
+  color: inherit;
+  background: color-mix(in srgb, var(--bs-purple) 25%, transparent);
+}
 
 /* ROI names in QuPath, joined to the rows of the table */
 .roiprot-link-ids {
@@ -725,7 +732,21 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
   .roiprot-row-beside > .roiprot-aside > .roiprot-box {
     flex: 1;
   }
-}/* the screenshots: a line of their own across the whole row (text and
+}
+/* "Size limits": the Troubleshooting box ends level with the table (only
+   while the box is beside the text) */
+@media (min-width: 993px) {
+  .roiprot-row-level {
+    align-items: stretch;
+  }
+  .roiprot-row-level > .roiprot-aside > .roiprot-box {
+    flex: 1;
+  }
+  .roiprot-row-level > .roiprot-main > table:last-child {
+    margin-bottom: 0;
+  }
+}
+/* the screenshots: a line of their own across the whole row (text and
    boxes), so they are shown big enough to read; never larger than the PNG */
 .roiprot-shots {
   grid-column: 1 / -1;

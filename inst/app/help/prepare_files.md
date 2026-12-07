@@ -33,8 +33,11 @@
   starts level with its first line of text. Section 4 is two rows: the
   intro and Option A, with no box, then Option B, with its box (how a
   sample finds its ROI) beside it.
-  After the sections, "What the app found" and "Size limits" are one
-  row, with the two boxes beside them, so no gap is left under the text.
+  After the sections, "What the app found" is a row with the QuPath
+  checklist beside it, and "Size limits" a row with the Troubleshooting
+  box beside it, so each box starts level with its heading. With
+  class="roiprot-row roiprot-row-level" (Size limits), the box also
+  ends level with the table.
   A Markdown list in <div class="roiprot-spaced"> (blank lines around
   it) has space between its items.
   With class="roiprot-row roiprot-row-fill" (section 1), the numbered
@@ -251,20 +254,20 @@ Upload it as it is, as a tab-separated `.tsv` or `.txt` file. The app recognizes
 
 **Several quantities?** Choose the one that colors the ROIs under **Quantity**, below your files.
 
-**Name your samples after your ROIs.** Each sample's name must contain its QuPath ROI name (or class), as a whole piece: no letter or digit just before or after it. The sample's name drops the number, the quantity and the file ending: `[1] run_tumor_1_slot3.d.PG.Quantity` gives `run_tumor_1_slot3`. **Upper and lower case don't matter.** A name inside a longer one found doesn't count, and with two ROI names, the sample goes with neither. **What the app found** lists the samples to check.
+**Name your samples after your ROIs.** Each sample's name must include its ROI name (or class), with `_`, `-`, `.` or a space on each side. For ROI `tumor_1`, `run_tumor_1_slot3` works. Use one ROI name per sample; upper and lower case don't matter. The sample's name is the column name without the number, the file ending and the quantity: `[1] run_tumor_1_slot3.d.PG.Quantity` → `run_tumor_1_slot3`. Samples that match no ROI are listed under **What the app found**.
 
 **Names and values.** Gene names come first; switch under **Feature names from**. `NaN` and `Filtered` are missing values. The app does not normalize the values: for normalized values, choose **cross-run normalization** in Spectronaut before you export. **Show log2 values** only changes the scale; it does not normalize. Checking that the values suit your question is your responsibility.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
 <div class="roiprot-box-label">Examples</div>
-<h4>Which sample goes with ROI <code>tumor_1</code>?</h4>
-<div class="roiprot-match roiprot-yes"><code>tumor_1</code><span class="roiprot-match-why">the same name: the simplest</span></div>
-<div class="roiprot-match roiprot-yes"><code>run_tumor_1_slot3</code><span class="roiprot-match-why"><code>_</code> before and after <code>tumor_1</code></span></div>
-<div class="roiprot-match roiprot-yes"><code>RUN-Tumor_1</code><span class="roiprot-match-why">case doesn't matter, and <code>-</code> is fine</span></div>
-<div class="roiprot-match roiprot-no"><code>run_tumor_10_slot3</code><span class="roiprot-match-why">a <code>0</code> follows: that's <code>tumor_10</code></span></div>
-<div class="roiprot-match roiprot-no"><code>run_tumor_1_tumor_2</code><span class="roiprot-match-why">two ROI names: goes with neither, and is listed</span></div>
-<p class="roiprot-box-note">Just before and after the ROI name: the start or end of the sample's name, or anything but a letter or digit.</p>
+<h4>ROI <code>tumor_1</code>: which samples match?</h4>
+<div class="roiprot-match roiprot-yes"><code>run_<mark>tumor_1</mark>_slot3</code><span class="roiprot-match-why"><code>_</code> on each side</span></div>
+<div class="roiprot-match roiprot-yes"><code>run-<mark>tumor_1</mark>-slot3</code><span class="roiprot-match-why"><code>-</code> on each side</span></div>
+<div class="roiprot-match roiprot-yes"><code><mark>tumor_1</mark></code><span class="roiprot-match-why">exactly the ROI name</span></div>
+<div class="roiprot-match roiprot-no"><code>run<mark>tumor_1</mark>_slot3</code><span class="roiprot-match-why">no separator before it</span></div>
+<div class="roiprot-match roiprot-no"><code>run_tumor_10_slot3</code><span class="roiprot-match-why">that's ROI <code>tumor_10</code></span></div>
+<div class="roiprot-match roiprot-no"><code>run_tumor_1_tumor_2</code><span class="roiprot-match-why">two ROI names: matches neither</span></div>
 </div>
 </aside></div>
 </details>
@@ -375,7 +378,7 @@ write.csv(results, "limma_results.csv")
 <summary><h2 id="second-feature">7. Global and phospho from the same ROIs</h2><span class="roiprot-section-gist">Proteins and phosphosites in one feature data file, with each site on its own or normalized to its protein, to show a protein and its site on one figure.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
-Measured the same ROIs with global proteomics and phosphoproteomics? Put both in **one feature data file** (your own table, Option A in <a href="#" data-roiprot-section="feature-data">section 4</a>), one row per ROI, with one column each for **the protein** (e.g. `Vim`), **the site** (e.g. `Vim_S72`) and, optionally, **the site normalized to its protein** (e.g. `Vim_S72_norm`): how much the site changes beyond what its protein's amount explains.
+Measured the same ROIs with global proteomics and phosphoproteomics? Put both in **one feature data file** (Option A in <a href="#" data-roiprot-section="feature-data">section 4</a>), one row per ROI, with a column for **the protein** (e.g. `Vim`), **the site** (e.g. `Vim_S72`) and, optionally, **the site normalized to its protein** (e.g. `Vim_S72_norm`, as `log2(site) - log2(protein)`).
 
 | ROI | Vim | Vim_S72 | Vim_S72_norm |
 | --- | --- | --- | --- |
@@ -383,27 +386,10 @@ Measured the same ROIs with global proteomics and phosphoproteomics? Put both in
 | Middle_2 | 20.9 | 15.9 | -5.0 |
 | Edge_1 | 22.0 | | |
 
-**The normalized column**, in R, from the values as measured (already log2? then it's `table$Vim_S72 - table$Vim`):
+- **Leave sites that were not detected empty**; don't impute them.
+- **Proteins and sites on the same scale**, e.g. all log2.
 
-```r
-table$Vim_S72_norm <- log2(table$Vim_S72) - log2(table$Vim)
-```
-
-**Optional: center it on 0.** From separate runs, the normalized values have no fixed zero (they can all be below 0, as above). To put the middle ROI at 0, subtract the median:
-
-```r
-table$Vim_S72_norm <- table$Vim_S72_norm - median(table$Vim_S72_norm, na.rm = TRUE)
-```
-
-**Good to know:**
-
-- **Leave sites that were not detected empty**; don't impute them. A missing site can mean the ROI was measured less deeply, not that there's no phosphorylation.
-- **Proteins and sites on the same scale**, e.g. all log2. **Show log2 values** works only for a Spectronaut report or a SpatialData file, so put the log2 values in your table yourself.
-- **The ROI column has the QuPath ROI names**: rename the samples to the ROI names before you join the two tables.
-- **Optional: the number of sites detected per ROI** (e.g. `n_sites`), to check how deeply each ROI was measured.
-- **In the feature metadata** (<a href="#" data-roiprot-section="feature-metadata">section 6</a>), a `Type` column (protein or phosphosite) and a `Gene` column let you filter.
-
-**In the app:** pick the protein under **View › Feature**, and the site or the normalized site under **Style › Second feature**: it's drawn inside each ROI where it has a value. Its colors are viridis, or blue to red with 0 in the middle when the values are on both sides of 0. Hover over or click an ROI for both values. In a batch export, every figure has the same second feature.
+**In the app:** pick the protein under **View › Feature** and the site under **Style › Second feature**: it's drawn inside each ROI. Hover over or click an ROI for both values.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -411,10 +397,8 @@ table$Vim_S72_norm <- table$Vim_S72_norm - median(table$Vim_S72_norm, na.rm = TR
 <h4>From global and phospho to one figure</h4>
 <ol class="roiprot-flow">
 <li>Rename the samples of both tables to the QuPath ROI names.</li>
-<li>Join the two tables by ROI, leaving sites empty where they were not detected.</li>
-<li>Optional: add the normalized column: <code>log2(site) - log2(protein)</code>.</li>
+<li>Join the two tables by ROI.</li>
 <li>Upload the joined table under <strong>Feature data</strong>.</li>
-<li>Pick the protein under <strong>View › Feature</strong>, and the site, or the normalized site, under <strong>Style › Second feature</strong>.</li>
 </ol>
 </div>
 </aside></div>
@@ -437,6 +421,23 @@ After you upload, **What the app found** (under the figure) says what it noticed
 
 </div>
 
+</div><aside class="roiprot-aside">
+<div class="roiprot-box">
+<div class="roiprot-box-label">Checklist</div>
+<h4>Before you upload QuPath files</h4>
+<ul class="roiprot-check roiprot-check-tick">
+<li><label><input type="checkbox" autocomplete="off">Annotations and detections hidden in the image</label></li>
+<li><label><input type="checkbox" autocomplete="off">Nothing selected when exporting the image</label></li>
+<li><label><input type="checkbox" autocomplete="off"><code>project.qpproj</code> at hand, or the downsample factor written down</label></li>
+<li><label><input type="checkbox" autocomplete="off">GeoJSON: all or selected annotations, as a FeatureCollection</label></li>
+<li><label><input type="checkbox" autocomplete="off">ROI names (or classes) match the IDs in the feature data</label></li>
+</ul>
+<p class="roiprot-box-note">Ready? <a href="#" data-roiprot-upload="image">Go to upload</a> · SpatialData? See its checklist in <a href="#" data-roiprot-section="spatialdata">section 5</a></p>
+</div>
+</aside></div>
+
+<div class="roiprot-row roiprot-row-level"><div class="roiprot-main">
+
 ## Size limits
 
 Larger files are stopped before they're sent.
@@ -453,18 +454,6 @@ Larger files are stopped before they're sent.
 | Saved settings or style | {{settings_mb}} MB |
 
 </div><aside class="roiprot-aside">
-<div class="roiprot-box">
-<div class="roiprot-box-label">Checklist</div>
-<h4>Before you upload QuPath files</h4>
-<ul class="roiprot-check roiprot-check-tick">
-<li><label><input type="checkbox" autocomplete="off">Annotations and detections hidden in the image</label></li>
-<li><label><input type="checkbox" autocomplete="off">Nothing selected when exporting the image</label></li>
-<li><label><input type="checkbox" autocomplete="off"><code>project.qpproj</code> at hand, or the downsample factor written down</label></li>
-<li><label><input type="checkbox" autocomplete="off">GeoJSON: all or selected annotations, as a FeatureCollection</label></li>
-<li><label><input type="checkbox" autocomplete="off">ROI names (or classes) match the IDs in the feature data</label></li>
-</ul>
-<p class="roiprot-box-note">Ready? <a href="#" data-roiprot-upload="image">Go to upload</a> · SpatialData? See its checklist in <a href="#" data-roiprot-section="spatialdata">section 5</a></p>
-</div>
 <div class="roiprot-box">
 <div class="roiprot-box-label">Troubleshooting</div>
 <h4>Something looks off?</h4>
