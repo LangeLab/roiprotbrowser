@@ -19,7 +19,7 @@ test_that("the help page has the QuPath export steps, the downsample rule and th
                  "one row per precursor and run", "<code>R.FileName</code>", "<strong>Quantity</strong>",
                  sprintf("the limit is %s MB", upload_limits()$table_mb),
                  # the values are not normalized by the app: that is chosen in Spectronaut
-                 "does not normalize them", "cross-run normalization", "is your responsibility")) {
+                 "does not normalize the values", "cross-run normalization", "is your responsibility")) {
     expect_match(page, step, fixed = TRUE, label = step)
   }
 })

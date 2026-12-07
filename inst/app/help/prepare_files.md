@@ -31,8 +31,12 @@
   Keep the id when you change the heading.
   A section's box
   starts level with its first line of text. Section 4 is two rows: the
-  intro and Option A, with no box, then Option B, with both boxes (how a
-  sample finds its ROI, and the workflow) beside it.
+  intro and Option A, with no box, then Option B, with its box (how a
+  sample finds its ROI) beside it.
+  After the sections, "What the app found" and "Size limits" are one
+  row, with the two boxes beside them, so no gap is left under the text.
+  A Markdown list in <div class="roiprot-spaced"> (blank lines around
+  it) has space between its items.
   With class="roiprot-row roiprot-row-fill" (section 1), the numbered
   steps spread out so the last one ends level with the box beside them.
   With class="roiprot-row roiprot-row-beside" (section 2), the box
@@ -234,37 +238,22 @@ Two options: your own table, or a Spectronaut report straight out of Spectronaut
 
 ### Option B: a Spectronaut report
 
-Upload it as it is, no need to change anything. The app recognizes it and flips it around, so each sample becomes a row.
+Upload it as it is, as a tab-separated `.tsv` or `.txt` file. The app recognizes it and flips it around, so each sample becomes a row.
 
-**The format:** a Spectronaut report, as a tab-separated text file (`.tsv` or `.txt`). The protein report is the simplest, with **one row per protein** and these columns:
-
-- `PG.ProteinGroups` (needed);
-- **one `PG.Quantity` column per sample** (needed), named like `[1] run_tumor_1.d.PG.Quantity`;
-- `PG.Genes` and `PG.ProteinNames` (optional, for nicer feature names). Other columns are ignored.
+**The protein report** is the simplest: one row per protein, with `PG.ProteinGroups` and **one `PG.Quantity` column per sample**, e.g. `[1] run_tumor_1.d.PG.Quantity`. `PG.Genes` and `PG.ProteinNames` are optional, for nicer feature names; other columns are ignored.
 
 | PG.ProteinGroups | PG.Genes | [1] run_tumor_1.d.PG.Quantity | [2] run_tumor_2.d.PG.Quantity |
 | --- | --- | --- | --- |
 | P20152 | Vim | 1520.3 | 980.1 |
 | Q9Z0X1 | Aifm1 | NaN | 210.7 |
 
-**A precursor or peptide report works too.** Either with one quantity column per sample, as above, or with **one row per precursor and run**: the run in `R.FileName` (needed), and the quantities as columns, e.g. `PG.Quantity` and `EG.TotalQuantity (Settings)`. A precursor is named by its gene, sequence and charge, e.g. `Vim · LLEGEESR/2+`; a peptide by its gene and sequence. These reports are large: the limit is {{table_mb}} MB.
+**Precursor, peptide and PTM site reports work too**, with one quantity column per sample, or with **one row per precursor and run** (the run in `R.FileName`). Sites are named by gene and site, e.g. `Stat1 Y701`; for gene names, add `PG.Genes` to the report in Spectronaut. Probability cutoffs and modifications are set in Spectronaut. These reports are large: the limit is {{table_mb}} MB.
 
-**A PTM site report works too** (e.g. phosphosites), in either layout: one `PTM.Quantity` column per sample, or one row per site and run, with `R.FileName`. Each site is a feature, named by its gene and site, e.g. `Stat1 Y701`, with its multiplicity when the site was seen multiply modified, e.g. `Stat1 S727 M2`. Spectronaut's default PTM report has no gene names, so the sites are named by their protein, e.g. `P42225 Y701`; for gene names, add `PG.Genes` to the report in Spectronaut. The sites are used as exported: the localization probability cutoff, and which modifications are in the report, are set in Spectronaut.
+**Several quantities?** Choose the one that colors the ROIs under **Quantity**, below your files.
 
-**Several quantities?** If the report has more than one (e.g. `PG.Quantity` for proteins and `EG.TotalQuantity (Settings)` for precursors, or `PG.IBAQ`), choose the one that colors the ROIs with **Quantity**, below your files. `PG.Quantity` is shown first; in a PTM report, `PTM.Quantity`.
+**Name your samples after your ROIs.** Each sample's name must contain its QuPath ROI name (or class), as a whole piece: no letter or digit just before or after it. The sample's name drops the number, the quantity and the file ending: `[1] run_tumor_1_slot3.d.PG.Quantity` gives `run_tumor_1_slot3`. **Upper and lower case don't matter.** A name inside a longer one found doesn't count, and with two ROI names, the sample goes with neither. **What the app found** lists the samples to check.
 
-**Name your samples after your ROIs.** Each sample's name must contain its QuPath ROI name (or class, if that's the ROI ID), as a whole piece. The sample's name is its column name without the number in brackets, the quantity and the raw file's ending (e.g. `.d` or `.raw`): `[1] run_tumor_1_slot3.d.PG.Quantity` gives `run_tumor_1_slot3`. In a report with one row per run, it's the run in `R.FileName`, without that ending. The rule:
-
-- **The whole ROI name, with no letter or digit just before or after it.** The start or end of the sample's name, `_`, `-`, `.` or a space are all fine. `tumor_1` is found in `run_tumor_1_slot3`, but not in `run_tumor_10_slot3` (a `0` follows) or `run_xtumor_1` (an `x` comes before).
-- **Upper and lower case don't matter.**
-- **A name inside a longer one found doesn't count:** with the ROIs `tumor` and `tumor_1`, the sample `run_tumor_1` goes with `tumor_1`.
-- **Two ROI names in one sample** (e.g. `run_tumor_1_tumor_2`): the sample goes with neither.
-
-**What the app found** lists the samples that match no ROI or two, and the ROIs found in two samples (the first sample is used), so you can check them.
-
-**Good to know:** gene names are used as feature names at first. You can switch to protein groups or protein names with **Feature names from**, below your files. Tick **Show log2 values** to see the values as log2. `NaN` and `Filtered` are missing values.
-
-**Normalization is up to you.** The app shows the values as they are in the report and does not normalize them. For normalized values, choose **cross-run normalization** in Spectronaut before you export the report. **Show log2 values** only changes the scale; it does not normalize, and the lists you get when you click an ROI compare the values as they are. Checking that the values suit your question is your responsibility.
+**Names and values.** Gene names come first; switch under **Feature names from**. `NaN` and `Filtered` are missing values. The app does not normalize the values: for normalized values, choose **cross-run normalization** in Spectronaut before you export. **Show log2 values** only changes the scale; it does not normalize. Checking that the values suit your question is your responsibility.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -277,17 +266,6 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 <div class="roiprot-match roiprot-no"><code>run_tumor_1_tumor_2</code><span class="roiprot-match-why">two ROI names: goes with neither, and is listed</span></div>
 <p class="roiprot-box-note">Just before and after the ROI name: the start or end of the sample's name, or anything but a letter or digit.</p>
 </div>
-<div class="roiprot-box">
-<div class="roiprot-box-label">Example workflow</div>
-<h4>From Spectronaut to a figure</h4>
-<ol class="roiprot-flow">
-<li>In Spectronaut, choose cross-run normalization if you want normalized values, then export the protein report as a <code>.tsv</code>.</li>
-<li>Upload it under <strong>Feature data</strong>, as it is, with your other files.</li>
-<li>Check <strong>What the app found</strong>: samples that match no ROI, or two, are listed there.</li>
-<li>Gene names are used at first. Prefer protein groups or protein names? Switch under <strong>Feature names from</strong>.</li>
-<li>Type a name in <strong>View › Feature</strong> to see it on the map. Tick <strong>Show log2 values</strong> if you want log2.</li>
-</ol>
-</div>
 </aside></div>
 </details>
 
@@ -295,22 +273,17 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 <summary><h2 id="spatialdata">5. Or: a SpatialData file</h2><span class="roiprot-section-gist">Instead of the four files: a <code>.zarr</code> folder, zipped, with an image, ROI shapes and a table.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
-If your data is a <a href="https://spatialdata.scverse.org" target="_blank" rel="noopener">SpatialData</a> object, the app can read it as it is. Above the upload fields, choose **SpatialData** and upload the `.zarr` folder, zipped (the whole folder, as one zip).
+If your data is a <a href="https://spatialdata.scverse.org" target="_blank" rel="noopener">SpatialData</a> object, the app can read it as it is. Above the upload fields, choose **SpatialData** and upload the whole `.zarr` folder, zipped as one file.
 
-**It needs all three:**
-
-- **an image** (any number of resolution levels);
-- **ROI shapes**: polygons, or circles (a center and a radius);
-- **a table with one row per ROI, linked to the shapes**: in SpatialData, the table's *region* is the shapes' name, and its *instance key* is the column with the ROI IDs. The values are the table's matrix, plus its other columns (numbers or categories).
+**It needs** an image, ROI shapes (polygons or circles), and a table with one row per ROI, linked to the shapes: the table's *region* is the shapes' name, and its *instance key* is the column with the ROI IDs. The values are the table's matrix, plus its other columns.
 
 **What the app reads:**
 
-- **The sharpest image level** up to {{image_pixels_million}} million pixels; the other levels are not unzipped.
-- **Grey or color images** (1 or 3 channels) as they are. Any other number of channels (e.g. fluorescence): the first channel, in grey.
-- **Several images?** The first is shown; choose another under **Image in the SpatialData file**.
-- **The image and the ROIs are lined up** by the file's transforms (scale and translation). Rotated images or shapes can't be shown yet.
-- **The pixel size**, for the scale bar, when the coordinate system's unit is a length (e.g. micrometer). Otherwise, type it under **Type the pixel size**.
-- **The values as they are.** **Show log2 values**, below your files, shows the matrix as log2(value + **Pseudo count**). The pseudo count is 1 at first, so a 0 stays 0 rather than missing; set it to suit your data. The table's other columns (e.g. an area) and your file are not changed.
+- **The sharpest image level** up to {{image_pixels_million}} million pixels. Grey or color images as they are; with other channels (e.g. fluorescence), the first one, in grey.
+- **Several images?** Choose one under **Image in the SpatialData file**.
+- **The image and the ROIs lined up** by the file's scale and translation. Rotations can't be shown yet.
+- **The pixel size**, when the unit is a length (e.g. micrometer). Otherwise, type it under **Type the pixel size**.
+- **The values as they are.** **Show log2 values** shows log2(value + **Pseudo count**); the pseudo count is 1 at first, so a 0 stays 0.
 
 **Too large?** The limit is {{spatialdata_mb}} MB. Keep only what the app needs, in Python:
 
@@ -325,7 +298,7 @@ small = sd.SpatialData(
 small.write("small.zarr")
 ```
 
-Whole-slide images with very large levels may still be too big: save the image with smaller levels, or save a downsampled copy of it.
+Still too big? Save the image with smaller levels, or a downsampled copy.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -340,17 +313,6 @@ Whole-slide images with very large levels may still be too big: save the image w
 </ul>
 <p class="roiprot-box-note">Ready? <a href="#" data-roiprot-upload="spatialdata">Go to upload</a></p>
 </div>
-<div class="roiprot-box">
-<div class="roiprot-box-label">Example workflow</div>
-<h4>From SpatialData to a figure</h4>
-<ol class="roiprot-flow">
-<li>Zip the whole <code>.zarr</code> folder.</li>
-<li>Above the upload fields, choose <strong>SpatialData</strong> and upload the zip.</li>
-<li>Check <strong>What the app found</strong>: the image level shown, the ROIs without a table row, the pixel size.</li>
-<li>No scale bar? Type the pixel size of the full-size image.</li>
-<li>Type a name in <strong>View › Feature</strong> to see it on the map. Tick <strong>Show log2 values</strong> if you want log2, and set the pseudo count.</li>
-</ol>
-</div>
 </aside></div>
 </details>
 
@@ -358,14 +320,11 @@ Whole-slide images with very large levels may still be too big: save the image w
 <summary><h2 id="feature-metadata">6. Optional: feature metadata</h2><span class="roiprot-section-gist">Results of your own analysis, one row per feature (e.g. p-values), to filter the features and export the significant ones.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
-The feature metadata holds **the results of your own analysis**, one row per feature: e.g. a p-value, an adjusted p-value, a fold change or a pathway for each protein. Upload it under **Feature metadata**, below **Feature data**. The app computes nothing: it shows your values, and lets you sort and filter the features by them.
+The feature metadata holds **the results of your own analysis**, one row per feature: e.g. a p-value, a fold change or a pathway for each protein. Upload it under **Feature metadata**. The app computes nothing: it shows your values, and lets you sort and filter the features by them.
 
-**The format:**
-
-- **CSV or TSV**, **one row per feature**, any columns (numbers or text).
-- **One column with the feature names**, the same as in your feature data. For a Spectronaut report, genes, protein groups or protein names all work, whatever **Feature names from** shows. The app finds this column itself and says which one under **What the app found**; change it with **Feature metadata column with the feature names**.
-- Upper and lower case and extra spaces don't matter. Rows that match no feature are listed, so you can check them.
-- **A peptide or precursor report?** One row per protein group is enough: each peptide or precursor gets the row of its protein group.
+- **CSV or TSV**, **one row per feature**, any columns.
+- **One column with the feature names**, as in your feature data (for a Spectronaut report: genes, protein groups or protein names). The app finds it and says which under **What the app found**; change it with **Feature metadata column with the feature names**. Case and extra spaces don't matter; rows that match no feature are listed.
+- **A peptide or precursor report?** One row per protein group is enough.
 
 | Protein group | Gene | logFC | adj.P.Val | Pathway |
 | --- | --- | --- | --- | --- |
@@ -379,12 +338,12 @@ results <- limma::topTable(fit, coef = 2, number = Inf)
 write.csv(results, "limma_results.csv")
 ```
 
-- **`coef = 2`** is the comparison: the second column of the design matrix, which for two groups (`~ group`) is the difference between them. **Another design?** With more groups, a paired or interaction design, or a contrast of your own (`makeContrasts()`, then `contrasts.fit()`), the coefficients are numbered differently: give the `coef` of the comparison you want, and see the <a href="https://bioconductor.org/packages/release/bioc/vignettes/limma/inst/doc/usersguide.pdf" target="_blank" rel="noopener">limma User&rsquo;s Guide</a> (PDF) for the design that matches yours.
-- **`number = Inf`**: otherwise `topTable()` gives only the top 10 rows.
-- **`write.csv()`** keeps the row names (your protein IDs) as the first column, and the app finds it. With `write.table()`, add `col.names = NA`: otherwise the column names shift by one.
-- **Several comparisons?** Put them side by side in one file (e.g. `logFC_tumor`, `adj.P.Val_tumor`, `logFC_stroma`): one feature metadata file is used at a time.
+- **`coef = 2`** is the difference between the two groups. **Another design?** With more groups, a paired design or contrasts of your own, give the `coef` of the comparison you want; see the <a href="https://bioconductor.org/packages/release/bioc/vignettes/limma/inst/doc/usersguide.pdf" target="_blank" rel="noopener">limma User&rsquo;s Guide</a> (PDF).
+- **`number = Inf`**: otherwise only the top 10 rows.
+- **`write.csv()`** keeps your protein IDs as the first column. With `write.table()`, add `col.names = NA`.
+- **Several comparisons?** Put them side by side in one file (e.g. `logFC_tumor`, `logFC_stroma`).
 
-**In the app:** **Filter features** opens on the right of the figure, with a table: one row per feature and your columns. Sort it, search it, and click a row to see that feature on the map. Under **Filter by**, keep the features below or above a value, or **further from 0 than** a value (e.g. a fold change further from 0 than 1: up and down at once), or with some values of a text column. **Add the filtered features to the batch export** makes one figure each in the zip, and **Download the filtered features** gives the rows as shown, with all your columns. The table and the filter are saved with your work.
+**In the app:** **Filter features**, on the right of the figure, lists your rows: sort, search, and click one to see it on the map. Filter by a value (below, above, or **further from 0 than**: a fold change up and down at once) or by text. Then add the filtered features to the batch export, or download them. The table and the filter are saved with your work.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -416,11 +375,7 @@ write.csv(results, "limma_results.csv")
 <summary><h2 id="second-feature">7. Global and phospho from the same ROIs</h2><span class="roiprot-section-gist">Proteins and phosphosites in one feature data file, with each site on its own or normalized to its protein, to show a protein and its site on one figure.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
-Measured the same ROIs with global proteomics and phosphoproteomics? Put both in **one feature data file** (your own table, Option A in <a href="#" data-roiprot-section="feature-data">section 4</a>): one row per ROI, and **one column each**, with names that tell them apart:
-
-- **the protein**, e.g. `Vim`;
-- **the site**, e.g. `Vim_S72`;
-- **the site normalized to its protein** (optional), e.g. `Vim_S72_norm`: how much the site changes beyond what its protein's amount explains. This is the usual way to put phospho and global data together.
+Measured the same ROIs with global proteomics and phosphoproteomics? Put both in **one feature data file** (your own table, Option A in <a href="#" data-roiprot-section="feature-data">section 4</a>), one row per ROI, with one column each for **the protein** (e.g. `Vim`), **the site** (e.g. `Vim_S72`) and, optionally, **the site normalized to its protein** (e.g. `Vim_S72_norm`): how much the site changes beyond what its protein's amount explains.
 
 | ROI | Vim | Vim_S72 | Vim_S72_norm |
 | --- | --- | --- | --- |
@@ -428,15 +383,13 @@ Measured the same ROIs with global proteomics and phosphoproteomics? Put both in
 | Middle_2 | 20.9 | 15.9 | -5.0 |
 | Edge_1 | 22.0 | | |
 
-**The normalized column**, in R, from the values as measured:
+**The normalized column**, in R, from the values as measured (already log2? then it's `table$Vim_S72 - table$Vim`):
 
 ```r
 table$Vim_S72_norm <- log2(table$Vim_S72) - log2(table$Vim)
 ```
 
-Already log2? Then it's `table$Vim_S72 - table$Vim`.
-
-**Optional: center it on 0.** If the site and the protein come from separate runs, the normalized values have no fixed zero (they can all be below 0, as above): only the differences between ROIs matter. To put the middle ROI at 0, subtract the median:
+**Optional: center it on 0.** From separate runs, the normalized values have no fixed zero (they can all be below 0, as above). To put the middle ROI at 0, subtract the median:
 
 ```r
 table$Vim_S72_norm <- table$Vim_S72_norm - median(table$Vim_S72_norm, na.rm = TRUE)
@@ -444,13 +397,13 @@ table$Vim_S72_norm <- table$Vim_S72_norm - median(table$Vim_S72_norm, na.rm = TR
 
 **Good to know:**
 
-- **Leave sites that were not detected empty.** Don't fill them in (impute): an empty cell is "no value". Whether a site is detected also depends on how deeply each ROI was measured, so a missing site doesn't mean no phosphorylation.
-- **Proteins and sites on the same scale**, e.g. all log2. **Show log2 values** works only for a Spectronaut report or a SpatialData file, so in your own table, put in the log2 values yourself. The normalized site is a log2 ratio already.
-- **The ROI column has the QuPath ROI names.** The sample names of the two runs often differ from them (e.g. a run ending in `IF-M1` for the ROI `Middle_1`): rename the samples to the ROI names before you join the two tables.
-- **Optional: the number of sites detected per ROI**, as a column of its own (e.g. `n_sites`). Color the ROIs by it to check how deeply each ROI was measured.
-- **In the feature metadata** (<a href="#" data-roiprot-section="feature-metadata">section 6</a>), a `Type` column (protein or phosphosite) and a `Gene` column let you filter, e.g. only the sites, or only one gene.
+- **Leave sites that were not detected empty**; don't impute them. A missing site can mean the ROI was measured less deeply, not that there's no phosphorylation.
+- **Proteins and sites on the same scale**, e.g. all log2. **Show log2 values** works only for a Spectronaut report or a SpatialData file, so put the log2 values in your table yourself.
+- **The ROI column has the QuPath ROI names**: rename the samples to the ROI names before you join the two tables.
+- **Optional: the number of sites detected per ROI** (e.g. `n_sites`), to check how deeply each ROI was measured.
+- **In the feature metadata** (<a href="#" data-roiprot-section="feature-metadata">section 6</a>), a `Type` column (protein or phosphosite) and a `Gene` column let you filter.
 
-**In the app:** color the ROIs by the protein under **View › Feature**, and show the site inside each ROI as a **second feature**, under **Style › Second feature**: the site itself, to see both levels, or the normalized site, to see what the protein's amount doesn't explain. It is colored by its value and shows only where the site has a value. By default the colors are viridis, or, when the values are on both sides of 0, blue below 0 and red above, with 0 in the middle. Hover over or click an ROI for both values. In a batch export, every figure has the same second feature.
+**In the app:** pick the protein under **View › Feature**, and the site or the normalized site under **Style › Second feature**: it's drawn inside each ROI where it has a value. Its colors are viridis, or blue to red with 0 in the middle when the values are on both sides of 0. Hover over or click an ROI for both values. In a batch export, every figure has the same second feature.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -471,17 +424,33 @@ table$Vim_S72_norm <- table$Vim_S72_norm - median(table$Vim_S72_norm, na.rm = TR
 
 ## What the app found
 
-After you upload, **What the app found** (under the figure) tells you what it noticed, and what to do about it. For example:
+After you upload, **What the app found** (under the figure) says what it noticed and what to do. For example:
 
-- **The image doesn't fit the QuPath project:** it was probably cropped, only a selected region was exported, or it belongs to another image in the project. The ROIs are then not drawn, so they're never shown in the wrong place.
-- **ROIs reach past the edge of the image:** the downsample factor may be wrong.
-- **ROI IDs that match the feature data poorly, or only when upper and lower case are ignored.** If the name and the class match equally well, the app asks you to choose.
-- **ROIs without a row in the feature data, rows without an ROI, or IDs used twice.** In a Spectronaut report, also samples that match two ROIs.
-- **No pixel size in the project file:** no scale bar until you type it.
-- **Files the app can't use** (e.g. a GeoJSON with only detections, or a table that isn't a Spectronaut report): the message says what to export instead.
-- **A SpatialData file without an image, ROI shapes or a table linked to them**, or with transforms the app can't read: the message says what is missing.
-- **Feature metadata:** the column it matched to your features, how many matched, and rows that match no feature.
-- **Files that are too large** are stopped before they're sent.
+<div class="roiprot-spaced">
+
+- **The image doesn't fit the QuPath project:** it was cropped, a region was exported, or it's another image. The ROIs aren't drawn, so they're never in the wrong place.
+- **ROIs past the edge of the image:** the downsample factor may be wrong.
+- **ROI IDs that match poorly**, or only when case is ignored, or are used twice; ROIs without a row, and rows without an ROI.
+- **No pixel size:** no scale bar until you type it.
+- **Files the app can't use** (e.g. a GeoJSON with only detections): the message says what is missing or what to export instead.
+- **Feature metadata:** the column it matched, how many features matched, and rows that match none.
+
+</div>
+
+## Size limits
+
+Larger files are stopped before they're sent.
+
+| File | Limit |
+| --- | --- |
+| Image | {{image_pixels_million}} million pixels and {{image_mb}} MB |
+| ROI file (GeoJSON) | {{geojson_mb}} MB |
+| QuPath project file | {{qpproj_mb}} MB |
+| Feature data | {{table_mb}} MB |
+| Feature metadata | {{metadata_mb}} MB |
+| SpatialData file (zip) | {{spatialdata_mb}} MB |
+| Saved work with your files (zip) | {{saved_mb}} MB |
+| Saved settings or style | {{settings_mb}} MB |
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -505,20 +474,3 @@ After you upload, **What the app found** (under the figure) tells you what it no
 <div class="roiprot-symptom"><strong>No scale bar</strong>Upload the project file, or type the pixel size of the full-size image.</div>
 </div>
 </aside></div>
-
-<div class="roiprot-row"><div class="roiprot-main">
-
-## Size limits
-
-| File | Limit |
-| --- | --- |
-| Image | {{image_pixels_million}} million pixels and {{image_mb}} MB |
-| ROI file (GeoJSON) | {{geojson_mb}} MB |
-| QuPath project file | {{qpproj_mb}} MB |
-| Feature data | {{table_mb}} MB |
-| Feature metadata | {{metadata_mb}} MB |
-| SpatialData file (zip) | {{spatialdata_mb}} MB |
-| Saved work with your files (zip) | {{saved_mb}} MB |
-| Saved settings or style | {{settings_mb}} MB |
-
-</div></div>

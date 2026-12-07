@@ -676,6 +676,10 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
 .roiprot-section > summary + .roiprot-row {
   margin-top: 1.2rem;
 }
+/* a list with space between its items ("What the app found") */
+.roiprot-spaced li + li {
+  margin-top: 0.6rem;
+}
 /* "1. The image": the steps spread out so the last one ends level with
    the box beside them (only while the box is beside the text) */
 @media (min-width: 993px) {
