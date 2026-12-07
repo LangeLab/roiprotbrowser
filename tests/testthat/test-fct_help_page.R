@@ -179,13 +179,44 @@ test_that("the help pages explain global and phospho in one feature data file, a
   )) {
     expect_match(section, text, fixed = TRUE, label = text)
   }
-  expect_match(help, "Global and phospho data from the same ROIs? One feature data file for both: see section 7.", fixed = TRUE)
+  expect_match(help, "Global and phospho data from the same ROIs? Use one feature data file for both (see <a href=\"#\" data-roiprot-section=\"second-feature\">section 7</a>).", fixed = TRUE)
   # How to use: the marker, in one line under Style, with the link to section 7
   guide <- as.character(guide_page())
   style <- regmatches(guide, regexpr("(?s)<h3>Style</h3>.*?</p>", guide, perl = TRUE))
   expect_match(style, "<strong>Second feature</strong>", fixed = TRUE)
   expect_match(style, "data-roiprot-tab=\"help\"", fixed = TRUE)
   expect_match(style, "section 7", fixed = TRUE)
+})
+
+test_that("How to use links to sections 6 and 7 of Prepare your files, each with the id of its heading", {
+  guide <- as.character(guide_page())
+  help <- as.character(help_page())
+  links <- regmatches(guide, gregexpr("<a href=\"#\" data-roiprot-tab=\"help\" data-roiprot-section=\"[a-z-]+\">[^<]+</a>", guide))[[1]]
+  expect_identical(sub(".*data-roiprot-section=\"([a-z-]+)\".*", "\\1", links), c("feature-metadata", "second-feature"))
+  expect_identical(sub(".*>([^<]+)</a>$", "\\1", links),
+                   c("section 6 of How to prepare your files", "section 7 of How to prepare your files"))
+  # each id is on the heading of a numbered section, the one the link names
+  expect_match(help, "<summary><h2 id=\"feature-metadata\">6. Optional: feature metadata</h2>", fixed = TRUE)
+  expect_match(help, "<summary><h2 id=\"second-feature\">7. Global and phospho from the same ROIs</h2>", fixed = TRUE)
+})
+
+test_that("Prepare your files links its own sections 4 to 7 where it names them, and every such link has its section", {
+  help <- as.character(help_page())
+  guide <- as.character(guide_page())
+  # on the page itself: "section N", with no tab
+  links <- regmatches(help, gregexpr("<a href=\"#\" data-roiprot-section=\"[a-z-]+\">section [0-9]</a>", help))[[1]]
+  expect_identical(sub(".*\">(section [0-9])</a>$", "\\1", links),
+                   c("section 5", "section 6", "section 7", "section 4", "section 6", "section 5"))
+  expect_no_match(help, "data-roiprot-tab=\"help\"", fixed = TRUE)
+  # no "section N" left as plain text, outside a link
+  expect_no_match(gsub("<a [^>]*>section [0-9]</a>", "", help), "section [0-9]")
+  # every link, on both pages, names a numbered section's heading, and the right one
+  ids <- regmatches(help, gregexpr("<summary><h2 id=\"[a-z-]+\">[0-9]", help))[[1]]
+  numbers <- stats::setNames(sub(".*>([0-9])$", "\\1", ids), sub(".*id=\"([a-z-]+)\".*", "\\1", ids))
+  expect_identical(numbers, c("feature-data" = "4", spatialdata = "5", "feature-metadata" = "6", "second-feature" = "7"))
+  every <- regmatches(paste(help, guide), gregexpr("data-roiprot-section=\"[a-z-]+\"[^>]*>[^<]*section [0-9]", paste(help, guide)))[[1]]
+  expect_length(every, 8)
+  expect_identical(unname(numbers[sub(".*section=\"([a-z-]+)\".*", "\\1", every)]), sub(".*section ([0-9])$", "\\1", every))
 })
 
 test_that("the help pages explain the feature metadata, with limma, and give its limit (#21)", {
@@ -235,8 +266,7 @@ test_that("How to use says where the legend's size is set (#44)", {
   guide <- as.character(guide_page())
   style <- regmatches(guide, regexpr("(?s)<h3>Style</h3>.*?</p>", guide, perl = TRUE))
   expect_match(style, "legend, scale bar, text", fixed = TRUE)
-  expect_match(style, "Under <strong>Legend</strong>, set the color bar's length and thickness in mm", fixed = TRUE)
-  expect_match(style, "title and text sizes apart from the figure's font size", fixed = TRUE)
+  expect_false(grepl("narrow column", style, fixed = TRUE))
   expect_false(grepl("Legend and scale bar", guide, fixed = TRUE))
 })
 

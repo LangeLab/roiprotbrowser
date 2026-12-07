@@ -24,7 +24,12 @@
     <summary><h2>1. The image</h2><span class="roiprot-section-gist">The short line.</span></summary>
     (the section's rows)
     </details>
-  The short line shows while the section is closed. A section's box
+  The short line shows while the section is closed. A section that a
+  link opens has an id on its heading, e.g. <h2 id="feature-metadata">:
+  the link names it, here <a href="#" data-roiprot-section="feature-metadata">section 6</a>,
+  and on "How to use" also with data-roiprot-tab="help" (back_link.js).
+  Keep the id when you change the heading.
+  A section's box
   starts level with its first line of text. Section 4 is two rows: the
   intro and Option A, with no box, then Option B, with both boxes (how a
   sample finds its ROI, and the workflow) beside it.
@@ -81,16 +86,16 @@
 
 # Prepare your files
 
-You need three or four files. Export them once per image, and you're set. Or, if your data is already a SpatialData object, one file instead: see section 5. Have results of your own analysis, e.g. p-values? Add them as feature metadata: see section 6. Global and phospho data from the same ROIs? One feature data file for both: see section 7.
+You need three or four files to start. Export them once per image, and you are ready. Or, if your data is a SpatialData object, use just one file instead (see <a href="#" data-roiprot-section="spatialdata">section 5</a>). Have statistics for features, e.g. p-values? Add them as feature metadata: see <a href="#" data-roiprot-section="feature-metadata">section 6</a>. Global and phospho data from the same ROIs? Use one feature data file for both (see <a href="#" data-roiprot-section="second-feature">section 7</a>).
 
 | File | What it is | Needed? |
 | --- | --- | --- |
-| Image | A smaller copy of the whole image, from QuPath (PNG is best) | Yes |
-| ROI file | The ROI shapes, as GeoJSON, from QuPath | Yes |
-| QuPath project file | `project.qpproj`, from your QuPath project folder | Recommended: it gives the app the image scale. Without it, you type the downsample factor yourself |
+| Image | A smaller copy of the whole image, from QuPath (PNG recommended) | Yes |
+| ROI file | A `.geojson` file from QuPath, with the ROI shapes | Yes |
+| QuPath project file | `project.qpproj`, from your QuPath project folder | Recommended: it gives the app the image scale. Without it, you have to type the downsample factor yourself |
 | Feature data | Your own table, or a Spectronaut report (protein, peptide, precursor or PTM site) | Yes, unless the ROI file has QuPath measurements |
 | *Or:* SpatialData file | A `.zarr` folder, zipped, with the image, the ROI shapes and the table in one | Instead of the four files above |
-| Feature metadata | Results of your own analysis, one row per feature (e.g. p-values) | Optional, with either |
+| Feature metadata | Results of your own analysis, one row per feature (e.g. p-values) | Optional (works with the separate files or SpatialData) |
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -125,7 +130,7 @@ In QuPath, open your project and the image with your ROIs, then:
 2. **Click on an empty part of the image**, so nothing is selected. Otherwise QuPath exports only the selection, and the ROIs won't line up.
 3. **Set the channel colors and brightness** the way you want them in your figure.
 4. **File › Export images… › Rendered RGB (with overlays)**, as **PNG** (TIFF works too; JPEG also works, but can look blurry). "Rendered RGB" keeps your channel colors. "With overlays" would also draw any annotations shown, which is why you hid them in step 1.
-5. **Downsample factor:** see **Which downsample factor?** Not uploading the project file? Write it down: the app will ask for it.
+5. **Downsample factor:** see the box on the right, "Which downsample factor?". If you are not uploading the project file, write it down: the app will ask for it.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -195,24 +200,11 @@ In QuPath, open your project and the image with your ROIs, then:
 <summary><h2>3. The QuPath project file</h2><span class="roiprot-section-gist">Recommended: upload <code>project.qpproj</code> as it is, for the image scale and the scale bar.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
-Upload `project.qpproj` from your QuPath project folder, as it is. The app only reads the image sizes, the pixel size and the image names, to line up the ROIs and draw the scale bar. If the project has several images, pick the one you exported under **Your files › Image in the QuPath project**.
+Upload `project.qpproj` (not the `.backup` copy) from your QuPath project folder, as it is. The app only reads the image sizes, the pixel size and the image names, to line up the ROIs and draw the scale bar. If the project has several images, pick the one you exported under **Your files › Image in the QuPath project**.
 
 **No project file?** The GeoJSON has no image scale, so click **Type the downsample factor and pixel size**, under "QuPath project file", and type the factor you used. You can also type the pixel size of the full-size image (µm, from QuPath's Image tab) to get a scale bar.
 
-</div><aside class="roiprot-aside">
-<div class="roiprot-box">
-<div class="roiprot-box-label">Visual example</div>
-<h4>Which file in the project folder</h4>
-<pre class="roiprot-tree">My QuPath project/
-├── classifiers/
-├── data/
-├── thumbnails/
-├── <mark>project.qpproj</mark>   ← this one
-└── project.qpproj.backup
-</pre>
-<p class="roiprot-box-note">Not the <code>.backup</code> copy. The project file is small: the images stay where they are.</p>
-</div>
-</aside><div class="roiprot-shots">
+</div><div class="roiprot-shots">
 
 ![A QuPath project folder, with the file project.qpproj selected](www/help/screenshot_4.png)
 
@@ -220,7 +212,7 @@ Upload `project.qpproj` from your QuPath project folder, as it is. The app only 
 </details>
 
 <details class="roiprot-section">
-<summary><h2>4. The feature data</h2><span class="roiprot-section-gist">Your own CSV or TSV table, one row per ROI, or a Spectronaut report as it is.</span></summary>
+<summary><h2 id="feature-data">4. The feature data</h2><span class="roiprot-section-gist">Your own CSV or TSV table, one row per ROI, or a Spectronaut report as it is.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
 Two options: your own table, or a Spectronaut report straight out of Spectronaut.
@@ -300,7 +292,7 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 </details>
 
 <details class="roiprot-section">
-<summary><h2>5. Or: a SpatialData file</h2><span class="roiprot-section-gist">Instead of the four files: a <code>.zarr</code> folder, zipped, with an image, ROI shapes and a table.</span></summary>
+<summary><h2 id="spatialdata">5. Or: a SpatialData file</h2><span class="roiprot-section-gist">Instead of the four files: a <code>.zarr</code> folder, zipped, with an image, ROI shapes and a table.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
 If your data is a <a href="https://spatialdata.scverse.org" target="_blank" rel="noopener">SpatialData</a> object, the app can read it as it is. Above the upload fields, choose **SpatialData** and upload the `.zarr` folder, zipped (the whole folder, as one zip).
@@ -363,7 +355,7 @@ Whole-slide images with very large levels may still be too big: save the image w
 </details>
 
 <details class="roiprot-section">
-<summary><h2>6. Optional: feature metadata</h2><span class="roiprot-section-gist">Results of your own analysis, one row per feature (e.g. p-values), to filter the features and export the significant ones.</span></summary>
+<summary><h2 id="feature-metadata">6. Optional: feature metadata</h2><span class="roiprot-section-gist">Results of your own analysis, one row per feature (e.g. p-values), to filter the features and export the significant ones.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
 The feature metadata holds **the results of your own analysis**, one row per feature: e.g. a p-value, an adjusted p-value, a fold change or a pathway for each protein. Upload it under **Feature metadata**, below **Feature data**. The app computes nothing: it shows your values, and lets you sort and filter the features by them.
@@ -421,10 +413,10 @@ write.csv(results, "limma_results.csv")
 </details>
 
 <details class="roiprot-section">
-<summary><h2>7. Global and phospho from the same ROIs</h2><span class="roiprot-section-gist">Proteins and phosphosites in one feature data file, with each site on its own or normalized to its protein, to show a protein and its site on one figure.</span></summary>
+<summary><h2 id="second-feature">7. Global and phospho from the same ROIs</h2><span class="roiprot-section-gist">Proteins and phosphosites in one feature data file, with each site on its own or normalized to its protein, to show a protein and its site on one figure.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
-Measured the same ROIs with global proteomics and phosphoproteomics? Put both in **one feature data file** (your own table, Option A in section 4): one row per ROI, and **one column each**, with names that tell them apart:
+Measured the same ROIs with global proteomics and phosphoproteomics? Put both in **one feature data file** (your own table, Option A in <a href="#" data-roiprot-section="feature-data">section 4</a>): one row per ROI, and **one column each**, with names that tell them apart:
 
 - **the protein**, e.g. `Vim`;
 - **the site**, e.g. `Vim_S72`;
@@ -456,7 +448,7 @@ table$Vim_S72_norm <- table$Vim_S72_norm - median(table$Vim_S72_norm, na.rm = TR
 - **Proteins and sites on the same scale**, e.g. all log2. **Show log2 values** works only for a Spectronaut report or a SpatialData file, so in your own table, put in the log2 values yourself. The normalized site is a log2 ratio already.
 - **The ROI column has the QuPath ROI names.** The sample names of the two runs often differ from them (e.g. a run ending in `IF-M1` for the ROI `Middle_1`): rename the samples to the ROI names before you join the two tables.
 - **Optional: the number of sites detected per ROI**, as a column of its own (e.g. `n_sites`). Color the ROIs by it to check how deeply each ROI was measured.
-- **In the feature metadata** (section 6), a `Type` column (protein or phosphosite) and a `Gene` column let you filter, e.g. only the sites, or only one gene.
+- **In the feature metadata** (<a href="#" data-roiprot-section="feature-metadata">section 6</a>), a `Type` column (protein or phosphosite) and a `Gene` column let you filter, e.g. only the sites, or only one gene.
 
 **In the app:** color the ROIs by the protein under **View › Feature**, and show the site inside each ROI as a **second feature**, under **Style › Second feature**: the site itself, to see both levels, or the normalized site, to see what the protein's amount doesn't explain. It is colored by its value and shows only where the site has a value. By default the colors are viridis, or, when the values are on both sides of 0, blue below 0 and red above, with 0 in the middle. Hover over or click an ROI for both values. In a batch export, every figure has the same second feature.
 
@@ -502,7 +494,7 @@ After you upload, **What the app found** (under the figure) tells you what it no
 <li><label><input type="checkbox" autocomplete="off">GeoJSON: all or selected annotations, as a FeatureCollection</label></li>
 <li><label><input type="checkbox" autocomplete="off">ROI names (or classes) match the IDs in the feature data</label></li>
 </ul>
-<p class="roiprot-box-note">Ready? <a href="#" data-roiprot-upload="image">Go to upload</a> · SpatialData? See its checklist in section 5</p>
+<p class="roiprot-box-note">Ready? <a href="#" data-roiprot-upload="image">Go to upload</a> · SpatialData? See its checklist in <a href="#" data-roiprot-section="spatialdata">section 5</a></p>
 </div>
 <div class="roiprot-box">
 <div class="roiprot-box-label">Troubleshooting</div>

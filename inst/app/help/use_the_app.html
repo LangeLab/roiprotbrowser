@@ -22,7 +22,9 @@
   ticked), and each card's "Save this way" goes to "Save your work" with
   its option chosen (data-roiprot-save-type: "settings", "everything" or
   "style", the values of "What to save"). "How to prepare your files" opens that tab
-  (data-roiprot-tab="help"). After any of these links, a back link at the
+  (data-roiprot-tab="help"); "section 6" and "section 7 of How to
+  prepare your files" also open that section and scroll to it
+  (data-roiprot-section, the id of its heading). After any of these links, a back link at the
   top right comes back here (back_link.js).
 -->
 
@@ -87,7 +89,7 @@ Once your files are ready, follow the steps below. Everything is in the sidebar 
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">2</span>
     <h3>Filter features <span class="roiprot-guide-optional">(optional)</span></h3>
-    <p>Have results of your own analysis, e.g. p-values or fold changes per protein? Upload them under <a href="#" data-roiprot-upload="metadata" title="Go to its upload field"><strong>Feature metadata</strong></a>, and <strong>Filter features</strong> opens on the right of the figure, with a table of your feature metadata. Sort and search it, filter it (e.g. adjusted p-value below 0.05, fold change further from 0 than 1), and click a row to see that feature on the map. The app computes nothing: it shows your numbers. How to make the feature metadata, also from limma: <a href="#" data-roiprot-tab="help">How to prepare your files</a>, section 6.</p>
+    <p>Have results of your own analysis, e.g. p-values or fold changes per protein? Upload them under <a href="#" data-roiprot-upload="metadata" title="Go to its upload field"><strong>Feature metadata</strong></a>, and <strong>Filter features</strong> opens on the right of the figure, with a table of your feature metadata. Sort and search it, filter it (e.g. adjusted p-value below 0.05, fold change further from 0 than 1), and click a row to see that feature on the map. The app computes nothing: it shows your numbers. To make the feature metadata, e.g. from limma, see <a href="#" data-roiprot-tab="help" data-roiprot-section="feature-metadata">section 6 of How to prepare your files</a>.</p>
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">3</span>
@@ -97,7 +99,7 @@ Once your files are ready, follow the steps below. Everything is in the sidebar 
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">4</span>
     <h3>Style</h3>
-    <p>Colors, ROIs, image, legend, scale bar, text, labels and crop. Change whatever you like. A figure for a narrow column? Under <strong>Legend</strong>, set the color bar's length and thickness in mm, and the title and text sizes apart from the figure's font size. To show a second feature inside each ROI, e.g. a phosphosite with its protein, use <strong>Second feature</strong> (section 7 of <a href="#" data-roiprot-tab="help">How to prepare your files</a>).</p>
+    <p>Colors, ROIs, image, legend, scale bar, text, labels and crop. Customize as you wish. To show a second feature inside each ROI, e.g. a phosphosite with its protein, use <strong>Second feature</strong> (<a href="#" data-roiprot-tab="help" data-roiprot-section="second-feature">section 7 of How to prepare your files</a>).</p>
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">5</span>
@@ -133,13 +135,13 @@ Once your files are ready, follow the steps below. Everything is in the sidebar 
       <li>Upload your files and check <strong>What the app found</strong>.</li>
       <li>Under <strong>View</strong>, type the protein you want, e.g. <code>Stat3</code>.</li>
       <li>Under <strong>Style</strong>, set the colors and the legend, and crop to the region you want to show.</li>
-      <li>Under <strong>Export</strong>, set the journal's column width in mm, 300 dpi, and download a TIFF.</li>
+      <li>Under <strong>Export</strong>, set the width you want in mm, 300 dpi, and download a TIFF.</li>
       <li>Save <strong>Style only</strong>, so your next figures match this one.</li>
     </ol>
   </div>
   <div class="roiprot-box">
     <div class="roiprot-box-label">Example workflow</div>
-    <h4>Many proteins at once</h4>
+    <h4>Multiple proteins at once</h4>
     <ol class="roiprot-flow">
       <li>Set up the look once, on one protein.</li>
       <li>Click a few ROIs to see which proteins stand out in each, compared with the other ROIs.</li>
@@ -193,7 +195,7 @@ Once your files are ready, follow the steps below. Everything is in the sidebar 
     </svg>
     <div>
       <h3>The screen is not the file</h3>
-      <p><strong>Screen image size</strong> sets how many pixels wide the image on screen is, from 1,000 px up to Max. Bigger is sharper when you zoom, but slower, and after <strong>Crop to this view</strong> the close-up gets sharper too. Downloads are always drawn from the full image, at the size and dpi you chose.</p>
+      <p><strong>Screen image size</strong> sets how many pixels wide the image on screen is, from 1,000 px up to Max. Bigger is sharper when you zoom, but slower, and after <strong>Crop to this view</strong> the close-up gets sharper too. Downloads are always drawn from the original image, at the size and dpi you chose.</p>
     </div>
   </div>
 </div>
@@ -218,7 +220,7 @@ Once your files are ready, follow the steps below. Everything is in the sidebar 
 <div class="roiprot-guide-saves">
   <div class="roiprot-guide-save">
     <h3>Settings only</h3>
-    <p>A small file. Next time, drop it in <a href="#" data-roiprot-upload="saved" title="Go to its upload field"><strong>Continue saved work</strong></a> (under <strong>Your files</strong>) and upload the same files, before or after. You're back where you stopped.</p>
+    <p>A small JSON file. Next time, drop it in <a href="#" data-roiprot-upload="saved" title="Go to its upload field"><strong>Continue saved work</strong></a> (under <strong>Your files</strong>) and upload the same files, before or after. You're back where you stopped.</p>
     <p class="roiprot-guide-save-link"><a href="#" data-roiprot-upload="save" data-roiprot-save-type="settings">Save this way&nbsp;&rarr;</a></p>
   </div>
   <div class="roiprot-guide-save">
@@ -228,7 +230,7 @@ Once your files are ready, follow the steps below. Everything is in the sidebar 
   </div>
   <div class="roiprot-guide-save">
     <h3>Style only</h3>
-    <p>Just the look: colors, fonts, sizes. Upload your new files and drop it in <a href="#" data-roiprot-upload="saved" title="Go to its upload field"><strong>Continue saved work</strong></a>. Handy when you want your next figure, with other data, to match this one.</p>
+    <p>Just the look, in a small JSON file: colors, fonts, sizes. Upload your new files and drop it in <a href="#" data-roiprot-upload="saved" title="Go to its upload field"><strong>Continue saved work</strong></a>. Handy when you want your next figures, with other data, in the same style.</p>
     <p class="roiprot-guide-save-link"><a href="#" data-roiprot-upload="save" data-roiprot-save-type="style">Save this way&nbsp;&rarr;</a></p>
   </div>
 </div>

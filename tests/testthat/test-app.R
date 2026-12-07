@@ -494,6 +494,44 @@ test_that("after a link on a help tab, a back link at the top right goes back to
   expect_identical(back_link_text(app), "")
 })
 
+test_that("a link to a section of Prepare your files opens it, in view, from How to use (with back) or the page itself", {
+  app <- start_app()
+  app$click("open_guide")
+  app$wait_for_js("document.querySelector('.roiprot-guide').offsetParent !== null")
+  app$run_js("document.documentElement.style.scrollBehavior = 'auto'")
+
+  app$run_js("document.querySelector('.roiprot-guide [data-roiprot-section=\"feature-metadata\"]').click()")
+  app$wait_for_value(input = "page", ignore = list("guide"))
+  expect_identical(app$get_value(input = "page"), "help")
+  app$wait_for_js("document.getElementById('feature-metadata').closest('details').open")
+  # only that one is open; its top is in view, and its summary has the focus
+  expect_identical(app$get_js("document.querySelectorAll('.roiprot-help .roiprot-section[open]').length"), 1L)
+  app$wait_for_js(
+    "(() => { const t = document.getElementById('feature-metadata').closest('details').getBoundingClientRect().top;
+              return t > -1 && t < window.innerHeight / 2; })()"
+  )
+  expect_true(app$get_js("document.activeElement === document.querySelector('#feature-metadata').closest('summary')"))
+  app$wait_for_js("!document.getElementById('roiprot-back').hidden")
+  expect_identical(back_link_text(app), "← Back to How to use")
+
+  app$run_js("document.getElementById('roiprot-back').click()")
+  app$wait_for_value(input = "page", ignore = list("help"))
+  expect_identical(app$get_value(input = "page"), "guide")
+  app$wait_for_js("document.activeElement.getAttribute('data-roiprot-section') === 'feature-metadata'")
+  expect_identical(back_link_text(app), "")
+
+  # on Prepare your files, "see section 5" opens section 5 there, with no back link
+  app$set_inputs(page = "help")
+  app$run_js("document.querySelector('.roiprot-help [data-roiprot-section=\"spatialdata\"]').click()")
+  app$wait_for_js("document.getElementById('spatialdata').closest('details').open")
+  app$wait_for_js(
+    "(() => { const t = document.getElementById('spatialdata').closest('details').getBoundingClientRect().top;
+              return t > -1 && t < window.innerHeight / 2; })()"
+  )
+  expect_identical(app$get_value(input = "page"), "help")
+  expect_identical(back_link_text(app), "")
+})
+
 test_that("on a narrow screen, the back link is at the top right and stays when the sidebar opens", {
   app <- start_app(width = 420, height = 850)
   expect_true(sidebar_closed(app))

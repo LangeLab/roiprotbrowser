@@ -9,6 +9,13 @@
 // again, scrolled to where it was, with the keyboard focus on the link
 // that was clicked. One step back, like the Figure card's back link.
 //
+// A link with data-roiprot-section also opens that section of "Prepare
+// your files" (the <details> whose heading has that id), scrolls to it,
+// and puts the keyboard focus on its <summary>, e.g. "section 6 of How to
+// prepare your files". Back still returns to where the user was. On
+// "Prepare your files" itself, a link with data-roiprot-section and no tab
+// ("see section 5") opens its section the same way, with no back link.
+//
 // It goes once clicked, or when the user opens another tab themselves.
 // A second such link replaces the first one's place (e.g. "How to prepare
 // your files", then "Go to upload": back to "Prepare your files").
@@ -19,7 +26,7 @@
 // "go_to_tab"), like the other links.
 
 (function () {
-  var jump = null; // the last jump: { from, to, scroll, link }
+  var jump = null; // the last jump: { from, to, section, scroll, link }
   var returning = null; // the jump being undone, while its tab is shown
 
   function back() {
@@ -43,6 +50,14 @@
     if (link && bar) bar.appendChild(link);
   });
 
+  // a section on the same page
+  document.addEventListener("click", function (event) {
+    var target = event.target.closest && event.target.closest("a[data-roiprot-section]:not([data-roiprot-tab])");
+    if (!target) return;
+    event.preventDefault();
+    openSection(target.getAttribute("data-roiprot-section"));
+  });
+
   document.addEventListener("click", function (event) {
     var target = event.target.closest && event.target.closest("a[data-roiprot-upload], a[data-roiprot-tab], #roiprot-back");
     if (!target) return;
@@ -63,7 +78,10 @@
       event.preventDefault();
       Shiny.setInputValue("go_to_tab", to, { priority: "event" });
     }
-    jump = { from: pane.getAttribute("data-value"), to: to || "figure", scroll: window.scrollY, link: target };
+    jump = {
+      from: pane.getAttribute("data-value"), to: to || "figure",
+      section: target.getAttribute("data-roiprot-section"), scroll: window.scrollY, link: target
+    };
     returning = null;
   });
 
@@ -92,5 +110,19 @@
     if (!link) return;
     link.querySelector(".roiprot-back-tab").textContent = tabName(jump.from);
     link.hidden = false;
+    if (jump.section) openSection(jump.section);
   });
+
+  // once the tab is laid out, like the scroll back above
+  function openSection(id) {
+    var heading = document.getElementById(id);
+    var section = heading && heading.closest("details");
+    if (!section) return;
+    section.open = true;
+    requestAnimationFrame(function () {
+      section.scrollIntoView({ block: "start", behavior: "instant" });
+      var summary = section.querySelector("summary");
+      if (summary) summary.focus({ preventScroll: true });
+    });
+  }
 })();

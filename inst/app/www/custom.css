@@ -559,23 +559,6 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
   font-style: italic;
 }
 
-/* a folder, as a small tree, with the file to upload marked */
-.roiprot-tree {
-  margin: 0 0 0.5rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: 6px;
-  background: var(--bs-body-bg);
-  font-size: 0.82rem;
-  line-height: 1.5;
-}
-.roiprot-tree mark {
-  padding: 0 0.2rem;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--bs-purple) 25%, transparent);
-  color: inherit;
-  font-weight: 700;
-}
-
 /* a small table in a box */
 .roiprot-box table {
   width: 100%;
@@ -634,9 +617,12 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
 /* The four sections open and close (#31): a <details>, its heading and a
    short line under it in the <summary>, with a thin chevron like the
    sidebar's toggle, right when closed and down when open. The short line
-   shows only while it is closed. */
+   shows only while it is closed. A link that opens one ("section 6 of
+   How to prepare your files", back_link.js) scrolls it to a little below
+   the top. */
 .roiprot-section {
   margin-top: 2.2rem;
+  scroll-margin-top: 1rem;
 }
 .roiprot-section > summary {
   display: grid;
