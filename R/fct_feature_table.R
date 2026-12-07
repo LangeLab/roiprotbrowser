@@ -76,7 +76,7 @@ feature_table_columns <- function(ft, picked = NULL) {
   names(ft$table)[names(ft$table) %in% c("Feature", picked)]
 }
 
-#' Write the Filter features table as a CSV file (#21, "Download table")
+#' Write the Filter features table as a CSV file (#21, "Download the filtered features")
 #'
 #' All columns, also those not shown, for the rows given, in that order
 #' (the rows as shown on screen: filtered, searched and sorted). UTF-8 with

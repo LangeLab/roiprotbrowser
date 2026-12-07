@@ -120,7 +120,6 @@ mod_figure_style_ui <- function(id) {
     bslib::accordion_panel(
       "Image",
       image_opacity_input(ns("image_opacity"), ns("figure"), style$image_opacity),
-      helpText(text_image_opacity_help()),
       color_input(ns("background_color"), "Behind the image (seen when it is see-through)", style$background_color),
       checkboxInput(ns("invert"), "Invert colors (like a photo negative)", style$invert),
       checkboxInput(ns("grayscale"), "Grayscale", style$grayscale)

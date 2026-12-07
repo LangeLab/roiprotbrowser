@@ -77,7 +77,7 @@ text_added_to_batch <- function(n) {
 }
 
 text_download_table_label <- function() {
-  "Download table (CSV, the rows as shown, all columns)"
+  "Download the filtered features (CSV, all columns)"
 }
 
 # ---- reading and matching ----------------------------------------------------------

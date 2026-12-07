@@ -392,7 +392,7 @@ write.csv(results, "limma_results.csv")
 - **`write.csv()`** keeps the row names (your protein IDs) as the first column, and the app finds it. With `write.table()`, add `col.names = NA`: otherwise the column names shift by one.
 - **Several comparisons?** Put them side by side in one file (e.g. `logFC_tumor`, `adj.P.Val_tumor`, `logFC_stroma`): one feature metadata file is used at a time.
 
-**In the app:** **Filter features** opens on the right of the figure, with a table: one row per feature and your columns. Sort it, search it, and click a row to see that feature on the map. Under **Filter by**, keep the features below or above a value, or **further from 0 than** a value (e.g. a fold change further from 0 than 1: up and down at once), or with some values of a text column. **Add the filtered features to the batch export** makes one figure each in the zip, and **Download table** gives the rows as shown. The table and the filter are saved with your work.
+**In the app:** **Filter features** opens on the right of the figure, with a table: one row per feature and your columns. Sort it, search it, and click a row to see that feature on the map. Under **Filter by**, keep the features below or above a value, or **further from 0 than** a value (e.g. a fold change further from 0 than 1: up and down at once), or with some values of a text column. **Add the filtered features to the batch export** makes one figure each in the zip, and **Download the filtered features** gives the rows as shown, with all your columns. The table and the filter are saved with your work.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">

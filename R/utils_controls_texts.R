@@ -38,13 +38,9 @@ text_no_scale_bar <- function() {
 text_color_range_help <- function(range) {
   if (length(range) == 0 || all(is.na(range))) return("Leave empty to use the range of the values.")
   sprintf(
-    "Leave empty to use the range of the values (%s to %s). Values outside get the end colors.",
+    "Leave empty to use the range of the values (%s to %s). Values beyond it get the colors at its ends.",
     format_value(range[1]), format_value(range[2])
   )
-}
-
-text_image_opacity_help <- function() {
-  "Moving this is instant: the image is not sent again."
 }
 
 text_scale_bar_help <- function() {
@@ -53,9 +49,9 @@ text_scale_bar_help <- function() {
 
 text_size_help <- function() {
   paste(
-    "The size of the exported file. Fonts and lines are in points at this size; the screen shows a scaled copy.",
-    "With the ratio locked, the size you type stays and the other one follows, so the image fills the figure.",
-    "Unlocked, both are yours; the image keeps its shape, with empty space around it."
+    "Size of the exported figure; font sizes and line widths apply at this size.",
+    "Locked: the other dimension follows the image's ratio.",
+    "Unlocked: the image keeps its ratio, with blank margins if needed."
   )
 }
 
@@ -66,13 +62,13 @@ text_ratio_lock_label <- function() {
 text_marker_help <- function() {
   paste(
     "A shape inside each ROI with a value for this feature, colored by that value, e.g. a phosphosite",
-    "normalized to its protein next to the protein coloring the ROIs. No value, no shape.",
+    "normalized to its protein. No shape is drawn where there is no value.",
     "Its color range and legend title are the feature's own, as when it colors the ROIs."
   )
 }
 
 text_legend_title_help <- function() {
-  "Leave empty to use the feature's name; kept for each feature."
+  "Leave empty to use the feature's name."
 }
 
 #' The box for a legend title in italics, kept for each feature as the
@@ -95,7 +91,7 @@ text_unit_help <- function() {
 #' The legend's sizes (#44)
 #' @noRd
 text_legend_size_help <- function() {
-  "Leave empty for the usual size. Length runs along the color bar, thickness across it."
+  "Leave empty for the usual size. For categories, the thickness sets the size of the squares."
 }
 
 text_marker_unit_help <- function() {

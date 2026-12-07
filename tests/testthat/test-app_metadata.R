@@ -242,7 +242,7 @@ test_that("the filtered features are added to the batch list, keeping those in i
   app$wait_for_js("document.getElementById('features-batch_note').innerText.trim() === ''")
 })
 
-test_that("Download table gives the rows as shown: filtered, searched and sorted, with all columns (#21)", {
+test_that("Download the filtered features gives the rows as shown: filtered, searched and sorted, with all columns (#21)", {
   app <- start_app()
   upload_fixtures(
     app, image = "image.png", rois = "rois.geojson", project = "project.qpproj", table = "spectronaut_report.tsv",

@@ -87,7 +87,8 @@ text_no_figure_yet <- function() {
 text_zoom_note <- function() {
   paste(
     "Hover over an ROI to see its ID and value; click it for its details. To zoom, turn on zoom with the magnifier",
-    "button at the top right of the figure, then scroll to zoom and drag to move.",
+    "button at the top right of the figure, then scroll to zoom and drag to move. While zoom is on, the",
+    "magnifier is crossed out: click it again to turn zoom off.",
     "Zooming here is for looking only: the exported figure shows the whole image",
     "(or the crop), not this zoom. For a sharp close-up, use \"Crop to this view\" under Crop."
   )
@@ -103,16 +104,14 @@ text_screen_size_help <- function() {
 text_log2_help <- function() {
   paste(
     "Spectronaut report: the values are shown as in the report. Log2 spreads them more",
-    "evenly over the colors, so a few very high values do not hide the others. It changes",
-    "only what is shown, not your file."
+    "evenly over the colors."
   )
 }
 
 text_log2_help_spatialdata <- function() {
   paste(
     "SpatialData file: the values of the table's matrix are shown as they are. Log2 spreads them",
-    "more evenly over the colors. The table's other columns (e.g. an area) stay as they are. It",
-    "changes only what is shown, not your file."
+    "more evenly over the colors."
   )
 }
 

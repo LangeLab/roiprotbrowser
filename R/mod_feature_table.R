@@ -20,7 +20,7 @@
 #' the batch export" (box 5) puts them in the batch export
 #' (`add_to_batch`), keeping those already in it.
 #'
-#' "Download table" (box 6) gives a CSV of the rows as they are shown:
+#' "Download the filtered features" (box 6) gives a CSV of the rows as they are shown:
 #' filtered, searched and sorted, with all columns, also those hidden (see
 #' `write_feature_table()`).
 #'
@@ -313,7 +313,7 @@ mod_feature_table_server <- function(id, dataset, shown = reactive(NA_character_
       }
     })
 
-    # "Download table": the rows as shown (filtered, searched, sorted), in
+    # "Download the filtered features": the rows as shown (filtered, searched, sorted), in
     # their order on screen, with all columns
     output$download <- downloadHandler(
       filename = function() feature_table_file_name(),

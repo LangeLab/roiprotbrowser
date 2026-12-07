@@ -77,10 +77,7 @@ text_export_size <- function(style) {
 }
 
 text_export_help <- function() {
-  paste(
-    "The file shows the whole image, or the crop, at the size above,",
-    "drawn again from the full uploaded image."
-  )
+  "Drawn from the full-resolution image, not the screen preview."
 }
 
 text_file_name_label <- function(format) {
