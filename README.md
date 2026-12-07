@@ -3,15 +3,15 @@
 <!-- badges: start -->
 
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
-[![Test coverage: 95% on Nov 27, 2026](https://img.shields.io/badge/coverage-95%25%20on%20Nov%2027%2C%202026-brightgreen.svg)](https://github.com/biancarsbio/roiprotbrowser/issues/41)
+[![Test coverage: 95% on Nov 27, 2026](<https://img.shields.io/badge/coverage-95%25%20on%20Nov%2027%2C%202026-brightgreen.svg>)](https://github.com/biancarsbio/roiprotbrowser/issues/41)
 
 <!-- badges: end -->
 
 ROI Protein Browser is an R Shiny app that shows per-ROI data on a tissue
 image. You draw ROIs in QuPath, measure them anywhere you like, then upload
 the image, the ROI shapes and the feature data (or one SpatialData `.zarr`
-folder, zipped, with all three), and color the ROIs by any feature. It exports publication-quality figures that match the screen, with
-no coding or instalation needed.
+folder, zipped, with all three), and color the ROIs by any feature. It exports publication-quality figures, with
+no coding or installation needed.
 
 ## Install and run
 
@@ -46,7 +46,7 @@ Download it (unzip it if it is a zip) and then, in the app:
   "Continue saved work". It puts back a figure that has already been
   customized (feature, colors, labels, legend titles, export settings).
 
-The `README.txt` with the data says what is real and what is made up.
+The `README.txt` with the data says what is real and what is simulated.
 
 ## Run the app with a "Try it with demo data" button
 
@@ -67,7 +67,7 @@ project: project.qpproj
 table: demo_spectronaut_protein_report.tsv
 metadata: demo_feature_metadata.csv
 saved: roiprot-work-example.zip
-note: The image and ROIs are real; the protein values are made up.
+note: The image and ROIs are real; the protein values are simulated.
 ```
 
 `metadata` (the feature metadata), `saved` (saved work with everything,

@@ -1,9 +1,9 @@
 # =============================================================================
-# Makes the MADE-UP feature metadata of the demo data (#21):
+# Makes the SIMULATED feature metadata of the demo data (#21):
 # local-data/demo_data/demo_feature_metadata.csv, one row per protein.
 # A hot vs cold comparison (the ROIs split at the median T cell density in the
 # demo GeoJSON: hot above it, cold below) on the demo Spectronaut report's
-# made-up values, so the app's filter has p-values to use. Not for publication: the values are made up.
+# simulated values, so the app's filter has p-values to use. Not for publication: the values are simulated.
 #
 # Run from the package folder:  source("dev/make_demo_feature_metadata.R")
 # or:  Rscript dev/make_demo_feature_metadata.R [demo_data folder]
@@ -63,7 +63,7 @@ out <- data.frame(
 )
 out <- out[!is.na(out$`p-value`), ]
 # On purpose, so the demo has more than one protein to filter by: the two
-# proteins after Ptprc get a made-up smaller p-value, which puts three
+# proteins after Ptprc get a simulated smaller p-value, which puts three
 # below 0.05 adjusted (BH is computed from these, so the table stays
 # consistent with its own p-values)
 more <- order(out$`p-value`)[2:3]

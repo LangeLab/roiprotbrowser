@@ -45,7 +45,8 @@ guide_page <- function(limits = upload_limits()) {
 #' `custom.css`), that can be edited by hand like the other two.
 #'
 #' With demo data, "Try it with demo data" goes next to "Start with your
-#' own files", with the demo's note and "See a finished figure" (when the
+#' own files", with the demo's note (after "Demo data.", as next to the
+#' figure) and "See a finished figure" (when the
 #' demo has saved work) under them (see `mod_demo_server()`). Without demo
 #' data, neither is there.
 #'
@@ -67,7 +68,9 @@ home_demo_values <- function(demo) {
     text_demo_button()
   )
   more <- c(
-    if (!is.null(demo$note)) htmltools::htmlEscape(demo$note),
+    # "Demo data." first, as next to the figure, so the note is not read as
+    # being about the user's own files
+    if (!is.null(demo$note)) htmltools::htmlEscape(text_demo_note(demo$note)),
     if (!is.null(demo$saved)) sprintf("<a href=\"#\" data-roiprot-demo=\"saved\">%s</a>", text_demo_saved_link())
   )
   list(

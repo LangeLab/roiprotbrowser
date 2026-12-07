@@ -13,7 +13,7 @@
 #' table: demo_spectronaut_protein_report.tsv
 #' metadata: demo_feature_metadata.csv
 #' saved: roiprot-work-example.zip
-#' note: The image and ROIs are real; the protein values are made up.
+#' note: The image and ROIs are real; the protein values are simulated.
 #' ```
 #'
 #' `image`, `rois`, `project` and `table` are needed. `metadata` (a

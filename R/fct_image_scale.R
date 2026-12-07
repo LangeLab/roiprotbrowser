@@ -16,7 +16,7 @@
 #' @param project_images Images from `read_qupath_project()`, or `NULL`.
 #' @param image_name Name of the project image to use, if there are several.
 #' @param downscale Typed downsample factor, or `NULL`.
-#' @param pixel_size_um Typed pixel size of the original image, in
+#' @param pixel_size_um Typed pixel size of the full-size image, in
 #'   \eqn{\mu}m, or `NULL`.
 #'
 #' @return A list with `status` ("ok"; "choose image" when the project has

@@ -30,7 +30,7 @@ text_crop_not_used <- function(width, height) {
 }
 
 text_no_scale_bar <- function() {
-  "No scale bar: the pixel size is not known. Type the pixel size of the original image to add one."
+  "No scale bar: the pixel size is not known. Type the pixel size of the full-size image to add one."
 }
 
 # ---- help next to the controls ----------------------------------------------------

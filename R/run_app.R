@@ -22,7 +22,7 @@
 #'     optionally `metadata: ...` (feature metadata, loaded with
 #'     them), `saved: ...` (saved work with everything, for a "See a
 #'     finished figure" link) and `note: ...` (a line shown with the demo,
-#'     e.g. that its values are made up). The folder is checked when the
+#'     e.g. that its values are simulated). The folder is checked when the
 #'     app starts. Without `demo_data`, there is no button.
 #'
 #' See `?golem::get_golem_options` for more details.

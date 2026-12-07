@@ -31,7 +31,7 @@
 <h1>How to use the app in 2 min</h1>
 
 <p class="roiprot-guide-lead">
-Once your files are ready, follow the steps below to get to a figure. Step 2 is optional, for your own results. Almost everything happens in the sidebar on the left; your results open on the right, under Filter features.
+Once your files are ready, follow the steps below. Everything is in the sidebar on the left, except step 2 (optional), which opens on the right of the figure.
 </p>
 
 <!-- a little drawing of the app: the sidebar with its five parts, and the figure -->
@@ -82,7 +82,7 @@ Once your files are ready, follow the steps below to get to a figure. Step 2 is 
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">1</span>
     <h3>Your files</h3>
-    <p>Upload the image and the ROI file (GeoJSON), plus the QuPath project file (optional; if not, provide the downsample factor and pixel size) and your feature data. Then check <strong>What the app found</strong> under the figure. If there is something odd (e.g., ROI ID mismatch), this is where warnings will appear. Your data is a SpatialData object? Choose <strong>SpatialData</strong> above the upload fields and upload the <code>.zarr</code> folder, zipped, instead.</p>
+    <p>Upload the image, the ROI file (GeoJSON), your feature data and, ideally, the QuPath project file (without it, you type the downsample factor and pixel size). Then check <strong>What the app found</strong> under the figure: warnings, e.g. ROI IDs that don't match, appear there. Data in SpatialData? Choose <strong>SpatialData</strong> above the upload fields and upload the <code>.zarr</code> folder, zipped, instead.</p>
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">2</span>
@@ -92,17 +92,17 @@ Once your files are ready, follow the steps below to get to a figure. Step 2 is 
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">3</span>
     <h3>View</h3>
-    <p>Pick a feature. Just type a few letters and pick from the list (with a filter, only the features that pass). Hover over an ROI to see its ID and value; click it for its details (see <strong>Click an ROI</strong> below).</p>
+    <p>Under <strong>Feature</strong>, type a few letters and pick from the list (with a filter on, only the features that pass). Hover over an ROI to see its ID and value; click it for its details (see <strong>Click an ROI</strong> below).</p>
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">4</span>
     <h3>Style</h3>
-    <p>Colors, ROIs, image, legend, scale bar, text, labels and crop. Change whatever you like. A figure for a narrow column? Under <strong>Legend</strong>, set the color bar's length and thickness in mm, and the title and text sizes apart from the figure's font size. A second feature on the same figure, e.g. a phosphosite next to its protein? Show it inside each ROI, colored by its value, under <strong>Second feature</strong> (how to make the feature data: <a href="#" data-roiprot-tab="help">How to prepare your files</a>, section 7).</p>
+    <p>Colors, ROIs, image, legend, scale bar, text, labels and crop. Change whatever you like. A figure for a narrow column? Under <strong>Legend</strong>, set the color bar's length and thickness in mm, and the title and text sizes apart from the figure's font size. To show a second feature inside each ROI, e.g. a phosphosite with its protein, use <strong>Second feature</strong> (section 7 of <a href="#" data-roiprot-tab="help">How to prepare your files</a>).</p>
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">5</span>
     <h3>Export</h3>
-    <p>Set the size in mm and the dpi, choose PNG, TIFF, PDF or SVG, and download. Need the same figure for many features? Pick them all in <strong>Batch Export</strong>, or add the filtered ones from <strong>Filter features</strong>, and get one zip.</p>
+    <p>Set the size in mm and the dpi, choose PNG, TIFF, PDF or SVG, and download. Need the same figure for many features? Pick them in <strong>Batch Export</strong>, or add the filtered ones from <strong>Filter features</strong>, and get one zip.</p>
   </div>
   <div class="roiprot-guide-step">
     <span class="roiprot-guide-num">6</span>
@@ -182,7 +182,7 @@ Once your files are ready, follow the steps below to get to a figure. Step 2 is 
     </svg>
     <div>
       <h3>Click an ROI</h3>
-      <p>You get its details and two lists of 10: the features most above the other ROIs (how far above their median), and the highest in this ROI. Click a name to see it on the map, and <strong>←&nbsp;Back to …</strong> at the top of the figure takes you back.</p>
+      <p>You get its details and two top-10 lists: the features most above the other ROIs' median, and the highest in this ROI. Click a name to see it on the map, and <strong>←&nbsp;Back to …</strong> at the top of the figure takes you back.</p>
     </div>
   </div>
   <div class="roiprot-guide-tip">
@@ -193,7 +193,7 @@ Once your files are ready, follow the steps below to get to a figure. Step 2 is 
     </svg>
     <div>
       <h3>The screen is not the file</h3>
-      <p><strong>Screen image size</strong> lets you choose how many pixels wide the image on screen is, from 1,000 px up to Max (every pixel of your image). Bigger is sharper when you zoom in, but slower. It counts the part you see, so after <strong>Crop to this view</strong> the close-up gets sharper too. Keep it small to look around; the file you download is always drawn from your full image, at the size and dpi you chose.</p>
+      <p><strong>Screen image size</strong> sets how many pixels wide the image on screen is, from 1,000 px up to Max. Bigger is sharper when you zoom, but slower, and after <strong>Crop to this view</strong> the close-up gets sharper too. Downloads are always drawn from the full image, at the size and dpi you chose.</p>
     </div>
   </div>
 </div>

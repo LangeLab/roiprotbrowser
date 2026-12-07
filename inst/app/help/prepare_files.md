@@ -25,9 +25,9 @@
     (the section's rows)
     </details>
   The short line shows while the section is closed. A section's box
-  starts level with its first line of text. Section 4 is two rows: its
-  first box is beside the intro and Option A, the workflow box beside
-  Option B.
+  starts level with its first line of text. Section 4 is two rows: the
+  intro and Option A, with no box, then Option B, with both boxes (how a
+  sample finds its ROI, and the workflow) beside it.
   With class="roiprot-row roiprot-row-fill" (section 1), the numbered
   steps spread out so the last one ends level with the box beside them.
   With class="roiprot-row roiprot-row-beside" (section 2), the box
@@ -42,8 +42,8 @@
   "The ROI ID", under its screenshot).
   Keep the blank lines around the Markdown text, and NO blank lines inside
   the boxes: a blank line there ends the HTML and the rest shows as text.
-  The two "Before you upload" boxes (QuPath files, at the end; a
-  SpatialData file, in section 5) have real checkboxes
+  The two "Before you upload" boxes (QuPath files, beside "What the app
+  found", after the sections; a SpatialData file, in section 5) have real checkboxes
   (roiprot-check-tick): each line is
     <li><label><input type="checkbox" autocomplete="off">The text</label></li>
   (autocomplete="off", or Firefox ticks them again after a reload). Their
@@ -125,7 +125,7 @@ In QuPath, open your project and the image with your ROIs, then:
 2. **Click on an empty part of the image**, so nothing is selected. Otherwise QuPath exports only the selection, and the ROIs won't line up.
 3. **Set the channel colors and brightness** the way you want them in your figure.
 4. **File › Export images… › Rendered RGB (with overlays)**, as **PNG** (TIFF works too; JPEG also works, but can look blurry). "Rendered RGB" keeps your channel colors. "With overlays" would also draw any annotations shown, which is why you hid them in step 1.
-5. **Downsample factor:** the longer side of the full-size image ÷ 10,000, rounded up (see **Which downsample factor?**). Not uploading the project file? Write it down, the app will ask for it.
+5. **Downsample factor:** see **Which downsample factor?** Not uploading the project file? Write it down: the app will ask for it.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -164,7 +164,7 @@ In QuPath, open your project and the image with your ROIs, then:
     - **Selected objects**: only the ones you selected in step 1.
 
     Detections (e.g. cells) in the file are fine: the app uses only the annotations.
-4. **Measurements:** keep them if you'd like to color the ROIs by them (e.g. area or cell counts). In the app, you'll find them under **View › Feature**, with "(QuPath)" at the end of the name, e.g. "Area µm^2 (QuPath)". Type "QuPath" to see them all.
+4. **Measurements:** to color the ROIs by them (e.g. area or cell counts), leave **Exclude measurements** unticked. In the app, they're under **View › Feature**, with "(QuPath)" at the end of the name, e.g. "Area µm^2 (QuPath)". Type "QuPath" to see them all.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
@@ -195,7 +195,7 @@ In QuPath, open your project and the image with your ROIs, then:
 <summary><h2>3. The QuPath project file</h2><span class="roiprot-section-gist">Recommended: upload <code>project.qpproj</code> as it is, for the image scale and the scale bar.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
-Upload `project.qpproj` from your QuPath project folder, as it is. The app only reads the image sizes, the pixel size and the image names, to line up the ROIs and draw the scale bar. A project usually has several images, and the project file lists them all. If yours has more than one, pick the image you exported under **Your files › Image in the QuPath project**.
+Upload `project.qpproj` from your QuPath project folder, as it is. The app only reads the image sizes, the pixel size and the image names, to line up the ROIs and draw the scale bar. If the project has several images, pick the one you exported under **Your files › Image in the QuPath project**.
 
 **No project file?** The GeoJSON has no image scale, so click **Type the downsample factor and pixel size**, under "QuPath project file", and type the factor you used. You can also type the pixel size of the full-size image (µm, from QuPath's Image tab) to get a scale bar.
 
@@ -236,16 +236,7 @@ Two options: your own table, or a Spectronaut report straight out of Spectronaut
 | roi_1 | 12.5 | 0.8 | high |
 | roi_2 | 9.1 | | low |
 
-</div><aside class="roiprot-aside">
-<div class="roiprot-box">
-<div class="roiprot-box-label">Examples</div>
-<h4>Which sample goes with ROI <code>tumor_1</code>?</h4>
-<div class="roiprot-match roiprot-yes"><code>run_tumor_1_slot3</code><span class="roiprot-match-why">contains <code>tumor_1</code> as a whole piece</span></div>
-<div class="roiprot-match roiprot-yes"><code>tumor_1</code><span class="roiprot-match-why">the same name: the simplest</span></div>
-<div class="roiprot-match roiprot-no"><code>run_tumor_10_slot3</code><span class="roiprot-match-why">that's <code>tumor_10</code>, not <code>tumor_1</code></span></div>
-<div class="roiprot-match roiprot-no"><code>run_tumor_1_tumor_2</code><span class="roiprot-match-why">fits two ROIs, so it's listed for you to check</span></div>
-</div>
-</aside></div>
+</div></div>
 
 <div class="roiprot-row"><div class="roiprot-main">
 
@@ -270,13 +261,30 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 
 **Several quantities?** If the report has more than one (e.g. `PG.Quantity` for proteins and `EG.TotalQuantity (Settings)` for precursors, or `PG.IBAQ`), choose the one that colors the ROIs with **Quantity**, below your files. `PG.Quantity` is shown first; in a PTM report, `PTM.Quantity`.
 
-**Name your samples after your ROIs.** Each sample's name must contain its QuPath ROI name, as a whole piece: `tumor_1` is found in `run_tumor_1_slot3`, but not in `run_tumor_10_slot3`. Samples that match no ROI (or two) are listed, so you can check them.
+**Name your samples after your ROIs.** Each sample's name must contain its QuPath ROI name (or class, if that's the ROI ID), as a whole piece. The sample's name is its column name without the number in brackets, the quantity and the raw file's ending (e.g. `.d` or `.raw`): `[1] run_tumor_1_slot3.d.PG.Quantity` gives `run_tumor_1_slot3`. In a report with one row per run, it's the run in `R.FileName`, without that ending. The rule:
 
-**Good to know:** gene names are used as feature names at first. You can switch to protein groups or protein names with **Feature names from**, below your files. Values are as in the report; tick **Show log2 values** to see them as log2. `NaN` and `Filtered` are missing values.
+- **The whole ROI name, with no letter or digit just before or after it.** The start or end of the sample's name, `_`, `-`, `.` or a space are all fine. `tumor_1` is found in `run_tumor_1_slot3`, but not in `run_tumor_10_slot3` (a `0` follows) or `run_xtumor_1` (an `x` comes before).
+- **Upper and lower case don't matter.**
+- **A name inside a longer one found doesn't count:** with the ROIs `tumor` and `tumor_1`, the sample `run_tumor_1` goes with `tumor_1`.
+- **Two ROI names in one sample** (e.g. `run_tumor_1_tumor_2`): the sample goes with neither.
 
-**Normalization is up to you.** The app shows the values as they are in the report and does not normalize them. Depending on your Spectronaut settings, they may not be normalized either. Want them normalized across runs? Choose **cross-run normalization** in Spectronaut's analysis settings before you export the report. **Show log2 values** only changes the scale; it does not normalize. This also matters when you click an ROI: its list of proteins most above the other ROIs compares the values as they are. Checking that the values suit your question is your responsibility.
+**What the app found** lists the samples that match no ROI or two, and the ROIs found in two samples (the first sample is used), so you can check them.
+
+**Good to know:** gene names are used as feature names at first. You can switch to protein groups or protein names with **Feature names from**, below your files. Tick **Show log2 values** to see the values as log2. `NaN` and `Filtered` are missing values.
+
+**Normalization is up to you.** The app shows the values as they are in the report and does not normalize them. For normalized values, choose **cross-run normalization** in Spectronaut before you export the report. **Show log2 values** only changes the scale; it does not normalize, and the lists you get when you click an ROI compare the values as they are. Checking that the values suit your question is your responsibility.
 
 </div><aside class="roiprot-aside">
+<div class="roiprot-box">
+<div class="roiprot-box-label">Examples</div>
+<h4>Which sample goes with ROI <code>tumor_1</code>?</h4>
+<div class="roiprot-match roiprot-yes"><code>tumor_1</code><span class="roiprot-match-why">the same name: the simplest</span></div>
+<div class="roiprot-match roiprot-yes"><code>run_tumor_1_slot3</code><span class="roiprot-match-why"><code>_</code> before and after <code>tumor_1</code></span></div>
+<div class="roiprot-match roiprot-yes"><code>RUN-Tumor_1</code><span class="roiprot-match-why">case doesn't matter, and <code>-</code> is fine</span></div>
+<div class="roiprot-match roiprot-no"><code>run_tumor_10_slot3</code><span class="roiprot-match-why">a <code>0</code> follows: that's <code>tumor_10</code></span></div>
+<div class="roiprot-match roiprot-no"><code>run_tumor_1_tumor_2</code><span class="roiprot-match-why">two ROI names: goes with neither, and is listed</span></div>
+<p class="roiprot-box-note">Just before and after the ROI name: the start or end of the sample's name, or anything but a letter or digit.</p>
+</div>
 <div class="roiprot-box">
 <div class="roiprot-box-label">Example workflow</div>
 <h4>From Spectronaut to a figure</h4>
@@ -292,10 +300,10 @@ Upload it as it is, no need to change anything. The app recognizes it and flips 
 </details>
 
 <details class="roiprot-section">
-<summary><h2>5. Or: a SpatialData file</h2><span class="roiprot-section-gist">Instead of the four files: one <code>.zarr</code> folder, zipped, with an image, ROI shapes and a table.</span></summary>
+<summary><h2>5. Or: a SpatialData file</h2><span class="roiprot-section-gist">Instead of the four files: a <code>.zarr</code> folder, zipped, with an image, ROI shapes and a table.</span></summary>
 <div class="roiprot-row"><div class="roiprot-main">
 
-If your data is a <a href="https://spatialdata.scverse.org" target="_blank" rel="noopener">SpatialData</a> object, the app can read it as it is. Above the upload fields, choose **SpatialData** and upload the `.zarr` folder **as one zip** (zip the whole folder).
+If your data is a <a href="https://spatialdata.scverse.org" target="_blank" rel="noopener">SpatialData</a> object, the app can read it as it is. Above the upload fields, choose **SpatialData** and upload the `.zarr` folder, zipped (the whole folder, as one zip).
 
 **It needs all three:**
 
@@ -310,7 +318,7 @@ If your data is a <a href="https://spatialdata.scverse.org" target="_blank" rel=
 - **Several images?** The first is shown; choose another under **Image in the SpatialData file**.
 - **The image and the ROIs are lined up** by the file's transforms (scale and translation). Rotated images or shapes can't be shown yet.
 - **The pixel size**, for the scale bar, when the coordinate system's unit is a length (e.g. micrometer). Otherwise, type it under **Type the pixel size**.
-- **The values as they are.** Want log2? Tick **Show log2 values**, below your files: the matrix's values become log2(value + pseudo count). The **Pseudo count** is 1 at first, so a 0 becomes 0 rather than missing; set it to suit your data. The table's other columns (e.g. an area) stay as they are. It changes only what is shown, not your file.
+- **The values as they are.** **Show log2 values**, below your files, shows the matrix as log2(value + **Pseudo count**). The pseudo count is 1 at first, so a 0 stays 0 rather than missing; set it to suit your data. The table's other columns (e.g. an area) and your file are not changed.
 
 **Too large?** The limit is {{spatialdata_mb}} MB. Keep only what the app needs, in Python:
 
@@ -325,14 +333,14 @@ small = sd.SpatialData(
 small.write("small.zarr")
 ```
 
-Whole-slide images with very large levels may still be too big: save the image with smaller levels, or ask for a smaller copy.
+Whole-slide images with very large levels may still be too big: save the image with smaller levels, or save a downsampled copy of it.
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
 <div class="roiprot-box-label">Checklist</div>
 <h4>Before you upload a SpatialData file</h4>
 <ul class="roiprot-check roiprot-check-tick">
-<li><label><input type="checkbox" autocomplete="off">The whole <code>.zarr</code> folder zipped, as one file</label></li>
+<li><label><input type="checkbox" autocomplete="off">The whole <code>.zarr</code> folder, zipped, as one file</label></li>
 <li><label><input type="checkbox" autocomplete="off">An image, ROI shapes and a table, all in it</label></li>
 <li><label><input type="checkbox" autocomplete="off">The table linked to the shapes (its region and instance key)</label></li>
 <li><label><input type="checkbox" autocomplete="off">Under {{spatialdata_mb}} MB (if not, trim it to those three: see <strong>Too large?</strong> in this section)</label></li>
@@ -382,7 +390,6 @@ write.csv(results, "limma_results.csv")
 - **`coef = 2`** is the comparison: the second column of the design matrix, which for two groups (`~ group`) is the difference between them. **Another design?** With more groups, a paired or interaction design, or a contrast of your own (`makeContrasts()`, then `contrasts.fit()`), the coefficients are numbered differently: give the `coef` of the comparison you want, and see the <a href="https://bioconductor.org/packages/release/bioc/vignettes/limma/inst/doc/usersguide.pdf" target="_blank" rel="noopener">limma User&rsquo;s Guide</a> (PDF) for the design that matches yours.
 - **`number = Inf`**: otherwise `topTable()` gives only the top 10 rows.
 - **`write.csv()`** keeps the row names (your protein IDs) as the first column, and the app finds it. With `write.table()`, add `col.names = NA`: otherwise the column names shift by one.
-- **The same IDs** as your feature data: e.g. protein groups or genes as the row names of the data you gave limma.
 - **Several comparisons?** Put them side by side in one file (e.g. `logFC_tumor`, `adj.P.Val_tumor`, `logFC_stroma`): one feature metadata file is used at a time.
 
 **In the app:** **Filter features** opens on the right of the figure, with a table: one row per feature and your columns. Sort it, search it, and click a row to see that feature on the map. Under **Filter by**, keep the features below or above a value, or **further from 0 than** a value (e.g. a fold change further from 0 than 1: up and down at once), or with some values of a text column. **Add the filtered features to the batch export** makes one figure each in the zip, and **Download table** gives the rows as shown. The table and the filter are saved with your work.
@@ -396,7 +403,7 @@ write.csv(results, "limma_results.csv")
 <li>Upload it under <strong>Feature metadata</strong>, with your other files.</li>
 <li>Check <strong>What the app found</strong>: the column it matched, and how many features.</li>
 <li>Under <strong>Filter features</strong>, keep <code>adj.P.Val</code> below 0.05, and <code>logFC</code> further from 0 than 1.</li>
-<li><strong>Add the filtered features to the batch list</strong>, then <strong>Export › Download as zip</strong>.</li>
+<li><strong>Add the filtered features to the batch export</strong>, then <strong>Export › Download as zip</strong>.</li>
 </ol>
 </div>
 <div class="roiprot-box">
@@ -437,7 +444,7 @@ table$Vim_S72_norm <- log2(table$Vim_S72) - log2(table$Vim)
 
 Already log2? Then it's `table$Vim_S72 - table$Vim`.
 
-**Optional: center it on 0.** If the site and the protein come from separate runs, 0 has no special meaning, and the values can all be below 0, as above: compare the ROIs with each other. To put the middle ROI at 0, subtract the median:
+**Optional: center it on 0.** If the site and the protein come from separate runs, the normalized values have no fixed zero (they can all be below 0, as above): only the differences between ROIs matter. To put the middle ROI at 0, subtract the median:
 
 ```r
 table$Vim_S72_norm <- table$Vim_S72_norm - median(table$Vim_S72_norm, na.rm = TRUE)
@@ -486,6 +493,18 @@ After you upload, **What the app found** (under the figure) tells you what it no
 
 </div><aside class="roiprot-aside">
 <div class="roiprot-box">
+<div class="roiprot-box-label">Checklist</div>
+<h4>Before you upload QuPath files</h4>
+<ul class="roiprot-check roiprot-check-tick">
+<li><label><input type="checkbox" autocomplete="off">Annotations and detections hidden in the image</label></li>
+<li><label><input type="checkbox" autocomplete="off">Nothing selected when exporting the image</label></li>
+<li><label><input type="checkbox" autocomplete="off"><code>project.qpproj</code> at hand, or the downsample factor written down</label></li>
+<li><label><input type="checkbox" autocomplete="off">GeoJSON: all or selected annotations, as a FeatureCollection</label></li>
+<li><label><input type="checkbox" autocomplete="off">ROI names (or classes) match the IDs in the feature data</label></li>
+</ul>
+<p class="roiprot-box-note">Ready? <a href="#" data-roiprot-upload="image">Go to upload</a> · SpatialData? See its checklist in section 5</p>
+</div>
+<div class="roiprot-box">
 <div class="roiprot-box-label">Troubleshooting</div>
 <h4>Something looks off?</h4>
 <div class="roiprot-symptom"><strong>The ROIs are not drawn</strong>Export the image again with nothing selected, and nothing cropped.</div>
@@ -510,17 +529,4 @@ After you upload, **What the app found** (under the figure) tells you what it no
 | Saved work with your files (zip) | {{saved_mb}} MB |
 | Saved settings or style | {{settings_mb}} MB |
 
-</div><aside class="roiprot-aside">
-<div class="roiprot-box">
-<div class="roiprot-box-label">Checklist</div>
-<h4>Before you upload QuPath files</h4>
-<ul class="roiprot-check roiprot-check-tick">
-<li><label><input type="checkbox" autocomplete="off">Annotations and detections hidden in the image</label></li>
-<li><label><input type="checkbox" autocomplete="off">Nothing selected when exporting the image</label></li>
-<li><label><input type="checkbox" autocomplete="off"><code>project.qpproj</code> at hand, or the downsample factor written down</label></li>
-<li><label><input type="checkbox" autocomplete="off">GeoJSON: all or selected annotations, as a FeatureCollection</label></li>
-<li><label><input type="checkbox" autocomplete="off">ROI names (or classes) match the IDs in the feature data</label></li>
-</ul>
-<p class="roiprot-box-note">Ready? <a href="#" data-roiprot-upload="image">Go to upload</a> · SpatialData? See its checklist in section 5</p>
-</div>
-</aside></div>
+</div></div>

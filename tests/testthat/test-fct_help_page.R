@@ -151,8 +151,8 @@ test_that("with demo data, Home has the demo button, its note and See a finished
     "Start with your own files</a>\\s*<a href=\"#\" class=\"btn roiprot-button roiprot-button-outline\" data-roiprot-demo=\"files\">Try it with demo data</a>\\s*</div>",
     perl = TRUE
   )
-  # the note, as text
-  expect_match(page, "<p class=\"roiprot-home-demo\">The values are &lt;made up&gt; &amp; real. <a href=\"#\" data-roiprot-demo=\"saved\">See a finished figure</a></p>", fixed = TRUE)
+  # the note, as text, after "Demo data." (as next to the figure)
+  expect_match(page, "<p class=\"roiprot-home-demo\">Demo data. The values are &lt;made up&gt; &amp; real. <a href=\"#\" data-roiprot-demo=\"saved\">See a finished figure</a></p>", fixed = TRUE)
 
   # no saved work: no link; no note either: no line
   page <- as.character(home_page(demo = list(note = "Made up.")))
@@ -238,4 +238,25 @@ test_that("How to use says where the legend's size is set (#44)", {
   expect_match(style, "Under <strong>Legend</strong>, set the color bar's length and thickness in mm", fixed = TRUE)
   expect_match(style, "title and text sizes apart from the figure's font size", fixed = TRUE)
   expect_false(grepl("Legend and scale bar", guide, fixed = TRUE))
+})
+
+test_that("the help pages use the app's words, and say exactly how a sample finds its ROI (no issue)", {
+  help <- as.character(help_page())
+  # how a Spectronaut sample finds its ROI: the rule of table_id_match(), and
+  # its box beside Option B (not beside Option A, where IDs match exactly)
+  for (text in c("no letter or digit just before or after it", "<strong>Upper and lower case don",
+                 "A name inside a longer one found doesn", "the sample goes with neither",
+                 "<code>[1] run_tumor_1_slot3.d.PG.Quantity</code> gives <code>run_tumor_1_slot3</code>")) {
+    expect_match(help, text, fixed = TRUE, label = text)
+  }
+  option_a <- regmatches(help, regexpr("(?s)>Option A: your own table</h3>.*?</div>", help, perl = TRUE))
+  expect_no_match(option_a, "roiprot-aside", fixed = TRUE)
+  option_b <- regmatches(help, regexpr("(?s)>Option B: a Spectronaut report</h3>.*?</aside>", help, perl = TRUE))
+  expect_match(option_b, "Which sample goes with ROI <code>tumor_1</code>?", fixed = TRUE)
+  # the QuPath checklist is beside "What the app found", not "Size limits"
+  found <- regmatches(help, regexpr("(?s)>What the app found</h2>.*?</aside>", help, perl = TRUE))
+  expect_match(found, ">Before you upload QuPath files</h4>", fixed = TRUE)
+  # the button's name, and the image's
+  expect_no_match(help, "batch list", fixed = TRUE)
+  expect_match(text_no_scale_bar(), "pixel size of the full-size image", fixed = TRUE)
 })

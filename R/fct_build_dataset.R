@@ -68,7 +68,7 @@
 #'   with `spatialdata`, the file's image to use, if it has several.
 #' @param downscale Downsample factor used in QuPath's export dialog; used
 #'   instead of the project file.
-#' @param pixel_size_um Pixel size of the original image in \eqn{\mu}m;
+#' @param pixel_size_um Pixel size of the full-size image in \eqn{\mu}m;
 #'   used instead of the project file's.
 #' @param feature_names For a Spectronaut report: the column the protein
 #'   names come from, "genes" (`PG.Genes`, the default), "groups"
