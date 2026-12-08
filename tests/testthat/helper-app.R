@@ -383,7 +383,12 @@ wait_for_unsaved <- function(app, on) {
 change_everything <- function(app) {
   app$set_inputs(`figure-feature` = "Actb")
   app$set_inputs(`figure-feature_type` = "category")
+  # Actb a category before Vim is picked: picked while the app was still busy
+  # with the switch, Vim was sometimes switched instead
+  app$wait_for_js("Shiny.shinyapp.$values['figure-feature_type'] === 'category'")
+  app$wait_for_idle(timeout = 60000)
   app$set_inputs(`figure-feature` = "Vim")
+  app$wait_for_js("Shiny.shinyapp.$values['figure-feature_type'] === 'number'")
   open_section(app, "Colors")
   app$set_inputs(`figure-number_palette` = "magma", `figure-roi_opacity` = 0.5, `figure-screen_px` = "1000")
   app$set_inputs(`figure-hide_missing` = TRUE)
