@@ -122,7 +122,7 @@ test_that("the How to use page has the steps, the tips and the three ways to sav
 test_that("the Home page says what the app does, has a link to start and the links to the help tabs", {
   page <- as.character(home_page())
   for (heading in c("ROI Protein Browser", "How it works", "Draw your ROIs in QuPath", "Measure them anywhere",
-                    "Explore and make figures", "How to cite")) {
+                    "Explore and make figures")) {
     expect_match(page, sprintf(">%s</h", heading), fixed = TRUE, label = heading)
   }
   expect_no_match(page, "{{", fixed = TRUE)
@@ -135,8 +135,6 @@ test_that("the Home page says what the app does, has a link to start and the lin
   expect_match(page, sprintf("data-roiprot-tab=\"help\">%s</a>", text_help_link()), fixed = TRUE)
   # without demo data, no demo button (#32)
   expect_no_match(page, "demo", ignore.case = TRUE)
-  # "How to cite" is a placeholder until the publication: change this when the reference is in
-  expect_match(page, "The reference will be here once the paper describing the app is published.", fixed = TRUE)
   # nothing is kept on the server
   expect_match(page, "Nothing is stored on the server", fixed = TRUE)
 })

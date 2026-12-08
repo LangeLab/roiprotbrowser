@@ -1155,10 +1155,6 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
   font-size: 0.92rem;
   color: var(--bs-secondary-color);
 }
-/* "How to cite", the last section */
-.roiprot-home h2.roiprot-home-cite {
-  margin-top: 3rem;
-}
 
 /* A purple button, like the upload bar ("Start with your own files" on
    "Home") */
