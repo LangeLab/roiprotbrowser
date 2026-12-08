@@ -14,3 +14,6 @@
 ^\.Rprofile$
 ^\.renvignore$
 ^\.gitattributes$
+^Dockerfile$
+^\.dockerignore$
+^deploy$

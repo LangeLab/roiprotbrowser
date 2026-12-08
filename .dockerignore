@@ -1,0 +1,18 @@
+# real data, local settings and development files stay out of the image;
+# .Rprofile and renv/ too, or renv would point R to an empty library
+.git
+.Rprofile
+renv/
+local-data/
+tmp/
+dev/
+tests/
+*.Rproj
+.Rproj.user
+.Renviron
+.env
+*.tar.gz
+roiprotbrowser.Rcheck/
+# from deploy/, only the install script is needed for the build
+deploy/*
+!deploy/install-packages.R
