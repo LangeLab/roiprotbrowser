@@ -3,14 +3,18 @@
 # same R version as renv.lock; Ubuntu 24.04 (noble)
 FROM rocker/r-ver:4.6.1
 
-# system libraries: sf (GDAL, GEOS, PROJ, udunits), magick, fonts and images
-# (ragg, systemfonts, textshaping), xml2, curl, openssl
+# system libraries (from the SystemRequirements of the packages installed):
+# sf, s2, units (GDAL, GEOS, PROJ, Abseil, udunits), magick, fonts and images
+# (ragg, systemfonts, textshaping, gdtools), fs and httpuv (libuv), stringi
+# (ICU), xml2, curl, openssl
 RUN apt-get update && apt-get install -y --no-install-recommends \
       libgdal-dev libgeos-dev libproj-dev libudunits2-dev libsqlite3-dev \
+      libabsl-dev cmake \
       libmagick++-dev \
       libfontconfig1-dev libfreetype6-dev libharfbuzz-dev libfribidi-dev \
       libpng-dev libjpeg-dev libtiff-dev libwebp-dev libcairo2-dev \
-      libxml2-dev libcurl4-openssl-dev libssl-dev zlib1g-dev \
+      libuv1-dev libicu-dev \
+      libxml2-dev libcurl4-openssl-dev libssl-dev zlib1g-dev curl \
     && rm -rf /var/lib/apt/lists/*
 
 # Linux binaries from Posit Package Manager, from the date of renv.lock
