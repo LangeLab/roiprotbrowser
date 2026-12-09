@@ -36,3 +36,5 @@ tmp/
 
 # --- Server settings (deploy/.env) -------------------------------------------
 .env
+# the empty folder Docker makes when DEMO_DATA_DIR is not set
+deploy/no-demo-data/

@@ -5,6 +5,12 @@ services:
     build: ..
     restart: unless-stopped
     env_file: .env            # APP_USER, APP_PASSWORD
+    environment:
+      # the demo data folder as the app sees it; empty without DEMO_DATA_DIR
+      DEMO_DATA: ${DEMO_DATA_DIR:+/demo}
+    volumes:
+      # DEMO_DATA_DIR in .env: the demo data folder on the server, read-only
+      - ${DEMO_DATA_DIR:-./no-demo-data}:/demo:ro
     mem_limit: 28g
     expose:
       - "3838"                # reached through Caddy only

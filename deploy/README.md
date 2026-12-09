@@ -14,11 +14,16 @@ certificate, renewed automatically).
   APP_DOMAIN=app.example.org
   APP_USER=...
   APP_PASSWORD=...
+  DEMO_DATA_DIR=/srv/roiprot-demo
   ```
 
   `APP_DOMAIN` has to point to the server, and ports 80 and 443 have to be
   open. `APP_USER` and `APP_PASSWORD` are optional; with both set, the app
-  asks for a shared login.
+  asks for a shared login. `DEMO_DATA_DIR` is optional too: a folder on the
+  server with demo data and its `demo.txt` (see `?run_app`). The app sees
+  it, read-only, as `/demo`, and "Home" gets a "Try it with demo data"
+  button. The folder has to be readable by everyone (`chmod -R a+rX`),
+  because the app runs as its own user.
 
 On the server, from this folder:
 

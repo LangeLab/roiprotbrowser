@@ -34,4 +34,5 @@ USER app
 WORKDIR /home/app
 EXPOSE 3838
 
-CMD ["R", "-q", "-e", "shiny::runApp(roiprotbrowser::run_app(), host = '0.0.0.0', port = 3838, launch.browser = FALSE)"]
+# DEMO_DATA (set in deploy/compose.yaml): the demo data folder, if there is one
+CMD ["R", "-q", "-e", "demo <- Sys.getenv('DEMO_DATA'); app <- if (nzchar(demo)) roiprotbrowser::run_app(demo_data = demo) else roiprotbrowser::run_app(); shiny::runApp(app, host = '0.0.0.0', port = 3838, launch.browser = FALSE)"]
