@@ -1,0 +1,4 @@
+# APP_DOMAIN is set in deploy/.env
+{$APP_DOMAIN} {
+	reverse_proxy app:3838
+}

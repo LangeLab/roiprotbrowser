@@ -1,0 +1,35 @@
+# The app and Caddy (https). From this folder: docker compose up -d --build
+
+services:
+  app:
+    build: ..
+    restart: unless-stopped
+    env_file: .env            # APP_USER, APP_PASSWORD
+    environment:
+      # the demo data folder as the app sees it; empty without DEMO_DATA_DIR
+      DEMO_DATA: ${DEMO_DATA_DIR:+/demo}
+    volumes:
+      # DEMO_DATA_DIR in .env: the demo data folder on the server, read-only
+      - ${DEMO_DATA_DIR:-./no-demo-data}:/demo:ro
+    mem_limit: 28g
+    expose:
+      - "3838"                # reached through Caddy only
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data      # certificates
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:
