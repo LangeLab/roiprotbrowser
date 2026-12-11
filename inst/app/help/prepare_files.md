@@ -386,9 +386,6 @@ Measured the same ROIs with global proteomics and phosphoproteomics? Put both in
 | Middle_2 | 20.9 | 15.9 | -5.0 |
 | Edge_1 | 22.0 | | |
 
-- **Leave sites that were not detected empty**; don't impute them.
-- **Proteins and sites on the same scale**, e.g. all log2.
-
 **In the app:** pick the protein under **View › Feature** and the site under **Style › Second feature**: it's drawn inside each ROI. Hover over or click an ROI for both values.
 
 </div><aside class="roiprot-aside">

@@ -169,8 +169,7 @@ test_that("the help pages explain global and phospho in one feature data file, a
     # the three columns, and how the normalized one is made
     "<code>Vim</code>", "<code>Vim_S72</code>", "<code>Vim_S72_norm</code>",
     "log2(site) - log2(protein)",
-    # not detected: empty, not imputed; one scale; the ROI names
-    "Leave sites that were not detected empty", "impute", "same scale",
+    # the ROI names
     "Rename the samples of both tables to the QuPath ROI names",
     # the marker in the app
     "Second feature</strong>"
