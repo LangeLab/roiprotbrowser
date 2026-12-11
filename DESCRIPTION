@@ -38,8 +38,8 @@ Imports:
     zip
 Encoding: UTF-8
 biocViews:
-URL: https://github.com/biancarsbio/roiprotbrowser
-BugReports: https://github.com/biancarsbio/roiprotbrowser/issues
+URL: https://github.com/LangeLab/roiprotbrowser
+BugReports: https://github.com/LangeLab/roiprotbrowser/issues
 Suggests: 
     chromote,
     covr,
