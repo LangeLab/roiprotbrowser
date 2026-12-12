@@ -14,22 +14,23 @@ phosphoproteomics, transcriptomics, image analysis measurements or
 pathology scores.
 
 **Use it online, for free:** https://proteinbrowser.langelab.org
+
 You can also run your own copy (see "Install and run" below).
 
 In ROI Protein Browser you can:
 
-- Colors ROIs by any feature, number or category.
-- Lets you browse thousands of features, and filter them with a feature
+- Color ROIs by any feature, number or category.
+- Browse thousands of features, and filter them with a feature
   metadata table (e.g., p-values, log2FC).
-- Shows the top features of an ROI when you click it.
-- Shows a second feature as a marker inside each ROI (e.g., a protein
+- Click an ROI to see its top features.
+- Show a second feature as a marker inside each ROI (e.g., a protein
   and its phosphosite).
-- Lets you style everything: colors, opacity, grayscale, background,
-  outlines and labels.
-- Exports PNG or TIFF (50 to 2,400 dpi), or PDF or SVG that stay
+- Style everything: colors, opacity, grayscale, background, outlines
+  and labels.
+- Export PNG or TIFF (50 to 2,400 dpi), or PDF or SVG that stay
   editable in Illustrator, Affinity Designer or Inkscape.
 - Batch export: one figure per feature, all in the same style, in one ZIP.
-- Saves your work three ways: settings only, everything (to share with
+- Save your work three ways: settings only, everything (to share with
   others), or style only (to use on other images).
 
 ## Inputs
@@ -67,8 +68,8 @@ run_app()
 
 The app opens in your browser. The "How to use" tab gives the steps at a
 glance, and "Prepare your files" shows how to export the files from QuPath
-(and which feature data works, including Spectronaut protein, peptide and
-precursor reports), and what a SpatialData file needs.
+(and which feature data works, including Spectronaut protein, peptide,
+precursor or PTM reports), and what a SpatialData file needs.
 
 ## Details
 
