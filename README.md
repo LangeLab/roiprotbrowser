@@ -7,11 +7,47 @@
 
 <!-- badges: end -->
 
-ROI Protein Browser is an R Shiny app that shows per-ROI data on a tissue
-image. You draw ROIs in QuPath, measure them anywhere you like, then upload
-the image, the ROI shapes and the feature data (or one SpatialData `.zarr`
-folder, zipped, with all three), and color the ROIs by any feature. It exports publication-quality figures, with
-no coding or installation needed.
+ROI Protein Browser is an R Shiny app that shows your per-ROI data back on the
+tissue image and makes publication-ready figures, with no coding or
+installation. It works with any ROI-level data: proteomics,
+phosphoproteomics, transcriptomics, image analysis measurements or
+pathology scores.
+
+**Use it online, for free:** https://proteinbrowser.langelab.org
+You can also run your own copy (see "Install and run" below).
+
+In ROI Protein Browser you can:
+
+- Colors ROIs by any feature, number or category.
+- Lets you browse thousands of features, and filter them with a feature
+  metadata table (e.g., p-values, log2FC).
+- Shows the top features of an ROI when you click it.
+- Shows a second feature as a marker inside each ROI (e.g., a protein
+  and its phosphosite).
+- Lets you style everything: colors, opacity, grayscale, background,
+  outlines and labels.
+- Exports PNG or TIFF (50 to 2,400 dpi), or PDF or SVG that stay
+  editable in Illustrator, Affinity Designer or Inkscape.
+- Batch export: one figure per feature, all in the same style, in one ZIP.
+- Saves your work three ways: settings only, everything (to share with
+  others), or style only (to use on other images).
+
+## Inputs
+
+Either the files from QuPath:
+
+- the image (PNG, JPEG or TIFF, up to 100 million pixels)
+- the ROI outlines (GeoJSON)
+- the project file (recommended, for the pixel size and scale bar)
+- a feature data table, one row per ROI. Spectronaut reports (protein,
+  peptide, precursor or PTM level) work as they are.
+
+Or one SpatialData `.zarr` folder, zipped, with the image, outlines, data
+and scale.
+
+A feature metadata table is optional, for filtering features.
+
+Uploaded files are not stored. They are deleted when the session closes.
 
 ## Install and run
 
@@ -34,48 +70,6 @@ glance, and "Prepare your files" shows how to export the files from QuPath
 (and which feature data works, including Spectronaut protein, peptide and
 precursor reports), and what a SpatialData file needs.
 
-## If you want to test with the demo data
-
-The demo data (the test data set of the paper) is on Zenodo: [Zenodo DOI].
-Download it (unzip it if it is a zip) and then, in the app:
-
-- **To start from scratch:** upload the image, the ROI file, the QuPath
-  project file and one of the two feature data files (the Spectronaut report
-  or the log2 normalized CSV).
-- **To continue saved work:** open `roiprot-work-example.zip` in
-  "Continue saved work". It puts back a figure that has already been
-  customized (feature, colors, labels, legend titles, export settings).
-
-The `README.txt` with the data says what is real and what is simulated.
-
-## Run the app with a "Try it with demo data" button
-
-Point the app to a folder with demo data:
-
-```r
-run_app(demo_data = "path/to/demo_data")
-```
-
-"Home" then has a "Try it with demo data" button (and the sidebar a link)
-that loads the demo files in one click, with nothing to download or
-upload. The folder needs a `demo.txt` that names its files, one per line:
-
-```
-image: demo_image_downsample4.png
-rois: demo_rois.geojson
-project: project.qpproj
-table: demo_spectronaut_protein_report.tsv
-metadata: demo_feature_metadata.csv
-saved: roiprot-work-example.zip
-note: The image and ROIs are real; the protein values are simulated.
-```
-
-`metadata` (the feature metadata), `saved` (saved work with everything,
-for a "See a finished figure" link) and `note` (shown under the button and
-next to the figure) are optional.
-The app checks the folder when it starts, and never changes or deletes
-its files. See `?run_app`.
-
 ## Details
 
 - Built with [golem](https://thinkr-open.github.io/golem/).
@@ -92,6 +86,10 @@ its files. See `?run_app`.
   `CHROMOTE_CHROME` to its program file, e.g. in `.Renviron`. Without a
   browser the app tests are skipped, with one reason in the summary.
 - Test files in `tests/testthat/fixtures/` (see the README there).
+
+## Contributing
+
+If you find any issues or would like to contribute, please report them in the [ROI Protein Browser issues](https://github.com/LangeLab/roiprotbrowser/issues). We appreciate it, thank you very much!
 
 ## License
 
