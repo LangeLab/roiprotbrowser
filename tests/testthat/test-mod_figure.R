@@ -401,3 +401,37 @@ test_that("the switch the app writes, answered late, is not a switch by the user
     expect_identical(feature_type(), "category")
   })
 })
+
+test_that("the switch written for the feature shown first, answered after saved work shows another, is not a switch", {
+  types <- reactiveVal(list())
+  saved <- reactiveVal(NULL)
+  first <- fixture_dataset()
+  args <- figure_server_args(saved)
+  args$dataset <- reactive(set_column_types(first, types()))
+  args$column_types <- types
+  testServer(mod_figure_server, args = args, {
+    # the files are in and their first feature is a category (e.g. a
+    # Region column): the app writes Categories into the switch
+    session$setInputs(feature = "Grade")
+    expect_identical(feature_type(), "category")
+
+    # saved work for Vim, a number, is put back; Vim is shown and the app
+    # writes Numbers into the switch
+    saved(list(content = reopened(fixture_saved_work())))
+    session$flushReact()
+    session$setInputs(feature = "Vim")
+    expect_identical(feature_type(), "number")
+
+    # only now does the browser answer the first write (with large files it
+    # is slow), then the second: neither is a switch by the user
+    session$setInputs(feature_type = "category")
+    session$setInputs(feature_type = "number")
+    expect_length(types(), 0)
+    expect_identical(feature_type(), "number")
+
+    # a switch by the user is still made
+    session$setInputs(feature_type = "category")
+    expect_identical(types(), list(Vim = "category"))
+    expect_identical(feature_type(), "category")
+  })
+})

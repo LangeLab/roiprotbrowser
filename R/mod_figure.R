@@ -226,23 +226,39 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
     # wrote, and that is not a switch by the user: taken for one, it was set
     # on the dataset, which built it again and wrote the switch again, and
     # the two types flipped without end, about a figure a second, losing the
-    # typed size and label on the way (#24). What the app wrote is kept with
-    # the feature it was written for, as for the size fields (see
-    # size_field()): an answer among those is not a switch, while a type the
-    # app did not write for the feature shown still is one (so a switch is
-    # never lost because the same type is on its way for another feature)
-    type_sent <- list() # each list(feature, type, time)
-    # `force`: write it even if the app wrote it last, for a switch the
-    # browser shows and the app did not make (a refused one, below)
-    send_type <- function(feature, type, force = FALSE) {
-      last <- if (length(type_sent) > 0) type_sent[[length(type_sent)]]
-      if (!force && isTRUE(last$type == type) && isTRUE(last$feature == feature)) return()
-      type_sent <<- utils::tail(c(type_sent, list(list(feature = feature, type = type, time = Sys.time()))), 10)
+    # typed size and label on the way (#24). The browser takes the app's
+    # writes in order and answers each one that changes the switch, so an
+    # answer that matches a write still waiting is the app's own, whichever
+    # feature it was written for: after files are uploaded, the first
+    # feature (e.g. a Region column, a category) is shown and its type
+    # written, and saved work then shows another feature, a number; the
+    # browser's answer for the first one can come only once the other is
+    # shown (with a large image, many seconds later), and taken for a switch
+    # by the user, it made the number a category. A write the browser will
+    # not answer (the switch shows that type already) is not kept, so a
+    # switch by the user to that type is never taken for an answer.
+    type_sent <- list() # each list(type, time); time is set once sent
+    # the type the switch shows once the browser has the app's writes and
+    # has sent the user's switches: the last one written, or the user's
+    # switch that came after it (NULL: the browser's own value)
+    switch_shows <- NULL
+    send_type <- function(type) {
+      if (identical(type, switch_shows %||% isolate(input$feature_type))) return()
+      switch_shows <<- type
+      type_sent <<- utils::tail(c(type_sent, list(list(type = type, time = NA))), 10)
       updateRadioButtons(session, "feature_type", selected = type)
+      # an answer comes within a moment of the write reaching the browser,
+      # which is at the end of this round, however long the figure takes
+      session$onFlushed(function() {
+        type_sent <<- lapply(type_sent, function(s) {
+          if (is.na(s$time)) s$time <- Sys.time()
+          s
+        })
+      }, once = TRUE)
     }
     observe({
       type <- feature_type()
-      if (type != "") send_type(isolate(feature_now()), type)
+      if (type != "") send_type(type)
     })
     # a switch that cannot be made (text values as numbers) is not kept;
     # its warning is shown while the feature is shown
@@ -251,24 +267,24 @@ mod_figure_server <- function(id, dataset, messages, image, column_types = react
       wanted <- input$feature_type
       # the app's own write, answered by the browser: not a switch. An
       # answer comes within a moment; what is left after that was never
-      # answered (the browser drops a value it has already)
-      shown <- feature_now()
-      recent <- vapply(type_sent, function(s) difftime(Sys.time(), s$time, units = "secs") < 10, logical(1))
+      # answered (two writes that cancel out before the browser sends)
+      recent <- vapply(
+        type_sent, function(s) is.na(s$time) || difftime(Sys.time(), s$time, units = "secs") < 10, logical(1)
+      )
       type_sent <<- type_sent[recent]
-      answer <- match(TRUE, vapply(
-        type_sent, function(s) isTRUE(s$type == wanted) && isTRUE(s$feature == shown), logical(1)
-      ))
+      answer <- match(TRUE, vapply(type_sent, function(s) identical(s$type, wanted), logical(1)))
       if (!is.na(answer)) {
         type_sent <<- type_sent[-seq_len(answer)]
         return()
       }
+      switch_shows <<- wanted
       d <- dataset()
       f <- feature()
       if (is.null(d) || is.na(f) || identical(d$column_types[[f]], wanted)) return()
       switched <- set_column_types(d, structure(list(wanted), names = f))
       if (switched$column_types[[f]] != wanted) {
         type_warning(list(feature = f, messages = switched$messages[nrow(switched$messages), ]))
-        send_type(f, d$column_types[[f]], force = TRUE)
+        send_type(d$column_types[[f]])
         return()
       }
       type_warning(NULL)
