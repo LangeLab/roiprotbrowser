@@ -4,6 +4,7 @@
 
 [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 [![Test coverage: 95%](https://img.shields.io/badge/coverage-95%25-brightgreen.svg)](https://github.com/LangeLab/roiprotbrowser/issues/41)
+[![bioRxiv preprint](https://img.shields.io/badge/bioRxiv-preprint-b31b1b.svg)](https://doi.org/10.64898/2026.12.12.773555)
 
 <!-- badges: end -->
 
@@ -87,6 +88,28 @@ precursor or PTM reports), and what a SpatialData file needs.
   `CHROMOTE_CHROME` to its program file, e.g. in `.Renviron`. Without a
   browser the app tests are skipped, with one reason in the summary.
 - Test files in `tests/testthat/fixtures/` (see the README there).
+
+## Citation
+
+If you use ROI Protein Browser in your work, please cite:
+
+Ribeiro de Souza B, Gomez-Cardona E, Nazri J, Aletaha M, Ghaffari-Nazari H,
+Ghavami M, James Lim C, Reid GSD, Lange PF. ROI Protein Browser: from tissue
+regions of interest to publication-ready spatial omics figures. bioRxiv
+(2026). https://doi.org/10.64898/2026.12.12.773555
+
+```bibtex
+@article{ribeirodesouza2026roi,
+  title   = {{ROI Protein Browser}: from tissue regions of interest to publication-ready spatial omics figures},
+  author  = {Ribeiro de Souza, B. and Gomez-Cardona, E. and Nazri, J. and Aletaha, M. and Ghaffari-Nazari, H. and Ghavami, M. and James Lim, C. and Reid, G. S. D. and Lange, P. F.},
+  journal = {bioRxiv},
+  year    = {2026},
+  doi     = {10.64898/2026.12.12.773555},
+  url     = {https://doi.org/10.64898/2026.12.12.773555}
+}
+```
+
+In R, `citation("roiprotbrowser")` gives the same.
 
 ## Contributing
 

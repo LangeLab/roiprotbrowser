@@ -1,0 +1,20 @@
+bibentry(
+  bibtype = "Article",
+  header = "If you use ROI Protein Browser in your work, please cite us:",
+  key = "ribeirodesouza2026roi",
+  title = "ROI Protein Browser: from tissue regions of interest to publication-ready spatial omics figures",
+  author = c(
+    person("B.", "Ribeiro de Souza"),
+    person("E.", "Gomez-Cardona"),
+    person("J.", "Nazri"),
+    person("M.", "Aletaha"),
+    person("H.", "Ghaffari-Nazari"),
+    person("M.", "Ghavami"),
+    person("C.", "James Lim"),
+    person(c("G.", "S.", "D."), "Reid"),
+    person(c("P.", "F."), "Lange")
+  ),
+  journal = "bioRxiv",
+  year = "2026",
+  doi = "10.64898/2026.12.12.773555"
+)

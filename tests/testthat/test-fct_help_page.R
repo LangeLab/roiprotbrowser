@@ -137,6 +137,10 @@ test_that("the Home page says what the app does, has a link to start and the lin
   expect_no_match(page, "demo", ignore.case = TRUE)
   # nothing is kept on the server
   expect_match(page, "Nothing is stored on the server", fixed = TRUE)
+  # the citation, with all the authors and the preprint's DOI, opening in a new tab
+  expect_match(page, "Citation:<br>", fixed = TRUE)
+  expect_match(page, "Ribeiro de Souza B, Gomez-Cardona E, Nazri J, Aletaha M, Ghaffari-Nazari H, Ghavami M, James Lim C, Reid GSD, Lange PF.", fixed = TRUE)
+  expect_match(page, "<a href=\"https://doi.org/10.64898/2026.12.12.773555\" target=\"_blank\" rel=\"noopener\">", fixed = TRUE)
 })
 
 test_that("with demo data, Home has the demo button, its note and See a finished figure", {
