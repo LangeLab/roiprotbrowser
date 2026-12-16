@@ -10,7 +10,7 @@ bibentry(
     person("M.", "Aletaha"),
     person("H.", "Ghaffari-Nazari"),
     person("M.", "Ghavami"),
-    person("C.", "James Lim"),
+    person(c("C.", "J."), "Lim"),
     person(c("G.", "S.", "D."), "Reid"),
     person(c("P.", "F."), "Lange")
   ),

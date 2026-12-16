@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: "If you use ROI Protein Browser in your work, please cite our preprint."
+type: software
+title: "ROI Protein Browser"
+version: 1.0.0
+license: MIT
+abstract: "A web app (R Shiny) that shows ROI-based spatial omics data on the tissue image and exports publication-ready figures, without coding."
+repository-code: "https://github.com/LangeLab/roiprotbrowser"
+url: "https://proteinbrowser.langelab.org"
+keywords:
+  - spatial omics
+  - spatial proteomics
+  - phosphoproteomics
+  - region of interest
+  - QuPath
+  - visualization
+  - R Shiny
+authors:
+  - family-names: "Ribeiro de Souza"
+    given-names: "Bianca"
+    affiliation: "University of British Columbia"
+  - name: "Lange Lab"
+preferred-citation:
+  type: article
+  title: "ROI Protein Browser: from tissue regions of interest to publication-ready spatial omics figures"
+  journal: "bioRxiv"
+  status: preprint
+  year: 2026
+  doi: 10.64898/2026.12.12.773555
+  url: "https://doi.org/10.64898/2026.12.12.773555"
+  authors:
+    - {family-names: "Ribeiro de Souza", given-names: "B."}
+    - {family-names: "Gomez-Cardona", given-names: "E."}
+    - {family-names: "Nazri", given-names: "J."}
+    - {family-names: "Aletaha", given-names: "M."}
+    - {family-names: "Ghaffari-Nazari", given-names: "H."}
+    - {family-names: "Ghavami", given-names: "M."}
+    - {family-names: "Lim", given-names: "C. J."}
+    - {family-names: "Reid", given-names: "G. S. D."}
+    - {family-names: "Lange", given-names: "P. F."}
