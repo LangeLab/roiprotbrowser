@@ -1,6 +1,6 @@
 Package: roiprotbrowser
 Title: ROI Protein Browser
-Version: 0.0.0.9000
+Version: 1.0.0
 Authors@R: 
     person("Bianca", "Ribeiro de Souza", , "bianca.ribeiro@ubc.ca", role = c("aut", "cre"))
 Description: A Shiny app that shows per-ROI data on a tissue image and exports publication-quality figures. ROIs are drawn in QuPath, measured elsewhere, and colored by any feature in the app, without coding.
