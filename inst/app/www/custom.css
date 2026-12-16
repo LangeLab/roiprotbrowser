@@ -1337,6 +1337,13 @@ body:has(#upload-source input[value="qupath"]:checked) .roiprot-sd-only {
   width: auto;
 }
 
+/* The links to the lab and to GitHub, before the light/dark switch
+   (lab_link(), github_link()): the GitHub mark lines up with the text */
+.roiprot-github-link {
+  display: flex;
+  align-items: center;
+}
+
 /* The back link at the top right of the top bar (back_link.js), shown
    after a link on a help tab led to another tab. It is the last item of
    the bar, after the light/dark switch and outside the menu that folds

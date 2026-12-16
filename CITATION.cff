@@ -3,6 +3,7 @@ message: "If you use ROI Protein Browser in your work, please cite our preprint.
 type: software
 title: "ROI Protein Browser"
 version: 1.0.0
+doi: 10.5281/zenodo.25264607
 license: MIT
 abstract: "A web app (R Shiny) that shows ROI-based spatial omics data on the tissue image and exports publication-ready figures, without coding."
 repository-code: "https://github.com/LangeLab/roiprotbrowser"

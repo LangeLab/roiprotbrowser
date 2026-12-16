@@ -5,6 +5,7 @@
 [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 [![Test coverage: 95%](https://img.shields.io/badge/coverage-95%25-brightgreen.svg)](https://github.com/LangeLab/roiprotbrowser/issues/41)
 [![bioRxiv preprint](https://img.shields.io/badge/bioRxiv-preprint-b31b1b.svg)](https://doi.org/10.64898/2026.12.12.773555)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25264607.svg)](https://doi.org/10.5281/zenodo.25264607)
 
 <!-- badges: end -->
 

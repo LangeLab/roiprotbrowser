@@ -19,6 +19,15 @@ text_help_link <- function() {
   "How to prepare your files"
 }
 
+# the links at the top right of the top bar
+text_github_link <- function() {
+  "Code and issues on GitHub"
+}
+
+text_lab_link <- function() {
+  "Lange Lab"
+}
+
 # the back link at the top right; the tab's name follows (back_link.js)
 text_back_to_tab <- function() {
   "\u2190 Back to "

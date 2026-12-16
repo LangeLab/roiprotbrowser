@@ -10,8 +10,9 @@
 #' tabs; with demo data (`run_app(demo_data = ...)`), a third loads it.
 #'
 #' Plain Bootstrap 5, dark at the start, with a light/dark switch in the top
-#' bar. The figure keeps its own colors in both, so the screen matches the
-#' export.
+#' bar, after links to the lab and the code (`lab_link()`,
+#' `github_link()`). The figure keeps its own colors in both, so the
+#' screen matches the export.
 #'
 #' @param request Internal parameter for `{shiny}`.
 #'     DO NOT REMOVE.
@@ -84,6 +85,8 @@ app_ui <- function(request) {
 				div(class = "roiprot-help", help_page(limits))
 			),
 			bslib::nav_spacer(),
+			lab_link(),
+			github_link(),
 			bslib::nav_item(bslib::input_dark_mode(id = "dark_mode", mode = "dark"))
 		),
 		back_link()
@@ -103,6 +106,43 @@ app_brand <- function() {
 		tags$img(src = "www/logo.png", alt = "", class = "roiprot-brand-logo"),
 		"ROI Protein Browser"
 	)
+}
+
+#' The links to the lab and the code, at the top right
+#'
+#' Before the light/dark switch, on every tab. They open in a new tab, so
+#' the user does not leave the app and lose work they have not saved.
+#' Each is its own nav item, as `page_navbar()` takes no list of them.
+#' @noRd
+lab_link <- function() {
+	bslib::nav_item(new_tab_link("https://langelab.med.ubc.ca/", text_lab_link(), class = "roiprot-lab-link"))
+}
+
+#' The GitHub mark is an inline SVG in the text color, so it follows dark
+#' mode; its name is in `aria-label` and in the tooltip.
+#' @noRd
+github_link <- function() {
+	github_mark <- HTML(paste0(
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="20" height="20" ',
+		'fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8',
+		'c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-',
+		'2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 ',
+		'1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-',
+		'.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 ',
+		'2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29',
+		'.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-',
+		'3.58-8-8-8z"/></svg>'
+	))
+	bslib::nav_item(new_tab_link(
+		"https://github.com/LangeLab/roiprotbrowser",
+		class = "roiprot-github-link",
+		title = text_github_link(), `aria-label` = text_github_link(),
+		github_mark
+	))
+}
+
+new_tab_link <- function(href, ...) {
+	tags$a(href = href, target = "_blank", rel = "noopener noreferrer", class = "nav-link", ...)
 }
 
 #' The back link at the top right
